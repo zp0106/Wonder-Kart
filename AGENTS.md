@@ -1,0 +1,2 @@
+# Codex 研发指令
+先阅读 PROJECT.md、ROADMAP.md、CURRENT_TASK.md、PROJECT_STATUS.md、docs/standards/DEVELOPMENT_RULES.md、docs/design/GAMEPLAY_RULES.md、docs/decisions/CONFLICT_REVIEW.md。禁止无意义的重复造轮子。优先调查并合法复用成熟开源项目；实际构建运行后才选型。全方位模块化、数据驱动、低耦合，不做过度工程化。所有单文件≤25MB。未经负责人批准不得扩大范围、改变已批准玩法、删除已验收功能或正式发布。待确认建议不是强制要求。不得伪造测试结果。每次提交记录来源、许可证、变更、测试证据、未解决风险；更新 HANDOVER.md、PROJECT_STATUS.md、CHANGELOG.md。密钥不得入库。当前仅允许技术调查与验证，不得擅自开始正式游戏开发。
