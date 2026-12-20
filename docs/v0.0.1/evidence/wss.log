@@ -1,0 +1,9 @@
+2026-12-20T23:46:14.060Z v24.22.3 linux IPv4 loopback WSS, test CA
+PASS cross-origin, binary, malformed input, extra field, missing room rejected
+PASS full room rejected
+Nominal 20 Hz each, rounds 80 elapsed ms 4349
+A-B-A responses 80 RTT ms p50 0.919 p95 5.152 max 44.697
+B-A-B responses 80 RTT ms p50 0.723 p95 3.741 max 32.512
+PASS bidirectional sequence order and room isolation
+PASS range check, disconnect notification, rejoin and echo
+PASS burst limit and empty-room expiry

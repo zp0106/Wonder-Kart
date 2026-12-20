@@ -1,0 +1,28 @@
+Chromium 156.0.8078.79
+index.html 5441 cd95fc209f8566d5aa19617cdb19aada1555957967b9d6bbe53af254e471227a
+127.0.0.1 - - [20/Dec/2026 23:41:32] "GET / HTTP/1.1" 200 -
+index.png 21443 3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e
+127.0.0.1 - - [20/Dec/2026 23:41:32] "GET /index.png HTTP/1.1" 200 -
+index.js 279815 68586d6daafc93c6e697b3fb258976874aa7459b8931165ebb1dc3c9614cc42c
+127.0.0.1 - - [20/Dec/2026 23:41:33] "GET /index.js HTTP/1.1" 200 -
+index.pck 8835740 6c8bfca378ed0d4e88a234aa6ec891deac66cf7cd2442e32e9d55aa6c39a485f
+127.0.0.1 - - [20/Dec/2026 23:41:33] "GET /index.pck HTTP/1.1" 200 -
+index.icon.png 24918 56c30c0aee26af59011956ecd8041e0c92849204a8ada4652c25d70207779a7c
+127.0.0.1 - - [20/Dec/2026 23:41:33] "GET /index.icon.png HTTP/1.1" 200 -
+index.wasm 39513091 35116f68540ac41acf7d71ea457added91b5e960a9cca3e2acc72918eaf01277
+127.0.0.1 - - [20/Dec/2026 23:41:34] "GET /index.wasm HTTP/1.1" 200 -
+log Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+log OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+log Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support.
+warning [.WebGL-0x29d401f1f400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+warning [.WebGL-0x29d401f1f400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+warning [.WebGL-0x29d401f1f400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+warning [.WebGL-0x29d401f1f400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+index.audio.worklet.js 7298 5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3
+127.0.0.1 - - [20/Dec/2026 23:41:36] "GET /index.audio.worklet.js HTTP/1.1" 200 -
+index.audio.position.worklet.js 2973 be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8
+127.0.0.1 - - [20/Dec/2026 23:41:36] "GET /index.audio.position.worklet.js HTTP/1.1" 200 -
+exit=0
+00a2bb158bc3b25b5aea0fc03ddfd8a1fcfc31dbe52179feb3e9262196fd50f6  menu.png
+52609cf5e1cc179c794824e236b00ca9c51be0f6a9b8dfbbc0df15d4b93a68a6  car.png
+d6a011c5493e8839478d76514074808344f29d09374c9cb67471cf6cb6f9821b  drive.png

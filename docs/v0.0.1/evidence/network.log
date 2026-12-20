@@ -1,0 +1,13 @@
+
+> wonder-kart-lab@0.0.1 network
+> node net/test.mjs
+
+2026-12-20T23:39:31.922Z v24.22.3 linux IPv4 loopback, no TLS
+PASS cross-origin, binary, malformed input, extra field, missing room rejected
+PASS full room rejected
+Nominal 20 Hz each, rounds 80 elapsed ms 4111
+A-B-A responses 80 RTT ms p50 0.608 p95 1.354 max 32.766
+B-A-B responses 80 RTT ms p50 0.486 p95 1.590 max 28.376
+PASS bidirectional sequence order and room isolation
+PASS range check, disconnect notification, rejoin and echo
+PASS burst limit and empty-room expiry

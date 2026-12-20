@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>奇趣飞车 · 直线测试场</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<canvas aria-label="3D 直线测试场"></canvas>
+<header>
+  <div class="logo"><i></i><div>奇趣飞车<small>WONDER KART</small></div></div>
+  <button id="room"><svg viewBox="0 0 24 24"><path d="M3 9Q12 1 21 9M6 13Q12 7 18 13M9 17Q12 14 15 17M12 20h.01"/></svg>联机测试</button>
+  <button id="again" aria-label="重新试车" title="重新试车 (R)"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 10a8 8 0 1 1 2 8"/></svg></button>
+</header>
+<section id="meter" tabindex="0" role="button" aria-label="帧率统计" title="查看帧率统计">
+  <div><b id="speed">0</b> KM/H</div>
+  <div class="bar"><i></i></div>
+  <span id="distance">0</span> / 180 m <em>·</em> <span id="fps">–</span> FPS
+</section>
+<div id="hint" role="status">按住油门，开始直线试车</div>
+<div class="controls">
+  <button data-act="left" aria-label="左转"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+  <button data-act="right" aria-label="右转"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+  <button data-act="brake">刹车</button><button data-act="drive">油门</button>
+</div>
+<footer><span>V0.0.1 &nbsp; / &nbsp; 直线测试场</span> <span class="keys">← → 转向　↑ 加速　↓ 制动　R 重试</span></footer>
+<dialog id="network">
+  <button id="close" aria-label="关闭">×</button>
+  <h2>双端通信测试</h2>
+  <p>仅测双向延迟，车辆不会同步。用两个已获访问权限的窗口分别创建和加入，保持页面在前台。请勿公开房间密钥。</p>
+  <input id="key" placeholder="输入房间密钥" aria-label="房间密钥" autocomplete="off" spellcheck="false" maxlength="22">
+  <div id="before"><button id="create">创建房间</button><button id="join">加入房间</button></div>
+  <div id="after" hidden><button id="copy">复制密钥</button><button id="leave">断开连接</button></div>
+  <p id="state" role="status">未连接</p>
+  <p id="stats"></p>
+  <a href="./NOTICES.txt" target="_blank" rel="noopener">第三方许可</a>
+</dialog>
+<dialog id="performance"><form method="dialog"><button id="dismiss" aria-label="关闭">×</button></form><h2>帧率统计</h2><p id="reading"></p><p>前台最近 3600 帧，含加载与卡顿。切换后台会清空，点右上角重试会重新计时。统计的是浏览器帧间隔。</p></dialog>
+</body>
+</html>
