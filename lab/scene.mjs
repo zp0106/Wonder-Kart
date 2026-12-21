@@ -197,7 +197,32 @@ export function stage(canvas) {
   window.addEventListener('resize', resize)
   const aim = new Vector3()
   let offset = 1
-  return function draw({ body, car }) {
+  // Reuse the same geometry and materials. Only the local vehicle has physics.
+  const copies = []
+  function cloneKart() {
+    const group = new Group()
+    const body = shell.clone()
+    body.position.set(0, 0.5455, 0)
+    body.rotation.set(0, 0, 0)
+    body.traverse(m => {
+      if (m.material === mats.get(red)) {
+        m.material = mats.get(navy)
+      }
+    })
+    group.add(body)
+    for (let i = 0; i < 4; i++) {
+      const tire = wheels[i].clone()
+      tire.position.set(i % 2 ? 0.87 : -0.87, spec.radius, i < 2 ? -0.86 : 0.86)
+      tire.rotation.set(0, 0, 0)
+      group.add(tire)
+    }
+    const shadow = shade.clone()
+    shadow.position.set(0, 0.016, 0)
+    group.add(shadow)
+    scene.add(group)
+    return group
+  }
+  function draw({ body, car }, cars, peer, now) {
     shell.position.copy(body.position)
     shell.quaternion.copy(body.quaternion)
     shade.position.set(body.position.x, 0.016, body.position.z)
@@ -213,6 +238,26 @@ export function stage(canvas) {
     offset += ((Math.abs(z) < 0.01 ? 1 : 0) - offset) * 0.075
     camera.position.set(x + offset * (mobile ? 0.62 : 1.96), mobile ? 2.9 : 2.45, z + (mobile ? Math.max(7.2, 3.18 / camera.aspect) : 6.2))
     camera.lookAt(aim.set(x * 0.85 - offset * (mobile ? 0 : 0.69), mobile ? 1.29 : 1.23, z - 2.05))
+    const desired = cars > 1 ? cars - 1 : peer ? 1 : 0
+    while (copies.length < desired) copies.push(cloneKart())
+    copies.forEach((other, i) => {
+      other.visible = i < desired
+      if (!other.visible) return
+      if (cars === 1) {
+        // Offset the remote image one lane so identical starts remain visible.
+        other.position.set(peer.x + 2.65, 0, peer.z)
+        other.rotation.y = peer.yaw
+      } else {
+        const row = Math.floor(i / 3)
+        const lane = i === 6 ? 0 : i % 3 - 1
+        const phase = now * 0.001 + i * 1.8
+        other.position.set(lane * 3.25 + Math.sin(phase) * 0.32, 0,
+          z - 6 - row * 5.5 + Math.cos(phase) * 0.75)
+        other.rotation.y = 0.04 * Math.cos(phase)
+      }
+    })
     renderer.render(scene, camera)
   }
+  draw.lost = () => renderer.getContext().isContextLost()
+  return draw
 }

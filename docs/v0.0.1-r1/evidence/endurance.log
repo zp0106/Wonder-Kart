@@ -1,0 +1,23 @@
+127.0.0.1 - - [21/Dec/2026 04:37:45] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [21/Dec/2026 04:37:45] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [21/Dec/2026 04:37:45] "GET /style.css HTTP/1.1" 200 -
+2026-12-21T04:37:47.610632+00:00 Chromium 156.0.8078.79 1 car, auto repeat straight drive, software rendering, shared CPU
+2026-12-21T04:38:47.977464+00:00 1 min, completed 3 FPS 1
+2026-12-21T04:39:50.403262+00:00 2 min, completed 9 FPS 7
+2026-12-21T04:40:50.703242+00:00 3 min, completed 15 FPS 5
+2026-12-21T04:41:51.005673+00:00 4 min, completed 21 FPS 8
+2026-12-21T04:42:51.278202+00:00 5 min, completed 26 FPS 1
+2026-12-21T04:43:52.996144+00:00 6 min, completed 27 FPS 0
+2026-12-21T04:44:55.323356+00:00 7 min, completed 28 FPS 1
+2026-12-21T04:45:57.517930+00:00 8 min, completed 32 FPS 6
+2026-12-21T04:46:57.799407+00:00 9 min, completed 38 FPS 4
+2026-12-21T04:47:58.298548+00:00 10 min, completed 43 FPS 3
+1 车 · 615.0 秒 · 3342 帧
+实时 5.9 / 平均 5.4 FPS
+最低 0.3 / 1% Low 0.6 FPS
+P95 583.4 ms · ≥100 ms 卡顿 3146 次
+后台 0 · 返回 0 · 失焦 0
+电脑或其他设备（推测） · Linux · Chrome/156
+WebGL 2 · 当前画布 390 × 844 px
+页面加载 1340 ms
+PASS duration and repeat driving only, not hardware acceptance

@@ -1,0 +1,35 @@
+First run · alternating one active vehicle viewport at a time
+2026-12-21T04:37:38.664055+00:00 Chromium 156.0.8078.79 same-host HTTP/WS loopback, simulated mobile viewport, short UI test
+PASS wrong pass rejected
+单端至服务器 P50/P95 ms 1.7 5.9
+PASS one-click echo 6/6 and sanitized single-end report
+PASS two browser contexts joined, both nicknames and member counts visible
+双端往返 P50/P95 ms 254.9 448.7
+inbound pongs 12 moving vehicle frames 14
+双端往返 P50/P95 ms 217.9 500.4
+inbound pongs 13 moving vehicle frames 14
+PASS bidirectional WS, finite moving poses and sanitized paired reports
+PASS simulated offline/online, automatic resume, token rotation, new replies
+PASS explicit leave and roster cleanup, no page errors
+Second run · both vehicle viewports rendering
+2026-12-21T04:38:26.897738+00:00 Chromium 156.0.8078.79 same-host HTTP/WS loopback, simulated mobile viewport, short UI test
+PASS wrong pass rejected
+单端至服务器 P50/P95 ms 1.8 6.4
+PASS one-click echo 6/6 and sanitized single-end report
+PASS two browser contexts joined, both nicknames and member counts visible
+PASS both panels closed, both HUDs displayed a positive remote speed
+双端往返 P50/P95 ms 687.8 1387.1
+inbound pongs 16 moving vehicle frames 26
+成功率 100.00%
+超时或中断 0
+乱序/重复 0
+对端序号缺口 0
+双端往返 P50/P95 ms 732.3 1255.4
+inbound pongs 14 moving vehicle frames 17
+成功率 100.00%
+超时或中断 0
+乱序/重复 0
+对端序号缺口 0
+PASS bidirectional WS, finite moving poses and sanitized paired reports
+PASS simulated offline/online, automatic resume, token rotation, new replies
+PASS explicit leave and roster cleanup, no page errors

@@ -1,4 +1,17 @@
-# 交接 · V0.0.1
+# 交接 · V0.0.1-R1
+
+## 当前接手点
+
+先读 AGENTS.md 及其指定资料，再读[当前任务](CURRENT_TASK.md)、[本轮任务书](docs/tasks/V0.0.1-R1.md)和[专项报告](docs/v0.0.1-r1/README.md)。本轮从已交付的 29c22d4 继续，仍以 [PR #1](https://github.com/zp0106/Wonder-Kart/pull/1) 最新 head 为准。不要写入 main。
+
+1. 复用检出时执行 git fetch origin research/v0.0.1，对比 HEAD 与 FETCH_HEAD 并保护本地改动。首次检出可沿用下方命令。按[原型说明及许可](lab/README.md)构建，npm start 缺口令时只供单机。测试脚本自备随机口令，不需要公网凭据。
+2. [测试站](https://wonder-kart-family-r1.stripedoasis.chatgpt.site)供受邀家庭直接访问，入口和联机均需家庭口令，由负责人私下管理。勿提交口令或浏览器凭据。新设备复现源码无需当前工作区。维护同一站点还需原站点部署权限及密钥管理权限，见[适配器与数据库迁移](lab/edge/README.md)。GitHub 推送不会自动更新站点。
+3. [核对实测](docs/v0.0.1-r1/evidence)，关注失败后修复、延迟超标、断线恢复和软件渲染局限。按[自动化步骤](docs/v0.0.1-r1/automation.md)演练回退。勿回退到双端不互通或浏览器口令提交失败的历史站点版本。
+4. 仅待负责人安排真人测试和审查。后续若获授权，优先对比靠近家庭用户的 Node 单进程房间，验证降低延迟与跨网表现。新服务、支付、实名、域名和条款变更必须单独批准。测试结束后应按负责人决定停用入口，轮换口令并清理残存房间。未批准 V0.0.2。
+
+---
+
+# 历史交接 · V0.0.1 首次交付
 
 先读 AGENTS.md 及指定的策划、规范和决议，再读 [CURRENT_TASK](CURRENT_TASK.md)、[研究报告](docs/v0.0.1/README.md) 和[运行说明](lab/README.md)。首次资料源于策划讨论，未确认的建议不得当作审批。云端环境初始化已验收，V0.0.1 仅获启动授权。
 

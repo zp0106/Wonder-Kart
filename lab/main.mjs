@@ -1,4 +1,5 @@
-import './link.mjs'
+import { sendPose, remotePose } from './link.mjs'
+import { createMetrics } from './metrics.mjs'
 import { stage } from './scene.mjs'
 import { makeRig, spec } from './physics.mjs'
 
@@ -17,33 +18,25 @@ function clear() {
 }
 
 function start() {
-  const draw = stage(document.querySelector('canvas'))
+  const canvas = document.querySelector('canvas')
+  const draw = stage(canvas)
   const speed = document.querySelector('#speed')
   const distance = document.querySelector('#distance')
   const bar = document.querySelector('.bar i')
-  const fps = document.querySelector('#fps')
-  const meter = document.querySelector('#meter')
   const panel = document.querySelector('#performance')
-  const intervals = new Float32Array(3600)
-  let count = 0
-  meter.onclick = () => {
-    const values = intervals.slice(0, count).sort()
-    const total = values.reduce((sum, value) => sum + value, 0)
-    const p95 = values[Math.ceil(values.length * .95) - 1]
-    document.querySelector('#reading').textContent = total ?
-      values.length + ' 帧 / ' + (total / 1000).toFixed(1) + ' 秒 · 平均 ' +
-      (1000 * values.length / total).toFixed(1) + ' FPS · P95 ' + p95.toFixed(1) + ' ms' :
-      '等待采样'
-    panel.showModal()
-  }
-  meter.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') meter.click() }
-  let rig, ended, accumulator, last, sample, frames
+  const mode = document.querySelector('#mode')
+  let cars = 1
+  const metrics = createMetrics(canvas, value => {
+    cars = value
+    reset()
+  })
+  let rig, ended, accumulator, last
   function reset() {
     clear()
     rig = makeRig()
     ended = false
-    accumulator = frames = count = 0
-    last = sample = performance.now()
+    accumulator = 0
+    last = performance.now()
     hint.textContent = '按住油门，开始直线试车'
     hint.hidden = false
   }
@@ -55,7 +48,7 @@ function start() {
       held.set(e.pointerId, button.dataset.act)
       update()
     }
-    button.onlostpointercapture = e => {
+    button.onpointercancel = button.onpointerup = button.onlostpointercapture = e => {
       held.delete(e.pointerId)
       update()
     }
@@ -71,23 +64,32 @@ function start() {
     }
   })
   window.addEventListener('keyup', e => { held.delete(e.code); update() })
-  window.addEventListener('blur', clear)
-  document.addEventListener('visibilitychange', () => {
+  function suspend() {
     clear()
-    last = sample = performance.now()
-    frames = count = 0
+    last = performance.now()
+    metrics.pause()
+  }
+  for (const type of ['blur', 'pagehide', 'pageshow', 'orientationchange']) {
+    window.addEventListener(type, suspend)
+  }
+  document.addEventListener('visibilitychange', suspend)
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault()
+    suspend()
+    hint.hidden = false
+    hint.textContent = '图形中断，等待恢复'
   })
+  canvas.addEventListener('webglcontextrestored', () => { suspend(); reset() })
   function frame(now) {
     const elapsed = now - last
     const dt = Math.max(0, Math.min(0.15, elapsed / 1000))
     last = now
-    if (modal.open || panel.open) {
-      clear()
-      sample = now
-      frames = 0
+    if (modal.open || panel.open || document.hidden || draw.lost()) {
+      if (held.size) clear()
+      metrics.pause()
       return requestAnimationFrame(frame)
     }
-    if (elapsed > 0) intervals[count++ % intervals.length] = elapsed
+    metrics.frame(now)
     if (!ended) accumulator += dt
     const input = {
       drive: pressing('drive'), brake: pressing('brake'),
@@ -105,17 +107,18 @@ function start() {
         hint.textContent = (off ? '超出测试区' : '已到终点') + ' · 点右上角 ↻ 重试'
       }
     }
-    draw(rig)
     const v = rig.body.velocity.length()
+    const q = rig.body.quaternion
+    const yaw = Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y ** 2 + q.x ** 2))
+    sendPose({ x: p.x, z: p.z, yaw, speed: v })
+    const peer = remotePose()
+    draw(rig, cars, peer, now)
+    const label = cars > 1 ? cars + ' 车压力测试' :
+      peer ? '对端 ' + Math.round(peer.speed * 3.6) + ' km/h' : '单车'
+    if (mode.textContent !== label) mode.textContent = label
     speed.textContent = Math.round(v * 3.6)
     distance.textContent = Math.min(spec.end, Math.max(0, Math.round(-p.z)))
     bar.style.width = Math.min(100, v / spec.limit * 100) + '%'
-    frames++
-    if (now - sample >= 1000) {
-      fps.textContent = Math.round(frames * 1000 / (now - sample))
-      sample = now
-      frames = 0
-    }
     requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)

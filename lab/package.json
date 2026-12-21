@@ -9,7 +9,7 @@
     "start": "node serve.mjs",
     "physics": "node --test physics.test.mjs",
     "network": "node net/test.mjs",
-    "test": "npm run physics && npm run network"
+    "test": "npm run physics && node --test metrics.test.mjs && npm run network && node net/lifecycle.mjs"
   },
   "dependencies": {
     "cannon-es": "0.20.0",

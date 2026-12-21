@@ -47,3 +47,8 @@ dialog button+button{margin-left:8px}
   .controls button{width:54px;height:54px}
   .controls{bottom:7%}
 }
+.meterLabel{font:600 12px system-ui;margin-top:5px;color:#b8e2ff}
+.controls button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+dialog{overscroll-behavior:contain;touch-action:pan-y;max-height:88vh;max-height:88dvh}
+@media(max-height:440px){.meterLabel{display:none}}
+@media(max-width:360px){.logo{font-size:17px}header{gap:5px}#room{padding:0 8px}}

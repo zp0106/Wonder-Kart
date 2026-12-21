@@ -11,3 +11,10 @@
 ### GitHub 交接验证
 
 [efc976e](https://github.com/zp0106/Wonder-Kart/commit/efc976e6453a2d4880e531f8485f61f2b9224e71) 推送与 [PR #1](https://github.com/zp0106/Wonder-Kart/pull/1) 创建成功。GitHub API 回读 head 与首次成果提交一致，base 为 main，merged 为 false，private 为 true。仅更新交接记录，无依赖或许可变化。原有真机与异地验证缺口仍在。
+
+## 2026-12-21 · V0.0.1-R1 网络部署与真实设备专项验证（待审查）
+
+- 按负责人授权从 29c22d4 继续。记录[首次 iPhone 试玩](docs/v0.0.1-r1/iphone.md)、[S001–S012 任务书](docs/tasks/V0.0.1-R1.md)、[托管调查](docs/v0.0.1-r1/hosting.md)及[费用模型](docs/v0.0.1-r1/cost.md)。未修改永久规则、路线图或玩法。
+- 沿用[原锁文件与许可](lab/README.md)，增加本地性能统计及导出、触控中断处理、渲染压力、双端位置演示、家庭口令和房间生命周期。TypeScript、HTTPX 与 websockets 仅测试用。未引入第三方美术或迁移已有 JS。
+- 通过既有 Sites 部署受邀测试入口，修正跨实例房间和浏览器口令表单来源问题。加入[测试部署及回退接口](docs/v0.0.1-r1/automation.md)。未启用云端自动发布。
+- [构建及回退](docs/v0.0.1-r1/evidence/automation.log)、[单机](docs/v0.0.1-r1/evidence/static.log)、[公网浏览器](docs/v0.0.1-r1/evidence/hosted-browser-v3.log)及[长测](docs/v0.0.1-r1/README.md)已留证。延迟、隐私留存、真实设备、跨网和大陆无 VPN 等风险待复核。未批准最终验收或下一版本。

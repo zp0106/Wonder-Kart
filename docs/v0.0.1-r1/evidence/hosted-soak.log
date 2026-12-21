@@ -1,0 +1,14 @@
+2026-12-21T04:41:56.386680+00:00 https://wonder-kart-family-r1.stripedoasis.chatgpt.site
+anonymous 200 gate True
+POST 403 expected 403
+POST 303 expected 303
+index.html 200 1794 matches build True
+app.js 200 613814 matches build True
+style.css 200 7919 matches build True
+NOTICES.txt 200 4518 matches build True
+PASS anonymous login flow, credential check and exact static files
+upgrade 101
+PASS single-client WSS
+PASS two connections from one cloud host
+public WSS soak started, two cloud clients, 2 Hz independent probes, 2 Hz simulated states
+2026-12-21T04:47:00.078546+00:00 [{'direction': 'ABA', 'seconds': 300.88, 'sent': 602, 'reply': 602, 'within3s': 602, 'p50': 350.07, 'p95': 445.95, 'peerPings': 602, 'peerStates': 602, 'ordered': True}, {'direction': 'BAB', 'seconds': 300.89, 'sent': 602, 'reply': 602, 'within3s': 602, 'p50': 350.01, 'p95': 397.3, 'peerPings': 602, 'peerStates': 602, 'ordered': True}]

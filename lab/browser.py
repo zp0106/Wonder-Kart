@@ -11,6 +11,7 @@ errors = []
 
 def load(browser, w, h, touch):
     page = browser.new_page(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch)
+    page.set_default_timeout(90000)
     page.on('pageerror', lambda error: errors.append(str(error)))
     responses = []
     page.on('response', lambda r: responses.append((r.status, r.url)))
@@ -53,9 +54,17 @@ def drive(browser, w, h, touch):
         page.wait_for_function("!document.querySelector('[data-act=drive]').classList.contains('on')")
     else:
         page.keyboard.up('ArrowUp')
-    page.keyboard.down('ArrowDown')
+    if touch:
+        box = page.locator('[data-act=brake]').bounding_box()
+        brake = dict(x=box['x']+box['width']/2, y=box['y']+box['height']/2)
+        cdp.send('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[brake]})
+    else:
+        page.keyboard.down('ArrowDown')
     page.wait_for_function("document.querySelector('#speed').textContent === '0'")
-    page.keyboard.up('ArrowDown')
+    if touch:
+        cdp.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
+    else:
+        page.keyboard.up('ArrowDown')
     page.locator('#meter').click()
     print('braked', page.locator('#reading').inner_text())
     page.locator('#dismiss').click()
@@ -70,19 +79,6 @@ with sync_playwright() as pw:
     print(datetime.now(timezone.utc).isoformat(), 'Chromium', browser.version, url)
     for viewport in [(390, 844, True), (844, 390, True), (768, 1024, True), (1180, 690, False)]:
         drive(browser, *viewport)
-    a = load(browser, 600, 420, False)
-    a.locator('#room').click()
-    a.locator('#create').click()
-    a.wait_for_function("document.querySelector('#state').textContent.startsWith('1/2')")
-    b = load(browser, 390, 650, True)
-    b.locator('#room').click()
-    b.locator('#key').fill(a.locator('#key').input_value())
-    b.locator('#join').click()
-    for p in (a, b):
-        p.wait_for_function("document.querySelector('#stats').textContent.includes('收到 ') && parseInt(document.querySelector('#stats').textContent.split(' ')[1]) >= 5")
-        print('browser WS', p.locator('#stats').inner_text())
-    b.locator('#leave').click()
-    a.wait_for_function("document.querySelector('#state').textContent.startsWith('1/2')")
     assert not errors, errors
-    print('PASS two local browser contexts, room join, bidirectional RTT, leave, no page errors')
+    print('PASS four viewports, no page errors. Use room_browser.py for R1 networking.')
     browser.close()

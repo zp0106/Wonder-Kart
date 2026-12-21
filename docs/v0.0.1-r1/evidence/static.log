@@ -1,0 +1,14 @@
+2026-12-21T04:45:09.491623+00:00 156.0.8078.79 static only, 390x844
+127.0.0.1 - - [21/Dec/2026 04:45:09] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [21/Dec/2026 04:45:09] "GET /style.css HTTP/1.1" 200 -
+127.0.0.1 - - [21/Dec/2026 04:45:09] "GET /app.js HTTP/1.1" 200 -
+finish 86 KM/H 180 / 180 m · 8 FPS 点击查看性能
+1 车 · 14.4 秒 · 89 帧
+实时 8.2 / 平均 6.2 FPS
+最低 3.2 / 1% Low – FPS
+P95 250.0 ms · ≥100 ms 卡顿 86 次
+后台 0 · 返回 0 · 失焦 0
+电脑或其他设备（推测） · Linux · Chrome/156
+WebGL 2 · 当前画布 390 × 844 px
+页面加载 1269 ms
+PASS no room backend, no sockets or off-origin requests, 180 m reached

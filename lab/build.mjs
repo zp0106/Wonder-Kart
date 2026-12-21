@@ -16,7 +16,9 @@ for (const id of ['three', 'cannon-es', 'ws', 'esbuild']) {
   notices.push(id + ' ' + version + '\n' + await readFile(base + (id === 'esbuild' ? 'LICENSE.md' : 'LICENSE'), 'utf8'))
 }
 await writeFile('dist/NOTICES.txt', notices.join('\n'))
-for (const f of ['index.html', 'style.css']) await copyFile(f, 'dist/' + f)
+await copyFile('index.html', 'dist/index.html')
+const styles = await Promise.all(['style.css','metrics.css','link.css'].map(path => readFile(path,'utf8')))
+await writeFile('dist/style.css', styles.join('\n'))
 for (const f of ['index.html', 'style.css', 'app.js', 'NOTICES.txt']) {
   const bytes = await readFile('dist/' + f)
   if (bytes.length > 25_000_000) throw Error('Oversize: ' + f)
