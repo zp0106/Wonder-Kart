@@ -1,0 +1,65 @@
+879929df0127282d3b9267a1d2adf865cd45803d3aefa559613fd3b3b18b8069  kart.tgz
+57680d32fe9ca9f345eb3adf8fbbce172f1cb6195b96c9f49f441a3cee67a3f2  src.tgz
+
+added 55 packages in 4s
+
+> kart-game@1.0.0 build
+> tsc --noEmit && vite build
+
+vite v8.1.5 building client environment for production...
+transforming...✓ 63 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                     7.07 kB │ gzip:   3.02 kB
+dist/assets/index-9JzJTszz.css     37.07 kB │ gzip:   9.08 kB
+dist/assets/index-D7KXndb0.js   1,789.47 kB │ gzip: 615.16 kB │ map: 7,864.04 kB
+
+✓ built in 752ms
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+Kart Royale 1.0.0 ISC
+node_modules/n8ao 2.0.0 ISC
+node_modules/postprocessing 6.39.3 Zlib
+node_modules/simplex-noise 4.0.3 MIT
+node_modules/three 0.185.1 MIT
+MIT License
+
+Copyright (c) 2026 Ryan Campbell
+Creative Commons Legal Code
+
+CC0 1.0 Universal
+HexGL BY-NC
+bkcore/hexgl/CameraChase.js
+bkcore/hexgl/Gameplay.js
+bkcore/hexgl/HUD.js
+bkcore/hexgl/HexGL.js
+bkcore/hexgl/Ladder.js
+bkcore/hexgl/RaceData.js
+bkcore/hexgl/ShipControls.js
+bkcore/hexgl/ShipEffects.js
+bkcore/hexgl/tracks/Cityscape.js
+81:      <p><b>HexMKI base model</b><br>Charnel</p>
+82:      <p><b>Track texture</b><br>Nobiax</p>
+
+Kart Royale --step
+Chromium 156.0.8078.79
+127.0.0.1 - - [20/Dec/2026 23:46:21] "GET /?quality=low&scale=0.5 HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 23:46:22] "GET /assets/index-D7KXndb0.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 23:46:22] "GET /assets/index-9JzJTszz.css HTTP/1.1" 200 -
+Kart Royale ready {'state': 0, 'cars': 8, 'speed': 0, 'xyz': [-5.69666789195199, 4.78525245517532, -9.985069213691542], 'frame': 0, 'ready': None}
+start {'state': 1, 'cars': 8, 'speed': 0, 'xyz': [-5.69666789195199, 4.78525245517532, -9.985069213691542], 'frame': 0, 'ready': None}
+race {'state': 2, 'cars': 8, 'speed': 8.123730246415247, 'xyz': [-4.776331572643001, 3.9647388056554917, -7.71995851173023], 'frame': 0, 'ready': None}
+errors []
+
+Kart Royale render (stack frames omitted)
+Chromium 156.0.8078.79
+127.0.0.1 - - [20/Dec/2026 23:45:01] "GET /?quality=low&scale=0.5 HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 23:45:01] "GET /assets/index-9JzJTszz.css HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 23:45:01] "GET /assets/index-D7KXndb0.js HTTP/1.1" 200 -
+Kart Royale ready {'state': 0, 'cars': 8, 'speed': 0.6256006782379178, 'xyz': [-5.686398694599559, 4.033783475949948, -9.978966821668857], 'frame': 209}
+start {'state': 1, 'cars': 8, 'speed': 0.9999515528068896, 'xyz': [-5.69666789195199, 4.756086658082815, -9.985069213691542], 'frame': 245}
+errors []
+playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 75000ms exceeded.

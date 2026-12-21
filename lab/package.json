@@ -1,0 +1,20 @@
+{
+  "name": "wonder-kart-lab",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node serve.mjs",
+    "physics": "node --test physics.test.mjs",
+    "network": "node net/test.mjs",
+    "test": "npm run physics && node --test metrics.test.mjs && npm run network && node net/lifecycle.mjs"
+  },
+  "dependencies": {
+    "cannon-es": "0.20.0",
+    "three": "0.180.0",
+    "ws": "8.23.4"
+  },
+  "devDependencies": { "esbuild": "0.25.12" }
+}

@@ -1,0 +1,7 @@
+Version 5.9.3
+protocol-check.ts(13,71): error TS2322: Type '{ frames: number | undefined; durationMs: number | undefined; liveFps: number | null | undefined; hitches: number | undefined; full: boolean; avgFps: number | null; minFps: number | null; lowFps: number | null; p95Ms: number | null; }' is not assignable to type '{ frames: number; durationMs: number; }'.
+  Types of property 'frames' are incompatible.
+    Type 'number | undefined' is not assignable to type 'number'.
+      Type 'undefined' is not assignable to type 'number'.
+After validating inferred optional metrics in the TS caller:
+PASS TS caller + JS imports; no runtime changes

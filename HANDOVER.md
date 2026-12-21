@@ -1,2 +1,44 @@
-# 交接
-首次策划资料入库。Codex先读AGENTS.md及当前任务。规则索引为对话整理稿，未确认细节不得擅自实施。
+# 交接 · V0.0.1-R1
+
+## 当前接手点
+
+先读 AGENTS.md 及其指定资料，再读[当前任务](CURRENT_TASK.md)、[本轮任务书](docs/tasks/V0.0.1-R1.md)和[专项报告](docs/v0.0.1-r1/README.md)。本轮从已交付的 29c22d4 继续，仍以 [PR #1](https://github.com/zp0106/Wonder-Kart/pull/1) 最新 head 为准。不要写入 main。
+
+1. 复用检出时执行 git fetch origin research/v0.0.1，对比 HEAD 与 FETCH_HEAD 并保护本地改动。首次检出可沿用下方命令。按[原型说明及许可](lab/README.md)构建，npm start 缺口令时只供单机。测试脚本自备随机口令，不需要公网凭据。
+2. [测试站](https://wonder-kart-family-r1.stripedoasis.chatgpt.site)供受邀家庭直接访问，入口和联机均需家庭口令，由负责人私下管理。勿提交口令或浏览器凭据。新设备复现源码无需当前工作区。维护同一站点还需原站点部署权限及密钥管理权限，见[适配器与数据库迁移](lab/edge/README.md)。GitHub 推送不会自动更新站点。
+3. [核对实测](docs/v0.0.1-r1/evidence)，关注失败后修复、延迟超标、断线恢复和软件渲染局限。按[自动化步骤](docs/v0.0.1-r1/automation.md)演练回退。勿回退到双端不互通或浏览器口令提交失败的历史站点版本。
+4. 仅待负责人安排真人测试和审查。后续若获授权，优先对比靠近家庭用户的 Node 单进程房间，验证降低延迟与跨网表现。新服务、支付、实名、域名和条款变更必须单独批准。测试结束后应按负责人决定停用入口，轮换口令并清理残存房间。未批准 V0.0.2。
+
+---
+
+# 历史交接 · V0.0.1 首次交付
+
+先读 AGENTS.md 及指定的策划、规范和决议，再读 [CURRENT_TASK](CURRENT_TASK.md)、[研究报告](docs/v0.0.1/README.md) 和[运行说明](lab/README.md)。首次资料源于策划讨论，未确认的建议不得当作审批。云端环境初始化已验收，V0.0.1 仅获启动授权。
+
+## 电脑端接手
+
+在已获私库权限的环境使用现有仓库或以下首次检出命令。基线为 main 的 038a840，研发分支 research/v0.0.1。先核对 GitHub PR 最新提交与本地 HEAD，不要直接在 main 工作。
+
+```sh
+git clone --branch research/v0.0.1 --single-branch https://github.com/zp0106/Wonder-Kart.git
+cd Wonder-Kart
+git status --short --branch
+git rev-parse HEAD
+cd lab
+npm ci --ignore-scripts --no-fund
+npm run build
+npm test
+npm start
+```
+
+使用已有检出时保留本地改动，fetch 后比较分支和提交，依赖匹配时跳过安装。测试依赖和上游项目不需要常驻，所有实验都可从 GitHub 源码、锁文件、公开上游版本与脚本重建，不需要云端临时目录或私有预览地址。浏览器、Godot 和可选 TLS 复测见报告中的独立命令。
+
+## 接下来
+
+1. [检查日志](docs/v0.0.1/evidence)及[依赖许可](lab/README.md)。确认首选仅用于继续验证，保留 Kart Royale 超时、坡跳失去接触、软件渲染慢和代理访问异常等失败证据。
+2. 按[真机与跨网补验单](docs/v0.0.1/field.md)记录原始数据。个人预览不允许共享登录凭据。真实异地通信、国内接入和真机表现尚无结论。
+3. 同步状态、交接和变更记录，提交 GPT 总策划审查及项目负责人决定。不得自动合并、正式发布、购买服务或进入 V0.0.2。
+
+## 本次交付定位
+
+[PR #1](https://github.com/zp0106/Wonder-Kart/pull/1) 从 research/v0.0.1 指向 main，创建时 head 为 efc976e6453a2d4880e531f8485f61f2b9224e71。此为原型和实测证据所在提交。后续交接文档提交也在同一分支，接手时以 PR 最新 head 为准。GitHub 已回读确认首次推送、PR 创建和私有属性，未执行合并。

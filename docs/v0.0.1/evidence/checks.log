@@ -1,0 +1,105 @@
+Sun Dec 20 23:45:13 UTC 2026
+v24.22.3
+11.19.1
+wonder-kart-lab@0.0.1 /workspace/Wonder-Kart/lab
+├── cannon-es@0.20.0
+├── esbuild@0.25.12
+├── three@0.180.0
+└── ws@8.23.4
+
+found 0 vulnerabilities
+
+> wonder-kart-lab@0.0.1 build
+> node build.mjs
+
+index.html 2688 bytes, gzip 1493 sha256 85f6b765818aae8c9f402f6046989725b40af1798d3256aaeaf32bc3f2a04c5b
+style.css 4260 bytes, gzip 1677 sha256 0892d98efb9f0b0158ecf140f38fe54b3e6f31dd1bb7d67eb5db55b822ad1e2b
+app.js 597833 bytes, gzip 157498 sha256 6c2a6961fe8f80ed53758fa7cd5fc7eaedf874ec2532f58a282453c13024e89c
+NOTICES.txt 4518 bytes, gzip 1040 sha256 f9da7320c3d23812f44e01df4a964089779c4fc99552a88cebde8d962761993a
+
+> wonder-kart-lab@0.0.1 test
+> npm run physics && npm run network
+
+
+> wonder-kart-lab@0.0.1 physics
+> node --test physics.test.mjs
+
+{
+  frames: 120,
+  x: 0,
+  y: 0.5454999986228043,
+  z: 0,
+  speed: 4.064003480963585e-8,
+  contacts: 4
+}
+{
+  frames: 180,
+  x: 0,
+  y: 0.5452814768957452,
+  z: -29.204921682061826,
+  speed: 18.592357649377767,
+  contacts: 4
+}
+{
+  frames: 180,
+  x: 0,
+  y: 0.5455000014320635,
+  z: -42.0371949474493,
+  speed: 0.000001211879576677868,
+  contacts: 4
+}
+{
+  frames: 120,
+  x: 0,
+  y: 0.5452814755676626,
+  z: -13.36988244245777,
+  speed: 12.903891948671669,
+  contacts: 4
+}
+{
+  frames: 36,
+  x: 1.5489089354052448,
+  y: 0.5452837451962097,
+  z: -21.989948192666017,
+  speed: 16.32330059218483,
+  contacts: 4
+}
+{
+  frames: 120,
+  x: 0,
+  y: 0.5452814755676626,
+  z: -13.36988244245777,
+  speed: 12.903891948671669,
+  contacts: 4
+}
+{
+  frames: 36,
+  x: -1.5489089354052445,
+  y: 0.5452837451962097,
+  z: -21.989948192666017,
+  speed: 16.32330059218483,
+  contacts: 4
+}
+✔ suspension settles, rear drive accelerates, brake overrides drive (133.886509ms)
+✔ opposite steering inputs give symmetric lateral motion (86.945713ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 602.334414
+
+> wonder-kart-lab@0.0.1 network
+> node net/test.mjs
+
+2026-12-20T23:45:21.571Z v24.22.3 linux IPv4 loopback, no TLS
+PASS cross-origin, binary, malformed input, extra field, missing room rejected
+PASS full room rejected
+Nominal 20 Hz each, rounds 80 elapsed ms 4398
+A-B-A responses 80 RTT ms p50 0.727 p95 3.547 max 37.810
+B-A-B responses 80 RTT ms p50 0.608 p95 7.583 max 37.705
+PASS bidirectional sequence order and room isolation
+PASS range check, disconnect notification, rejoin and echo
+PASS burst limit and empty-room expiry
