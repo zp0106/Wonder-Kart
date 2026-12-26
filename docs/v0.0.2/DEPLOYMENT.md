@@ -36,3 +36,22 @@ python3 -B automation/pages.py --output "$work/static"
 5. 自托管静态目录可沿用 [R1 本地测试部署接口](../v0.0.1-r1/automation.md)，在同一受控测试根目录执行 `stage`、`health` 和 `rollback`。该接口的失败自动切回只覆盖本地静态快照，不能恢复 Pages、WSS 或数据库。
 
 模板仅引用 GitHub 官方 Action，均为 MIT，未修改、未打入网页。已核对 [checkout v7.0.1](https://github.com/actions/checkout/tree/3d3c42e5aac5ba805825da76410c181273ba90b1)、[upload-pages-artifact v5.0.1](https://github.com/actions/upload-pages-artifact/tree/184611a949513b20f61dfa428290541c8711cfdf) 及其引用的 [upload-artifact v7.0.1](https://github.com/actions/upload-artifact/tree/043fb46d1a93c77aae656e7c1c64a875d1fc6a0a)、[deploy-pages v5.0.1](https://github.com/actions/deploy-pages/tree/368f82528645a54fb793d4d04e342629a3f51346)。
+
+## 050 · 家庭测试站实装和核对
+
+[点击进入欢乐草原](https://wonder-kart-family-r1.stripedoasis.chatgpt.site)。这是已有 Sites 站点，域名中的 r1 标签保持不变，菜单显示 V0.0.2。测试地址无已知固定截止日。服务可由管理员或平台停用，未承诺可用时长、额度或长期免费。无需 ChatGPT、GitHub 账号或安装应用。入口只需 WebGL 2 浏览器、同站 Cookie 和由负责人私下转交的家庭测试口令。每次通过后该浏览器取得 12 小时 Secure、HttpOnly、SameSite=Strict 凭证。到期或清除 Cookie 后重新输入。站点访问口令与平台管理权限分离，不写入仓库、群公告、网址、截图或日志。
+
+|托管版本|UTC 时间|托管包提交与部署|结果|
+|---|---|---|---|
+|3|2026-12-21 04:48|15f6585 · appgdep_6b28af962f4c8191ba40376c24c6e9a5|R1 基线，回退目标|
+|4|2026-12-26 02:19:09|4024f3c · appgdep_6b2f2419827481919060f16315674349|首次闭环，中间验证版|
+|5|2026-12-26 02:23:12|6353e49dd876c316940ddf382e3dbaf43ed7a34c · appgdep_6b2f250bfb888191abe60862f28e0992|修复空格刹车、面板关闭后的输入和贴栏镜头。测试站部署状态 succeeded|
+
+托管提交只对应独立站点包。GitHub 客户端源码为 [26ce26b](https://github.com/zp0106/Wonder-Kart/commit/26ce26b06cf390381dc35d9ead55e297f32eb05b)。四文件快照 SHA-256 为 `fb3d73e7b340c019bcdb2aeb453d9c7a63d2035397620dc69f470486645534ca`。静态包 688,534 B，逐文件 gzip 总计 191,440 B。仅服务端使用的 Worker 含嵌入资源共 708,668 B，加载游戏不会另下载该 Worker。打包、签发和房间租约见[适配器说明](../../lab/edge/README.md)。现有受众、远端密钥和数据库结构保持不变。未改 GitHub main、仓库可见性和 PR #1，未新开账号、绑卡、开通付费服务或购买域名。
+
+### 发布到达时间与故障处理
+
+- 第 4 版成功状态后约 5 秒首次访问拿到 [613,814 B 的旧 JS](evidence/hosted-initial.log)，第二轮拿到 [7,919 B 的旧 CSS](evidence/hosted-initial-2.log)。第三轮[四文件字节一致](evidence/hosted-v4.log)，[两浏览器实测](evidence/hosted-browser-v4.log)通过。观察与发布传播期间的版本混用相符，平台内部原因未确认。不能单凭部署状态认定所有地区的资源已切换。
+- 第 5 版用空白会话再次执行[外网校验](evidence/hosted.log)，匿名脚本被拒，错口令 403，正确口令 303。检查 HTML、脚本、样式、许可和 WSS 双向回包。另有[端到端浏览器复验](evidence/hosted-browser.log)。在自己的设备上若仍显示旧页面，关闭旧标签页，稍候重新打开同一地址，确认菜单版本后再测试。
+- 重建或部署前按上面的四文件流程核对快照，再按适配器说明将其嵌入现有 Worker。只允许原站点受权维护人更新。用独立托管仓库保存清单、服务端构建和原有迁移。不要覆盖未知远端改动。发布后先做无登录和逐字节检查，再用两个空白浏览器完成驾驶、进入技术测试、收发和退出，禁用命令跟踪。
+- 若功能持续异常，停止扩大测试。现有站点可重新部署已知 R1 保存版本 `appgprj_6b286cc46ecc8191b35f9d64e84a8fc6~appgver_113196e003688191aae8af30f64134f5`，不改库表和密钥。用 R1 的 4fa9670 对照检查旧版四文件和旧版浏览器流程。回到本版则选 `appgprj_6b286cc46ecc8191b35f9d64e84a8fc6~appgver_99b76bb8c470819180f245dcfc9dee99`。本次没有在家庭站执行降级。需要回退源码时在开发分支新建还原提交并走审查，禁止覆盖历史或强推。
