@@ -1,0 +1,48 @@
+// The boom tracks yaw, not roll. Smooth pitch separately to avoid copying suspension jitter.
+import { Vector3 } from 'three'
+
+export function chase(camera,track,limit) {
+  let yaw=0, lift=0, focus=0, velocity=0
+  const aim=new Vector3(), baseNear=camera.near
+  return function follow({body,state},dt,snap) {
+    const {x,y,z}=body.position
+    const q=body.quaternion
+    const desired=Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.x*q.x))
+    const weight=rate=>snap?1:1-Math.exp(-rate*dt)
+    yaw+=Math.atan2(Math.sin(desired-yaw),Math.cos(desired-yaw))*weight(9)
+    velocity+=(Math.min(1,Math.abs(state.speed)/limit)-velocity)*weight(3.2)
+    const portrait=camera.aspect<.93
+    const fov=(portrait?62:51)+velocity*6
+    const dx=Math.sin(yaw),dz=Math.cos(yaw)
+    const road=track.nearest(x,z)
+    const ahead=track.nearest(x-5*dx,z-5*dz)
+    const gap=portrait?Math.max(7.05,3.14/camera.aspect):6.55
+    const back=track.nearest(x+gap*dx,z+gap*dz)
+    const ground=road.y
+    // Raise the view outside a fence and look over the crest on the landing side.
+    const fence=Math.abs(back.offset)>back.rail-.85 ? 1.1:0
+    const targetLift=Math.max(ground+1.95,y+1.8,back.y+2.28+fence)+(portrait?.93:.63)
+    lift+=(targetLift-lift)*weight(7.8)
+    focus+=(Math.max(ground+.92,y+.29)+(ahead.y-ground)*.64-focus)*weight(6.4)
+    camera.position.set(x+dx*gap,Math.max(back.y+1.85,lift),z+dz*gap)
+    camera.lookAt(aim.set(x-2.25*dx,focus,z-2.25*dz))
+
+    // When backing into a rail, clip flags and foliage between the lens and
+    // the verge. Limit the cut to leave room for the rear bumper and the
+    // ground under the bottom corners, allowing for a 20% rising grade.
+    const outside=Math.abs(back.offset)-back.rail
+    let near=baseNear
+    if (outside>0) {
+      const tan=Math.tan(fov*Math.PI/360)
+      const pitch=Math.atan2(camera.position.y-focus,gap+2.25)
+      const down=Math.sin(pitch)+tan*Math.cos(pitch)
+      const clearance=(camera.position.y-back.y-.15)/(down+.2*Math.hypot(1,tan,tan*camera.aspect))
+      near=Math.max(baseNear,Math.min(outside,4.4,clearance))
+    }
+    if (camera.fov!==fov || camera.near!==near) {
+      camera.fov=fov
+      camera.near=near
+      camera.updateProjectionMatrix()
+    }
+  }
+}

@@ -1,0 +1,14 @@
+Chromium 156.0.8078.79 SwiftShader, cloud CPU, CSS viewport and touch emulation
+2026-12-26T02:20:04.778862+00:00 desktop viewport 1280 720 touch False
+PASS volume and mute controls
+PASS canvas aspect and control hits 1280 720 insets LTRB (0, 0, 0, 0)
+PASS Chromium fullscreen enter and exit
+Traceback (most recent call last):
+  File "lab/drive_test.py", line 425, in <module>
+    run(browser, f'http://127.0.0.1:{http.server_port}/Wonder-Kart/', case)
+  File "lab/drive_test.py", line 401, in run
+    check(page)
+  File "lab/drive_test.py", line 233, in desktop_case
+    assert state(page)['brake'] and not state(page)['paused'], 'Space reopened the performance panel'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Space reopened the performance panel

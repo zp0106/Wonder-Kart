@@ -1,0 +1,370 @@
+import {
+  BoxGeometry, BufferGeometry, CanvasTexture, Color, CylinderGeometry,
+  DodecahedronGeometry, IcosahedronGeometry, Float32BufferAttribute, InstancedMesh,
+  Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D,
+  PlaneGeometry, SphereGeometry, SRGBColorSpace
+} from 'three'
+
+// The road, shoulders, markers and rails all share the driver's course sampler.
+// Every wide strip uses the same cross-sections, including the last seam.
+const navy = 0x132d51, cream = 0xfff8de, snow = 0xfffefa, yellow = 0xffbc11
+const red = 0xff422d, aqua = 0x0797ce
+const tau = Math.PI * 2
+
+function patches(scene, detail = false) {
+  const vertices = [], colors = [], indices = [], tints = new Map()
+  function quad(color, a, b, c, d) {
+    const i = vertices.length / 3
+    if (!tints.has(color)) tints.set(color, new Color(color))
+    const { r,g,b:blue } = tints.get(color)
+    for (const v of [a,b,c,d]) {
+      vertices.push(...v)
+      colors.push(r,g,blue)
+    }
+    indices.push(i,i+1,i+2,i,i+2,i+3)
+  }
+  function finish() {
+    const geo = new BufferGeometry()
+    geo.setAttribute('position', new Float32BufferAttribute(vertices,3))
+    geo.setAttribute('color', new Float32BufferAttribute(colors,3))
+    geo.setIndex(indices)
+    const mat = new MeshBasicMaterial({ vertexColors:true, polygonOffset:detail,
+      polygonOffsetFactor:-1, polygonOffsetUnits:-2 })
+    scene.add(new Mesh(geo,mat))
+  }
+  return { quad,finish }
+}
+
+function point(p, offset, lift = 0) {
+  return [p.x + offset * Math.cos(p.yaw), p.y + lift, p.z - offset * Math.sin(p.yaw)]
+}
+
+function pavement(scene, track) {
+  const floor = patches(scene), marks = patches(scene,true)
+  const step = track.length / (Math.ceil(track.length / 12) * 6)
+  const roadAt = (s, offset, lift = 0) => point(track.at(s),offset,lift)
+  const slices = []
+  for (let s = 0; s < track.length - 1e-6; s += step) {
+    const jump = track.jump
+    const divisions = jump && s > jump.start-3 && s < jump.end+1 ? 6 : 1
+    for (let j = 0; j < divisions; j++) slices.push(track.at(s + step*j/divisions))
+  }
+  const grass = [0xa9dd45, 0xa1d642, 0x90cf3a, 0x8dcc37]
+  for (let i = 0; i < slices.length; i++) {
+    const a = slices[i], b = slices[(i+1) % slices.length]
+    const tile = Math.floor((a.s + .0001)/step)
+    const w = a.halfWidth, v = b.halfWidth
+    // Subtle colour falloff towards the tarmac edges.
+    const band = (l,r,u,t,color) => floor.quad(color,point(a,l),point(a,r),point(b,t),point(b,u))
+    band(-w+.72,w-.72,-v+.72,v-.72,0x61697b)
+    for (const side of [-1,1]) {
+      const span = (l,r,u,t,color) => side > 0 ? band(l,r,u,t,color) : band(-r,-l,-t,-u,color)
+      span(w-.72,w-.5,v-.72,v-.5,0x5c6376)
+      span(w-.5,w-.32,v-.5,v-.32,snow)
+      span(w-.32,w,v-.32,v,0x474e61)
+      span(w,w+.64,v,v+.64,tile % 2 ? red : cream)
+      span(w+.64,w+.79,v+.64,v+.79,0x688c46)
+      const stripe = Math.floor(tile / 2) % 2
+      span(w+.79,track.rail,v+.79,track.rail,grass[stripe])
+      span(track.rail,17,track.rail,17,grass[2+stripe])
+      // Continue the bank out to the meadow under the elevated parts.
+      const edge = p => point(p, side*31, -p.y-.55)
+      if (side > 0) floor.quad(0x94d047,point(a,17),edge(a),edge(b),point(b,17))
+      else floor.quad(0x94d047,edge(a),point(a,-17),point(b,-17),edge(b))
+
+      const inRamp = track.jump && a.s > track.jump.start-2 && a.s < track.jump.lip+1
+      if (tile % 3 === 0 && !inRamp && Math.abs(a.s-track.arch) > 3) {
+        const l = side * 2.1 - .06, r = l + .12
+        marks.quad(0xe1e3e4,point(a,l),point(a,r),point(b,r),point(b,l))
+      }
+      const front = side * track.rail
+      const back = front + side * .52
+      const edgeBand = (bottom,top,color) => {
+        const p = side > 0 ? a : b, q = side > 0 ? b : a
+        floor.quad(color,point(p,front,bottom),point(p,front,top),point(q,front,top),point(q,front,bottom))
+      }
+      edgeBand(-.06,.14,navy)
+      edgeBand(.14,.77, inRamp ? yellow : Math.floor(tile/2) % 2 ? aqua : cream)
+      edgeBand(.77,.89,snow)
+      const left = Math.min(front,back), right = Math.max(front,back)
+      floor.quad(cream,point(a,left,.89),point(a,right,.89),point(b,right,.89),point(b,left,.89))
+    }
+  }
+  // Start stripe and ramp warning chevrons, flush with the driving surface.
+  const half = track.at(track.arch).halfWidth
+  const unit = 2*(half-.5)/22
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 22; i++) {
+    const x = (i-11)*unit, s = track.arch+(j-1.5)*unit
+    marks.quad((j+i)%2 ? snow : navy, roadAt(s,x), roadAt(s,x+unit),
+      roadAt(s+unit,x+unit), roadAt(s+unit,x))
+  }
+  if (track.jump) {
+    for (let s = track.jump.start; s < track.jump.lip-2; s += 3.5) {
+      for (const side of [-1,1]) {
+        for (let j = 0; j < 8; j++) {
+          const l = j*.58*side, r = (j+1)*.58*side
+          const a = Math.min(l,r), b = Math.max(l,r)
+          const u = s-Math.abs(a)*.35, v = s-Math.abs(b)*.35
+          marks.quad(yellow,roadAt(u,a,.008),roadAt(v,b,.008),roadAt(v+.78,b,.008),roadAt(u+.78,a,.008))
+        }
+      }
+    }
+  }
+  floor.finish()
+  marks.finish()
+}
+
+// Batch all fixed pieces per primitive. Flat daylight shading keeps distant
+// foliage legible without a shadow map or external textures.
+function instances(scene) {
+  const list = new Map()
+  const pose = new Object3D()
+  function add(shape, color, x,y,z, sx,sy,sz, yaw = 0, roll = 0, pitch = 0) {
+    if (!list.has(shape)) list.set(shape,[])
+    pose.position.set(x,y,z)
+    pose.rotation.set(pitch,yaw,roll,'YXZ')
+    pose.scale.set(sx,sy,sz)
+    pose.updateMatrix()
+    list.get(shape).push([pose.matrix.clone(),new Color(color)])
+  }
+  function finish() {
+    const mat = new MeshLambertMaterial({flatShading:true})
+    for (const [geometry,items] of list) {
+      const batch = new InstancedMesh(geometry,mat,items.length)
+      items.forEach(([matrix,color],i) => {
+        batch.setMatrixAt(i,matrix)
+        batch.setColorAt(i,color)
+      })
+      scene.add(batch)
+    }
+  }
+  return { add,finish }
+}
+
+function banner(scene, p) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1536
+  canvas.height = 192
+  const c = canvas.getContext('2d')
+  c.fillStyle = '#102851'
+  c.fillRect(0,0,1536,192)
+  c.fillStyle = '#178ac2'
+  for (let x = 172; x < 1320; x+=58) {
+    c.beginPath()
+    c.moveTo(x,192)
+    c.lineTo(x+65,0)
+    c.lineTo(x+94,0)
+    c.lineTo(x+29,192)
+    c.fill()
+  }
+  c.fillStyle = '#fffdee'
+  for (const x of [0,1344]) for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+    if ((i+j)%2) c.fillRect(x+i*48,j*48,48,48)
+  }
+  c.font = 'italic 1000 132px Arial, sans-serif'
+  c.lineWidth = 20
+  c.strokeStyle = '#0e2849'
+  c.lineJoin = 'round'
+  const a = c.measureText('WONDER').width
+  const b = c.measureText('KART').width
+  const x = (1536-a-b-37)/2
+  for (const [word,color,dx] of [['WONDER','#fffce8',x],['KART','#ffcf18',x+a+37]]) {
+    c.strokeText(word,dx,151)
+    c.fillStyle = color
+    c.fillText(word,dx,143)
+  }
+  const map = new CanvasTexture(canvas)
+  map.colorSpace = SRGBColorSpace
+  const sign = new Mesh(new PlaneGeometry(16,2),new MeshBasicMaterial({map}))
+  sign.position.set(p.x,p.y+5.75,p.z)
+  sign.rotation.y = p.yaw
+  scene.add(sign)
+}
+
+export function meadow(scene, track) {
+  pavement(scene,track)
+  let seed = 17001
+  const rand = () => (seed = seed * 16807 % 2147483647)/2147483647
+  const box = new BoxGeometry(), tube = new CylinderGeometry(1,1,1,9)
+  const cone = new CylinderGeometry(0,1,1,8)
+  const ball = new DodecahedronGeometry(1,0)
+  const shrub = new IcosahedronGeometry(1,0)
+  const dome = new SphereGeometry(1,10,5)
+  const {add,finish} = instances(scene)
+  add(box,0x96d73f,0,-1,0,1100,1,1100)
+  const plinth = track.rail + .7
+  const start = track.at(track.arch)
+  banner(scene,start)
+  function local(p) {
+    return (shape,color,x,y,z,w,h,d,roll=0) => {
+      const ca = Math.cos(p.yaw), sa = Math.sin(p.yaw)
+      add(shape,color,p.x+x*ca+z*sa,p.y+y,p.z-x*sa+z*ca,w,h,d,p.yaw,roll)
+    }
+  }
+  const gate = local(start)
+  gate(box,navy,0,5.75,-.44,16.2,2.24,.84)
+  gate(box,yellow,0,4.59,-.4,16.3,.18,.88)
+  gate(box,red,0,6.92,-.4,16.3,.15,.88)
+  for (const side of [-1,1]) {
+    const distance = plinth-8
+    gate(box,navy,side*plinth,3.24,-.5,.92,6.48,1.12)
+    gate(box,yellow,side*plinth,1.48,-.5,1.17,2.96,1.34)
+    gate(box,red,side*plinth,5.98,-.5,1.35,1.32,1.38)
+    gate(box,cream,side*plinth,6.8,-.5,1.25,.35,1.25)
+    gate(box,red,side*(plinth-distance*.5),5.98,-.5,distance,1,.86)
+    gate(box,yellow,side*(plinth-distance*.5),5.43,-.5,distance,.15,.9)
+    gate(box,navy,side*(plinth-distance*.5),4.5,-.5,Math.hypot(distance,2),.34,.4,-side*.44)
+    for (let i = 0; i < 3; i++) {
+      gate(box,cream,side*(8.72+i*.88),5.97,-.04,.41,1.05,.04,side*.41)
+      gate(box,navy,side*plinth,1.16+i*.48,.21,1.2,.2,.09)
+    }
+  }
+
+  for (const {s,offset,radius:r} of track.obstacles) {
+    const {x,y,z} = track.at(s,offset)
+    for (const i of [0,1,2]) {
+      add(tube,i===1 ? cream : red,x,y+.245+i*.46,z,r,.43,r)
+    }
+    add(tube,navy,x,y+1.395,z,r*.6,.04,r*.6)
+  }
+  for (const l of track.legs) {
+    if (!l.k) continue
+    const turn = -Math.sign(l.k)
+    for (let d = 6; d < l.span; d+=13) {
+      const p = track.at(l.s+d,-turn*(track.rail+.6))
+      p.yaw += turn*.49
+      const board = local(p)
+      board(box,cream,0,.9,0,.19,1.8,.15)
+      board(box,yellow,0,1.96,0,2.48,1.54,.13)
+      board(box,navy,0,1.96,.08,2.36,1.42,.06)
+      for (const x of [-.48,.48]) for (const i of [-1,1]) {
+        board(box,yellow,x,1.96+i*.22,.125,.82,.31,.04,-turn*i*.72)
+      }
+    }
+  }
+
+  for (const side of [-1,1]) {
+    for (let s = -5; s < track.length-9; s+=9.5) {
+      const p = track.at(s,side*(track.rail+1.55))
+      if (p.curvature || Math.abs(s-track.arch) < 3) continue
+      const flag = local(p)
+      const stripe = Math.floor((s+5)/9.5) % 2 ? red : aqua
+      flag(tube,cream,0,2.52,0,.067,5.04,.067)
+      flag(ball,yellow,0,5.11,0,.14,.14,.14)
+      flag(box,stripe,side*.69,3.61,0,1.35,2.7,.054)
+      for (const j of [-1,0,1]) flag(box,snow,side*.69,3.62+j*.39,0,1.42,.18,.09,side*.36)
+    }
+  }
+
+  // Two rings of hills. Radius is constrained by the nearest section, not
+  // just the section used to place a hill, so the S-bend remains clear.
+  const hills = [0x31aa78,0x81c846,0x70bd44,0x38b260]
+  for (const side of [-1,1]) {
+    for (let s = 0; s < track.length; s += side < 0 ? 12 : 32) {
+      const p = track.at(s,side*(43+17*rand()))
+      const space = track.nearest(p.x,p.z)
+      const centre = track.at(space.s)
+      const size = Math.min(15+14*rand(), Math.hypot(p.x-centre.x,p.z-centre.z)-16)
+      if (size < 12) continue
+      add(dome,hills[Math.floor(rand()*4)],p.x,-4,p.z,size,8+rand()*11,size)
+      if (side < 0) {
+        const q = track.at(s,-85-rand()*30)
+        add(dome,s%24 ? 0x358faa : 0x2a969b,q.x,-6,q.z,34,24+rand()*20,33)
+      }
+    }
+    for (let s = 0; s < track.length; s += 5+rand()*4) {
+      const p = track.at(s,side*(14+rand()*2.6))
+      const w = 1.5+rand()*1.3
+      const h = w*(1.1+.45*rand())
+      const plant = local(p)
+      plant(shrub,0x68ac32,0,.015,0,w*1.02,.05,w)
+      plant(tube,0x965333,0,1.42,0,.33,3.1,.33)
+      if (rand()<.45) {
+        plant(cone,0x158654,0,1.6+h*.5,0,w,h*1.3,w)
+        plant(cone,0x5ac641,0,2.3+h*.98,0,w*.83,h*1.21,w*.83)
+      } else {
+        plant(ball,0x26933c,0,2.95,0,w,h*.62,w)
+        plant(ball,0x8acb22,-.24,3.2+h*.36,0,w*.91,h*.68,w*.93)
+        plant(ball,0x69b52d,w*.62,3,w*.32,w*.58,w*.6,w*.6)
+      }
+      for (let j=0;j<3;j++) {
+        plant(shrub,j===1 ? 0x388a43 : 0x73bb37,side*.2,.45,w+j*.94,1.3,.6+rand()*.68,1.2)
+      }
+    }
+    // Clusters of daisies sit just outside the red-white kerb.
+    for (let i=0;i<78;i++) {
+      const s = rand()*track.length
+      const offset = Math.min(track.rail-.65,track.at(s).halfWidth+1.3+2.8*rand())
+      const petals = [snow,0xffce1d,0xff7b5b,snow][i%4]
+      for (let j=0;j<4;j++) {
+        const p = track.at(s+rand()*1.7,side*offset+rand()*.84-.42)
+        const h = .12+rand()*.2
+        add(cone,0x47a833,p.x,p.y+h*.5,p.z,.095,h,.095)
+        add(shrub,petals,p.x,p.y+h,p.z,.115,.074,.115)
+      }
+    }
+  }
+
+  // Place billowy clouds above the circuit without texture downloads.
+  for (let s=0;s<track.length;s+=24) {
+    const p=track.at(s,rand()*96-56)
+    const cloud=local(p), height=18+rand()*25
+    for (let j=-2;j<=2;j++) {
+      cloud(dome,snow,j*4.4,height-.3*Math.abs(j),0,5,2+(2-Math.abs(j))*1.5,4.3)
+    }
+  }
+
+  // Hot-air balloons act as distant landmarks. Reuse the cloud and pole meshes.
+  for (const [s,offset,hue] of [[70,22,red],[246,-24,yellow],[428,-19,aqua],[560,16,red]]) {
+    const sky = local(track.at(s,offset))
+    sky(dome,hue,0,16,0,3.9,4.7,3.9)
+    sky(tube,cream,0,15.8,0,3.8,1.42,3.8)
+    sky(tube,yellow,0,15.8,0,3.86,.38,3.86)
+    sky(box,0xa06332,0,10.1,0,1.53,1.25,1.53)
+    sky(box,0xf2a03a,0,10.62,0,1.75,.25,1.75)
+    for (const side of [-1,1]) sky(tube,navy,side*.94,11.35,0,.067,1.8,.067,-side*.31)
+  }
+
+  const towers = new CylinderGeometry(1.28,2.04,10.8,10)
+  const sails = []
+  for (const [s,offset] of track.mills) {
+    const p=track.at(s,offset)
+    p.y *= Math.max(0,Math.min(1,(31-Math.abs(offset))/14))
+    p.yaw += offset > 0 ? -.41 : .41
+    const mill = local(p)
+    mill(towers,cream,0,4.6,0,1,1,1)
+    mill(cone,red,0,11.45,0,2.14,3.8,2.14)
+    mill(tube,navy,0,9.92,0,1.58,.25,1.58)
+    for (let y=2;y<=7;y+=2.5) mill(box,navy,0,y,1.8-y*.055,.75,1.2,.34)
+    mill(ball,yellow,0,9.7,2.28,.72,.72,.72)
+    sails.push({p, phase:rand()*tau})
+  }
+  finish()
+
+  // One batch for all moving blades, even with several mills in view.
+  const rotor = new InstancedMesh(box,new MeshLambertMaterial(),sails.length*8)
+  const blade = new Object3D()
+  for (let i=0;i<rotor.count;i++) rotor.setColorAt(i,new Color(i%2 ? red : snow))
+  rotor.frustumCulled=false
+  scene.add(rotor)
+  function spin(seconds) {
+    let i=0
+    for (const {p,phase} of sails) {
+      const ca=Math.cos(p.yaw), sa=Math.sin(p.yaw)
+      for (let j=0;j<4;j++) {
+        const angle=phase+j*tau/4+seconds*.48
+        for (const tip of [false,true]) {
+          const d=tip ? 5.65 : 2.6, x=-d*Math.sin(angle)
+          blade.rotation.set(0,p.yaw,angle,'YXZ')
+          blade.position.set(p.x+x*ca+2*sa,p.y+9.7+d*Math.cos(angle),p.z-x*sa+2*ca)
+          blade.scale.set(.84,tip ? .92 : 5.2,.19)
+          blade.updateMatrix()
+          rotor.setMatrixAt(i++,blade.matrix)
+        }
+      }
+    }
+    rotor.instanceMatrix.needsUpdate=true
+  }
+  spin(0)
+  return spin
+}

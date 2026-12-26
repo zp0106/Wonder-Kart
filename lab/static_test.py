@@ -19,7 +19,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('websocket', lambda ws: sockets.append(ws.url))
     page.on('request', lambda req: requests.append(req.url))
-    assert page.goto(origin).status == 200
+    assert page.goto(origin + '?lab=1').status == 200
     page.wait_for_function("document.querySelector('#fps').textContent !== '–'")
     page.keyboard.press('r')
     page.keyboard.down('ArrowUp')

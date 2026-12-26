@@ -33,10 +33,21 @@ try:
                   'POST same origin',login.request.headers.get('origin')==origin,'HTTP',login.status)
             assert login.status == 303
             phase = 'game'
+            page.set_default_timeout(60000)
+            page.locator('#start').click()
             page.locator('#fps').wait_for(state='visible')
             expect(page.locator('#fps')).to_have_text(re.compile(r'[0-9]+'), timeout=30000)
             assert page.url == origin + '/'
             print(device,'PASS real form, secure redirect, loaded game, FPS visible')
+            page.keyboard.down('ArrowUp')
+            expect(page.locator('#speed')).to_have_text(re.compile(r'^[1-9][0-9]+$'),timeout=30000)
+            page.keyboard.up('ArrowUp')
+            page.locator('#pause').click()
+            page.locator('#home').click()
+            page.locator('#lab').click()
+            page.locator('#room').wait_for(state='visible')
+            assert page.url == origin + '/?lab=1'
+            print(device,'PASS acceleration, pause, home, R1 technical entry')
             phase = 'room'
             page.locator('#room').click()
             page.locator('#pass').fill(secret)
