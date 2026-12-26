@@ -188,3 +188,87 @@
   #raceHud:not([hidden])~#notice{top:calc(var(--top) + 101px)}
   .game #meter{min-width:90px}
 }
+
+/* Garage. The live kart remains visible beside the model pickers. */
+.symbols{position:absolute;width:0;height:0;overflow:hidden}
+.launchPair{display:grid;grid-template-columns:1.2fr 1fr;gap:4%}
+.launchPair button{min-width:0;padding:0;gap:.28em}
+.launchPair #start,#garage{font-size:max(1em,14px);height:max(2.5em,42px)}
+#garage,#setupGarage{color:#102951;background:linear-gradient(#7bfcec,#11dcbe);border:2px solid #f2ffff;box-shadow:0 .2em #102951}
+#garage svg,#setupGarage svg{width:1.54em;height:1.54em}
+#workshop{position:fixed;inset:0 auto 0 max(5.5vw,var(--left));width:min(43vw,470px,84vh);padding:clamp(9px,2.3vh,22px);margin:auto 0;overflow:auto;user-select:none;-webkit-user-select:none;background:#103266f2;color:white;box-shadow:0 6px #061d48,0 12px 32px #001c554f;border:3px solid #fff;border-radius:24px}
+#workshop::backdrop{background:linear-gradient(95deg,#07367577,transparent 69%)}
+#workshop h2{font-size:clamp(16px,3.6vh,26px);display:flex;align-items:center;gap:.5em;justify-content:center;line-height:1}
+#workshop h2 svg{width:1.35em;height:1.35em}
+.pickers{margin:clamp(10px,2vh,20px) 0;display:grid;gap:clamp(10px,2vh,20px)}
+.pickers>div{display:flex;gap:clamp(6px,1vw,12px)}
+.pickers button{margin:0;min-width:0;position:relative;flex:1;padding:2px;overflow:visible;border-radius:18%;background:linear-gradient(#fff,#bbebff);height:clamp(42px,min(10vw,19vh),102px);box-shadow:0 3px #5983b8;border:2px solid white;touch-action:manipulation}
+.pickers button img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+#bodies button{border-radius:14px}
+#colors button{background-image:none;height:clamp(40px,min(7vw,13vh),62px);border-radius:36%;box-shadow:inset 0 .28em #ffffff44,inset 0 -.34em #0002,0 3px #031d47}
+.pickers button[aria-pressed=true]{outline:3px solid #ffd33a;outline-offset:0;border-color:#152f5b}
+.pickers button[aria-pressed=true]::after{position:absolute;bottom:-5px;right:-5px;content:"✓";background:#ffd12d;color:#102e5b;line-height:1.3;font-size:clamp(13px,2.3vmin,17px);font-weight:1000;width:1.3em;border-radius:50%;box-shadow:0 2px 2px #09245755}
+#garageDone{width:100%;height:clamp(40px,9vh,55px);margin-bottom:4px;border-radius:14px;touch-action:manipulation}
+@media(max-height:350px){
+  #workshop h2{display:none}
+  .pickers{margin-top:2px}
+}
+@media(max-aspect-ratio:93/100){
+  .garaging{background:#113663}
+  .garaging>canvas{transform:translateY(-22vh);-webkit-mask-image:linear-gradient(black 76%,transparent);mask-image:linear-gradient(black 76%,transparent)}
+  #workshop{inset:auto 0 var(--bottom);margin:0 auto;width:min(94vw,64vh,510px);padding:clamp(10px,2vh,20px)}
+  #workshop::backdrop{background:linear-gradient(0deg,#073675aa,transparent 60%)}
+  #workshop h2{display:none}
+  .pickers{margin-top:0}
+  .pickers button{height:min(19vw,10.8vh,97px)}
+  #colors button{height:clamp(38px,6vh,60px)}
+  #garageDone{height:clamp(40px,6.5vh,52px)}
+}
+
+#kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+#kinds button{margin:0;flex-direction:column;height:68px;background:#dbedfd;border:2px solid #99c8ea;box-shadow:0 3px #9ac1e0;padding:0;color:#15325c;border-radius:14px;white-space:nowrap;font-size:14px;gap:1px;touch-action:manipulation}
+#kinds button[aria-pressed=true]{background:linear-gradient(#ffe660,#ffbf1a);border-color:#163464;box-shadow:0 3px #163464}
+#kinds svg{width:32px;height:32px}
+#setupGarage{gap:4px}
+#victory{margin:0 0 10px;text-align:center;color:#103264;font-weight:900}
+#victory:empty{display:none}
+#myTeam,#standings .team-red span:nth-child(2):before,#standings .team-blue span:nth-child(2):before{content:'';display:inline-block;width:.81em;height:.81em;background:#ff354c;border:1px solid white;margin-right:.42em;box-shadow:0 0 0 1px #15305a;transform:rotate(45deg)}
+#myTeam.team-blue,#standings .team-blue span:nth-child(2):before{background:#0082ff;transform:none;border-radius:50%}
+@media(max-height:500px) and (min-width:460px){
+  #kinds{margin:0 0 9px}
+  #kinds button{height:43px;flex-direction:row;gap:6px}
+  #kinds svg{width:28px;height:28px}
+  #victory{margin-bottom:6px;font-size:14px}
+}
+@media(max-height:340px) and (min-width:460px){
+  #raceTip{display:none}
+  .gridOptions{margin-bottom:11px}
+}
+@media(max-width:360px){
+  #kinds{gap:5px}
+  #kinds button{font-size:12px}
+  #setup{padding:15px}
+  #setup .raceHeading{margin:-15px -15px 12px}
+}
+
+/* Both items in thumb reach; the bright frame is the one that fires. */
+#inventory{position:absolute;right:calc(var(--key) + max(14px,1.9vw));bottom:calc(100% + 12px);display:flex;gap:clamp(12px,2vw,21px);align-items:flex-end}
+#inventory button{width:max(44px,var(--key)*.88);height:max(44px,var(--key)*.88);border-radius:28%;background:#163869e8;color:white;border:2px solid white;box-shadow:0 4px 0 #092751}
+#inventory i{display:block;width:96%;height:96%;line-height:1}
+#inventory i svg{width:100%;height:100%;stroke:#122957;stroke-width:2.5;filter:drop-shadow(0 1px #fff)}
+#inventory button:active{transform:translateY(3px);box-shadow:none}
+#inventory #useItem{background:radial-gradient(#2ca5f9,#0056c5);border:3px solid #ffdd38;box-shadow:0 4px #5c3414,0 0 0 2px #133066}
+#inventory #useItem[data-item=empty]{background:#132e52d9;border-color:#ffdc64;box-shadow:0 4px #102440a8}
+#inventory b,#inventory kbd{position:absolute;right:-7px;bottom:-5px;display:grid;place-items:center;border-radius:35%;font:900 clamp(12px,1.9vmin,16px)/1 system-ui;background:#ffd028;color:#0a234d;width:1.55em;height:1.55em;border:1.5px solid #0e264a}
+#swapItem b svg{width:90%;height:90%;stroke-width:3.2}
+#inventory #swapItem b{background:white}
+#inventory kbd{background:#122e54;border-color:white;color:white;top:-6px;left:-7px}
+#inventory[data-effect=hit] #useItem{box-shadow:0 0 0 5px #ff4646}
+#inventory[data-effect=shield] #useItem{box-shadow:0 0 0 5px #3ffffb}
+#inventory[data-effect=boost] #useItem{box-shadow:0 0 0 5px #ff8b14}
+@media(pointer:coarse){
+  #inventory kbd{display:none}
+}
+@media(max-aspect-ratio:93/100){
+  #inventory{bottom:calc(100% + var(--key) + 24px);right:6px}
+}

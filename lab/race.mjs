@@ -1,4 +1,5 @@
 import { createDriver, tuning } from './driving.mjs'
+import { createItems } from './items.mjs'
 import { createPilot, assisted } from './pilot.mjs'
 
 export const laps=3
@@ -65,7 +66,10 @@ function bump(a,b) {
   }
 }
 
-export function createRace(track,player,{opponents=7,mode='casual',difficulty=2}={}) {
+export function createRace(track,player,options={}) {
+  const {opponents=7,mode='casual',difficulty=2,kind='pure'}=options
+  if(!['pure','team','solo'].includes(kind) || (kind!=='pure' && !opponents) ||
+      (kind==='team' && opponents%2!==1)) throw Error('Invalid race mode or unequal teams')
   if(!Number.isInteger(opponents)||opponents<0||opponents>7) throw Error('Invalid grid size')
   const drivers=[player]
   for(let i=0;i<opponents;i++) drivers.push(createDriver(track))
@@ -75,7 +79,8 @@ export function createRace(track,player,{opponents=7,mode='casual',difficulty=2}
     driver.reset(start,opponents===0?0:slot%2?2.15:-2.15)
     driver.finished=false
     const skill=difficulty==='mixed' ? (i*3+2)%5 : Number(difficulty)
-    return {id:i,name:names[i],driver,lastS:driver.state.s,score:progress(track,driver.state.s),
+    const team=kind==='team' ? (i%2?'blue':'red') : null
+    return {id:i,name:names[i],driver,team,skill,lastS:driver.state.s,score:progress(track,driver.state.s),
       pilot:i?createPilot(track,i,skill):null,ghost:0, best:-Infinity, stalled:0}
   })
   const order=rows.slice()
@@ -85,8 +90,9 @@ export function createRace(track,player,{opponents=7,mode='casual',difficulty=2}
     return bb.distance-aa.distance || a.id-b.id
   }
   order.sort(compare)
-  const race={drivers,opponents:drivers.slice(1),rows,order,rank:order.indexOf(rows[0])+1,
+  const race={kind,winner:null,drivers,opponents:drivers.slice(1),rows,order,rank:order.indexOf(rows[0])+1,
     phase:'countdown', countdown:3, elapsed:0, tick, recover}
+  if(kind!=='pure') race.items=createItems(track,race,options)
   let remaining=Math.round(3/dt), steps=0
   function recordRescue(row) {
     const {driver,score}=row
@@ -105,6 +111,7 @@ export function createRace(track,player,{opponents=7,mode='casual',difficulty=2}
     row.lastS=driver.state.s
     row.best=-Infinity
     row.stalled=0
+    if(race.items) row.hit=row.boost=row.slip=0
     row.ghost=1
     score.update(row.lastS,race.elapsed,true)
   }
@@ -123,6 +130,7 @@ export function createRace(track,player,{opponents=7,mode='casual',difficulty=2}
       return
     }
     race.elapsed=++steps*dt
+    race.items?.step(dt)
     for(const row of rows) {
       const {driver,pilot}=row
       if(driver.finished) continue
@@ -131,7 +139,7 @@ export function createRace(track,player,{opponents=7,mode='casual',difficulty=2}
     for(const row of rows) {
       const {driver,score}=row
       if(driver.finished) continue
-      driver.step(row.intent)
+      driver.step(race.items ? race.items.apply(row,row.intent) : row.intent)
       // Reversing can free an AI from a wall, but alternating drive and reverse
       // must not bypass recovery forever. Only AI with no forward progress qualify.
       if(row.pilot) {
@@ -154,7 +162,9 @@ export function createRace(track,player,{opponents=7,mode='casual',difficulty=2}
     }
     order.sort(compare)
     race.rank=order.indexOf(rows[0])+1
-    if(player.finished) race.phase='done'
+    // Finish times are interpolated before choosing the first car, including ties in a tick.
+    if(!race.winner && order[0].driver.finished) race.winner=order[0]
+    if(player.finished) race.phase=kind==='team' && order.some(r=>!r.driver.finished) ? 'finishing' : 'done'
   }
   return race
 }

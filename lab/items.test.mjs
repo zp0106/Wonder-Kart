@@ -1,0 +1,227 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { itemRules,rollItem } from './items.mjs'
+import { createRace } from './race.mjs'
+import { track } from './track.mjs'
+import { createDriver,tuning } from './driving.mjs'
+
+function setup(kind='team',opponents=3,seed=234,mode='child') {
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  const events=[]
+  const race=createRace(track,createDriver(track),{kind,opponents,mode,difficulty:'mixed',random,
+    onEvent:(...event)=>events.push(event)})
+  const {rows,items}=race
+  return {race,rows,items,events}
+}
+
+// Fixtures isolate contact geometry and timing. The full races below use only actual pickups.
+function fixture(kind='team') {
+  const {race,items,events,rows}=setup(kind)
+  race.phase='racing'
+  for(const r of rows) r.pilot=null
+  function place(i,s,offset=0) {
+    rows[i].driver.reset(s,offset)
+    rows[i].score.distance=s-track.arch
+  }
+  function step(n=1) {for(let i=0;i<n;i++) items.step(tuning.dt)}
+  const [me,enemy,ally,other]=rows
+  function fire(type) {
+    me.slots[me.selected]=type
+    assert.ok(items.use())
+  }
+  return {race,items,me,enemy,ally,other,place,fire,step,events}
+}
+test('item pools interpolate by rank and exclude team shields outside teams',()=>{
+  function sample(rank,team) {
+    const result={}
+    for(let i=0;i<10000;i++) {
+      const key=rollItem(rank,team,()=>i/10000)
+      result[key]=(result[key]||0)+1
+    }
+    return result
+  }
+  for(const team of [false,true]) {
+    const first=sample(0,team), last=sample(1,team)
+    assert.equal(!!first.team,team)
+    assert.equal(!!last.team,team)
+    assert.ok(first.shield>last.shield && first.banana>last.banana)
+    assert.ok(last.rocket>first.rocket && last.water>first.water && last.boost>first.boost)
+    assert.ok(first.rocket && last.shield)
+  }
+})
+test('equal grids 1v1 through 4v4, isolated pure mode, no pre-start items',()=>{
+  for(let n=1;n<=4;n++) {
+    const {rows,items}=setup('team',2*n-1)
+    assert.equal(rows.filter(r=>r.team==='red').length,n)
+    assert.equal(rows.filter(r=>r.team==='blue').length,n)
+    assert.ok(rows.every(r=>r.slots.every(v=>!v)))
+    items.swap()
+    assert.equal(rows[0].selected,0)
+    assert.equal(items.use(),false)
+  }
+  assert.throws(()=>setup('team',2))
+  assert.throws(()=>setup('solo',0))
+  assert.equal(setup('pure',0).items,undefined)
+})
+test('two slots, independent consumption and refresh, full slots spare boxes for rivals',()=>{
+  const {items,me,enemy,place,step}=fixture()
+  const [first,second,third]=track.boxRows
+  const center=s=>items.boxes.find(b=>b.s===s && !b.offset)
+  place(0,first);step()
+  const before=me.slots[0]
+  assert.ok(before && center(first).cooldown>0)
+  assert.equal(items.boxes.filter(b=>b.cooldown>0).length,1)
+  place(1,first);step()
+  assert.deepEqual(enemy.slots,[null,null])
+  place(0,second);step()
+  assert.ok(me.slots.every(Boolean))
+  const full=me.slots.slice()
+  place(0,third);step()
+  assert.deepEqual(me.slots,full)
+  assert.equal(center(third).cooldown,0)
+  place(1,third);step()
+  assert.ok(enemy.slots[0])
+  items.swap()
+  assert.equal(me.selected,1)
+  assert.ok(items.use())
+  assert.deepEqual(me.slots,[before,null])
+  assert.equal(me.selected,0)
+  place(1,10);place(0,10);step(155)
+  assert.equal(center(first).cooldown,0)
+  place(0,first);step()
+  assert.equal(me.slots[0],before)
+  assert.ok(me.slots[1])
+})
+test('tracking follows an enemy across the seam, skips allies, shield absorbs exactly one hit',()=>{
+  const {items,enemy,ally,place,fire,step,events}=fixture()
+  place(0,track.length-6)
+  place(2,track.length-4)
+  place(1,track.length+9)
+  enemy.shield=2
+  fire('rocket')
+  assert.equal(items.objects[0].target,enemy)
+  step(20)
+  assert.equal(enemy.shield,0)
+  assert.equal(enemy.hit,0)
+  assert.ok(events.some(e=>e[1]==='block'))
+  fire('rocket');step(16)
+  assert.ok(enemy.hit>0)
+  assert.equal(ally.hit,0)
+  place(0,30); place(1,20);fire('rocket')
+  assert.equal(items.objects.find(o=>o.type==='rocket').target,null)
+  step(60)
+  assert.ok(!items.objects.some(o=>o.type==='rocket'))
+})
+test('water is an area hit with partial friendly fire. Banana hits an ally and induces a skid',()=>{
+  const {items,me,enemy,ally,other,place,fire,step}=fixture()
+  place(0,110);place(1,119);place(2,119,3);place(3,150)
+  fire('water')
+  for(let i=0;i<42 && !enemy.hit;i++) step()
+  console.log('impact duration enemy, ally',enemy.hit,ally.hit)
+  assert.ok(enemy.hit>0 && ally.hit===enemy.hit*itemRules.water.friendly)
+  assert.equal(me.hit+other.hit,0)
+  assert.ok(items.objects.some(o=>o.type==='splash'))
+  step(90)
+  place(2,107.5)
+  fire('banana');step()
+  assert.ok(ally.hit && items.apply(ally,{}).slide)
+  assert.ok(!items.objects.some(o=>o.type==='banana'))
+  step(40)
+  assert.equal(ally.hit,0)
+})
+test('team protection includes allies only, personal protection expires, booster changes speed temporarily',()=>{
+  const {me,ally,enemy,place,fire,items,step}=fixture()
+  fire('team')
+  assert.ok(me.shield && ally.shield && ally.teamShield)
+  assert.equal(enemy.shield,0)
+  step(310)
+  assert.equal(ally.shield,0)
+  fire('shield')
+  assert.ok(me.shield && !ally.shield)
+  place(0,20)
+  const v=me.driver.body.velocity
+  v.z=-31
+  me.driver.state.speed=31
+  fire('boost')
+  for(let i=0;i<45;i++) {
+    me.driver.step(items.apply(me,{drive:true}))
+    step()
+  }
+  assert.ok(me.driver.state.speed>tuning.limit)
+  console.log('accelerator km/h after .75s',me.driver.state.speed*3.6)
+  step(400)
+  assert.equal(me.boost+me.shield,0)
+  assert.ok(!items.apply(me,{}).turbo)
+})
+test('three-lap 4v4: independent inventories, attacks, teammates, locked winner and all eight finishes',()=>{
+  const {race,rows,events,items}=setup('team',7)
+  let winner,playerAt,remaining,afterWinner=0
+  for(let i=0;i<60*125 && race.phase!=='done';i++){
+    race.tick()
+    if(i%60===0) items.use()
+    if(race.winner) {
+      winner??=race.winner
+      assert.equal(race.winner,winner)
+      afterWinner++
+    }
+    if(!playerAt && rows[0].driver.finished) {
+      playerAt=race.elapsed
+      remaining=rows.filter(r=>!r.driver.finished).length
+    }
+  }
+  assert.equal(race.phase,'done')
+  assert.equal(race.order[0],winner)
+  assert.ok(remaining>0 && afterWinner>60 && race.elapsed>playerAt)
+  for(const r of rows) {
+    const inventory=[]
+    for(const [id,event,item] of events) if(id===r.id) {
+      if(event==='pickup') {
+        inventory.push(item)
+        assert.ok(inventory.length<=2)
+      } else if(event==='use') {
+        const index=inventory.indexOf(item)
+        assert.ok(index>=0)
+        inventory.splice(index,1)
+      }
+    }
+    assert.deepEqual(inventory.sort(),r.slots.filter(Boolean).sort())
+    assert.equal(r.score.completed,3)
+  }
+  const usage=rows.map(r=>events.filter(e=>e[0]===r.id && e[1]==='use').length)
+  const actions=events.filter(e=>e[1]==='use')
+  console.log('winner',winner.id,winner.team,'player at',playerAt,'then remaining',remaining,'all finished at',race.elapsed,
+    'uses by car',usage,'hits',events.filter(e=>e[1]==='hit').length,'blocks',events.filter(e=>e[1]==='block').length)
+  assert.ok(usage.every(Boolean))
+  assert.ok(events.some(e=>e[1]==='protect' && e[3]>0))
+  assert.equal(new Set(actions.map(e=>e[2])).size,6)
+})
+test('solo three laps: an AI can lock the win before the player and no team-only drop appears',()=>{
+  const {race,events,rows}=setup('solo',1)
+  let first
+  for(let i=0;i<60*140 && race.phase!=='done';i++) {
+    race.tick({brake:i<60*57})
+    if(race.winner) first??=race.winner
+  }
+  console.log('solo finish order',race.order.map(r=>[r.name,r.score.time]))
+  assert.equal(first,rows[1])
+  assert.equal(first,race.winner)
+  assert.equal(race.rank,2)
+  assert.ok(rows.every(r=>r.score.completed===3 && !r.team))
+  assert.ok(!events.some(e=>e[2]==='team'))
+})
+
+test('blue AI wins 1v1, the red player keeps racing and cannot change the winner',()=>{
+  const {race,rows}=setup('team',1)
+  for(let i=0;i<60*135 && race.phase!=='done';i++){
+    race.tick({brake:i<60*48})
+    if(race.winner && !rows[0].driver.finished) {
+      assert.equal(race.phase,'racing')
+      assert.equal(race.winner.team,'blue')
+    }
+  }
+  assert.ok(rows.every(r=>r.driver.finished))
+  assert.equal(race.winner,rows[1])
+  assert.equal(race.winner.team,'blue')
+  assert.ok(rows[1].score.time<rows[0].score.time)
+  console.log('1v1, blue AI and red player finish times',rows[1].score.time,rows[0].score.time)
+})

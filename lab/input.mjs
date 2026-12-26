@@ -5,7 +5,7 @@ const bindings = {
 }
 
 // Independent keys and pointer IDs let a player release any one of several held controls.
-export function controls({ active, unlock, reset, toggle }) {
+export function controls({ active, unlock, reset, toggle, use, swap }) {
   const held = new Map()
   const buttons = [...document.querySelectorAll('[data-act]')]
   const input = { drive:false, brake:false, reverse:false, drift:false, steer:0 }
@@ -47,6 +47,10 @@ export function controls({ active, unlock, reset, toggle }) {
       return
     }
     if (!active()) return
+    if (e.code==='KeyC' || e.code==='KeyE') {
+      e.preventDefault()
+      return e.code==='KeyC' ? swap() : use()
+    }
     if (e.code === 'KeyR') return reset()
     if (bindings[e.code]) {
       e.preventDefault()

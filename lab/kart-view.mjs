@@ -1,89 +1,14 @@
 // Reuse the R1 shell and wheels. Split the opponents' paint from fixed trim
 // so the whole field can share geometry without tinting tires or visors.
 import {
-  Group, Mesh, TorusGeometry, MeshLambertMaterial, CylinderGeometry, SphereGeometry, Color,
-  Object3D, BoxGeometry, Matrix4, InstancedMesh, Frustum, Sphere, DynamicDrawUsage,
-  Float32BufferAttribute, MeshBasicMaterial, PlaneGeometry, CanvasTexture, SRGBColorSpace
+  Group, Mesh, Color,
+  Object3D, Matrix4, InstancedMesh, Frustum, Sphere, DynamicDrawUsage,
+  MeshBasicMaterial, PlaneGeometry, CanvasTexture, SRGBColorSpace
 } from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { batch, customKart, finishRival } from './models.mjs'
 import { kart } from './scene.mjs'
 import { createEffects } from './kart-effects.mjs'
 
-// Keep the dimensions and silhouette, reducing subdivisions for the field.
-function compact(geo) {
-  const {width,height,depth,radius}=geo.parameters
-  switch(geo.type) {
-    case 'RoundedBoxGeometry': return radius>.1
-      ? new RoundedBoxGeometry(width,height,depth,1,radius)
-      : new BoxGeometry(width,height,depth)
-    case 'SphereGeometry': return new SphereGeometry(radius,10,7)
-    case 'CylinderGeometry': return new CylinderGeometry(1,1,height,12)
-    default: return geo
-  }
-}
-
-function batch(group, layer) {
-  const parts = []
-  for (const part of group.children) {
-    const color = part.material.color
-    const paint = [0xff391a,0xff2611,0xffb400].includes(color.getHex())
-    if (layer && (layer==='paint')!==paint) continue
-    part.updateMatrix()
-    const source = layer ? compact(part.geometry) : part.geometry
-    const geo = source.index ? source.toNonIndexed() : source.clone()
-    geo.applyMatrix4(part.matrix)
-    const c = layer==='paint' ? new Color(0xffffff) : color
-    const n = geo.attributes.position.count
-    const array = new Float32Array(n*3)
-    for (let i=0;i<n;i++) c.toArray(array,i*3)
-    geo.setAttribute('color',new Float32BufferAttribute(array,3))
-    geo.deleteAttribute('uv')
-    parts.push(geo)
-  }
-  return new Mesh(mergeGeometries(parts), new MeshLambertMaterial({vertexColors:true}))
-}
-function finish(shell) {
-  const ball = new SphereGeometry(1,24,12)
-  const bar = new CylinderGeometry(1,1,1,12)
-  function add(geo,color,x,y,z,w=1,h=1,d=1) {
-    const mesh = new Mesh(geo,new MeshLambertMaterial({color}))
-    mesh.position.set(x,y,z)
-    mesh.scale.set(w,h,d)
-    shell.add(mesh)
-    return mesh
-  }
-  const part = (c,x,y,z,w,h,d,r=.04)=>add(new RoundedBoxGeometry(w,h,d,1,r),c,x,y,z)
-  const ink=0x102343,white=0xfff9da,red=0xff391a
-  part(ink,0,-.137,-1.385,1.91,.24,.31,.105)
-  part(red,0,-.014,-1.4,1.83,.17,.27,.075)
-  part(white,0,.344,-.91,.29,.021,.74,.01)
-  part(white,0,.118,-1.361,.27,.265,.04)
-  part(white,0,.022,-1.545,.29,.080,.018)
-  add(ball,0x092441,0,.987,-.207,.502,.295,.432)
-  add(ball,0x155487,0,1.057,-.229,.496,.211,.426)
-  add(ball,0x408ab5,0,1.118,-.257,.451,.110,.384)
-  add(new TorusGeometry(.297,.041,7,18),ink,0,.491,-.68).rotation.x=.35
-  part(ink,0,.441,-.68,.56,.038,.06)
-  part(ink,0,.428,-.34,.65,.53,.57,.17)
-  // Hands, helmet pivots, twin running lights and stripes.
-  for (const side of [-1,1]) {
-    const s=side
-    add(ball,red,.361*s,.42,-.41,.145,.175,.33).rotation.x=.22
-    add(ball,white,.316*s,.499,-.635,.132,.125,.136)
-    add(ball,ink,.475*s,.949,-.034,.064,.123,.12)
-    add(ball,white,.51*s,.949,-.034,.045,.071,.069)
-    part(ink,s*.485,.151,-1.336,.275,.156,.064)
-    part(0xffeda5,s*.485,.164,-1.38,.218,.091,.034)
-    part(white,s*.745,-.026,-1.54,.237,.044,.024)
-    part(white,s*.42,.616,1.409,.27,.061,.014)
-    part(ink,s*.531,-.044,1.46,.45,.154,.035)
-    part(0xff3720,s*.531,-.03,1.492,.37,.091,.023)
-    for(const z of [-.175,.035,.245]) part(white,s*1.097,-.015,z,.014,.25,.07).rotation.x=-.4
-    add(bar,0xfbc130,s*.851,-.206,.47,.105,.17,.105)
-  }
-  for(let i=0;i<2;i++) add(ball,0xc2fbff,-.146+i*.108,1.105,-.607,.04,.062,.02).rotation.z=-.4
-}
 function badge() {
   const el=document.createElement('canvas')
   el.width=256; el.height=112
@@ -105,6 +30,7 @@ function contact(shade) {
 const colors=[0x00aee9,0x902edd,0x19b75b,0xffbe0b,0xdd317d,0x1153d6,0x2dc7b0].map(c=>new Color(c))
 
 function createField(scene,shell,wheel,shade) {
+  finishRival(shell)
   function instances(mesh,count=7) {
     const group=new InstancedMesh(mesh.geometry,mesh.material,count)
     group.frustumCulled=false // per-kart rejection below, before uploading transforms
@@ -188,8 +114,7 @@ function createField(scene,shell,wheel,shade) {
 
 export function createKarts(scene) {
   const {shell,wheels,shade}=kart(new Group())
-  finish(shell)
-  const chassis=batch(shell)
+  const chassis=customKart()
   const tire=batch(wheels[0])
   const localWheels=wheels.map(()=>tire.clone())
   chassis.add(badge())
@@ -230,5 +155,6 @@ export function createKarts(scene) {
     if(field) field(driver,track,menu?1:cars,seconds,menu?null:rivals,camera,effects)
     effects.flush()
   }
+  pose.customize=chassis.customize
   return pose
 }
