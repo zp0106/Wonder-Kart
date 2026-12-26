@@ -1,6 +1,16 @@
 // One local Web Audio graph. No downloads, microphones or audio before a gesture.
 const clamp = v => Math.max(0, Math.min(1, v))
 
+// One short pitch bend and a filtered burst per event, both under the master gain.
+// Start Hz, end Hz, seconds, tone level, noise level.
+const cues = {
+  pickup:[690,1520,.16,.16,.04], swap:[550,780,.075,.09,0],
+  rocket:[340,1250,.3,.11,.38], water:[680,115,.25,.16,.16],
+  banana:[445,260,.11,.14,.04], shield:[390,810,.28,.16,.12],
+  team:[425,1160,.32,.15,.14], boost:[130,630,.32,.13,.43],
+  hit:[245,55,.24,.21,.39], block:[1480,680,.18,.14,.18]
+}
+
 function buildGraph(ctx) {
   const master = ctx.createGain()
   master.gain.value = 0
@@ -49,6 +59,13 @@ function buildGraph(ctx) {
   jet.Q.value = .85
   noise.connect(jet)
   const blast = channel(jet)
+  const chirp = ctx.createOscillator()
+  const tone = channel(chirp)
+  chirp.start()
+  const puff = ctx.createBiquadFilter()
+  puff.type = 'bandpass'
+  noise.connect(puff)
+  const breath = channel(puff)
   let nextHit = 0, previousBoost = 0
 
   function pulse(gain, amplitude, t, duration) {
@@ -57,6 +74,19 @@ function buildGraph(ctx) {
     gain.linearRampToValueAtTime(amplitude, t + .004)
     gain.exponentialRampToValueAtTime(.0001, t + duration)
     gain.setValueAtTime(0, t + duration)
+  }
+
+  function item(type) {
+    if (!Array.isArray(cues[type])) return
+    const [from,to,length,level,air] = cues[type]
+    const t = ctx.currentTime
+    for (const [source,k] of [[chirp,1],[puff,2]]) {
+      source.frequency.cancelScheduledValues(t)
+      source.frequency.setValueAtTime(k*from,t)
+      source.frequency.exponentialRampToValueAtTime(k*to,t+length)
+    }
+    pulse(tone,level,t,length)
+    pulse(breath,air,t,length)
   }
 
   function update({ speed = 0, drive, reverse, brake, grounded, impact = 0, landing = 0, drifting, charge = 0, boost = 0 }) {
@@ -97,13 +127,13 @@ function buildGraph(ctx) {
     gain.setValueAtTime(gain.value, t)
     gain.linearRampToValueAtTime(volume, t + .016)
     if (!volume) {
-      for (const param of [scrub, crunch, thud, blast]) {
+      for (const param of [scrub, crunch, thud, blast, tone, breath]) {
         param.cancelScheduledValues(t + .016)
         param.setValueAtTime(0, t + .016)
       }
     }
   }
-  return { update, fade }
+  return { update, fade, item }
 }
 
 export function createSound() {
@@ -141,5 +171,8 @@ export function createSound() {
     if (active) graph.fade(0)
     active = false
   }
-  return { unlock, setVolume, update, pause }
+  function item(type) {
+    if (active && volume>0 && ctx.state==='running') graph.item(type)
+  }
+  return { unlock, setVolume, update, pause, item }
 }

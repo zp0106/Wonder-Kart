@@ -159,3 +159,29 @@ test('drift scrub follows charge and grounded state, boost decays and mutes', t 
   sound.pause()
   assert.equal(blast.value,0)
 })
+
+test('item sweeps reuse the unlocked graph, stop on pause and respect mute', t => {
+  const contexts = fixture(t)
+  const sound = createSound()
+  sound.item('pickup')
+  assert.equal(contexts.length,0)
+  sound.unlock()
+  const ctx = contexts[0]
+  const tone = ctx.gains[6]
+  sound.update({})
+  const sounds = new Set()
+  for(const type of ['pickup','swap','rocket','water','banana','shield','boost','team','hit','block']) {
+    sound.item(type)
+    sounds.add(ctx.motors[2].value)
+  }
+  assert.equal(sounds.size,10)
+  assert.equal(ctx.motors.length,3)
+  assert.equal(tone.peaks.length,10)
+  sound.setVolume(0)
+  sound.item('water')
+  sound.setVolume(.3)
+  sound.pause()
+  sound.item('pickup')
+  assert.equal(tone.peaks.length,10)
+  assert.equal(tone.value,0)
+})

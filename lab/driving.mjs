@@ -141,7 +141,7 @@ export function createDriver(track, t = tuning) {
     state.rescue = reason
   }
 
-  function step({drive=false,brake=false,reverse=false,steer=0,drift=false} = {}) {
+  function step({drive=false,brake=false,reverse=false,steer=0,drift=false,turbo=false,slide=false} = {}) {
     state.rescue = ''
     const speed = Math.abs(state.speed)
     const surface = state.grass ? t.grass : t.road
@@ -149,7 +149,7 @@ export function createDriver(track, t = tuning) {
     const braking = brake || (drive && reverse) || state.speed * direction < -t.stop
     const yawAdjust = driftControl(state,steer,drift,braking,t)
     state.impact = state.landing = 0
-    const boosting = state.boost > 0
+    const boosting = state.boost > 0 || (turbo && !braking && !reverse && !state.grass)
     const target = braking ? 0 : boosting ? 1 : direction
     if (target * throttle <= 0) throttle = 0
     throttle += (target-throttle) * (1 - Math.exp(-t.throttleRate*t.dt))
@@ -162,7 +162,7 @@ export function createDriver(track, t = tuning) {
     const grip = surface.grip + (surface.highSpeedGrip-surface.grip)*Math.min(1,speed/t.limit)
     const drag = braking ? t.brake : (target ? 0 : t.coast) + speed * surface.resistance
     for (let i=0; i<4; i++) {
-      car.wheelInfos[i].frictionSlip = grip * (state.drifting && i>=2 ? t.drift.rearGrip : 1)
+      car.wheelInfos[i].frictionSlip = grip * (slide && i>=2 ? .43 : state.drifting && i>=2 ? t.drift.rearGrip : 1)
       // Countersteer the axles relative to the chassis to sustain a controlled
       // sideways velocity. All forces still come from tire contacts.
       car.setSteeringValue((i<2 ? turn+yawAdjust : 0) - state.bias,i)

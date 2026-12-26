@@ -1,6 +1,8 @@
 import { Scene, Fog, WebGLRenderer, PerspectiveCamera, HemisphereLight, DirectionalLight, CanvasTexture, SRGBColorSpace } from 'three'
 import { meadow } from './meadow.mjs'
 import { createKarts } from './kart-view.mjs'
+import { previews } from './models.mjs'
+import { createItemView } from './item-view.mjs'
 import { chase } from './chase.mjs'
 
 export function createView(canvas,track,limit) {
@@ -21,6 +23,7 @@ export function createView(canvas,track,limit) {
   scene.add(sun)
   const animate=meadow(scene,track)
   const pose=createKarts(scene)
+  const items=createItemView(scene,track)
   const follow=chase(camera,track,limit)
   function resize() {
     camera.aspect=innerWidth/innerHeight
@@ -29,14 +32,14 @@ export function createView(canvas,track,limit) {
     renderer.setSize(innerWidth,innerHeight,false)
   }
   resize()
-  function draw(driver,cars,seconds,dt,snap,menu,rivals=null) {
+  function draw(driver,cars,seconds,dt,snap,menu,race=null) {
     const portrait=camera.aspect<.93
     if(menu) {
       camera.near=.12
       camera.fov=portrait?57:42
       camera.updateProjectionMatrix()
       if(portrait) {
-        camera.position.set(0,2.29,-32+Math.max(4.95,3.56/camera.aspect))
+        camera.position.set(0,2.29,-32+Math.max(6.65,3.56/camera.aspect))
         camera.lookAt(0,.87,-32)
       } else {
         const gap=Math.max(5.35,9/camera.aspect)
@@ -44,9 +47,10 @@ export function createView(canvas,track,limit) {
         camera.lookAt(0,.97,-32)
       }
     } else follow(driver,dt,snap)
-    pose(driver,track,cars,seconds,menu,portrait,rivals,camera)
+    pose(driver,track,cars,seconds,menu,portrait,race?.opponents,camera)
+    items(race,seconds,camera)
     if(typeof animate==='function') animate(seconds)
     renderer.render(scene,camera)
   }
-  return {draw,resize}
+  return {draw,resize,customize:pose.customize,previews:()=>previews(renderer)}
 }

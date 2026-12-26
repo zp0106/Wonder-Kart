@@ -1,5 +1,5 @@
 """Chromium tests of the built game under /Wonder-Kart/. No room server or CDN.
-Run after npm run build. Optional positional cases: touch desktop tablet stress loop race drift. Set WK_SOAK=1 for a ten-minute loop.
+Run after npm run build. Optional positional cases: touch desktop tablet stress loop race drift inventory team. Set WK_SOAK=1 for a ten-minute loop.
 Set CAPTURE to a directory for PNG evidence. Touch and safe areas are emulated.
 """
 import argparse
@@ -488,7 +488,107 @@ def drift_case(page):
     print('PASS recovery, rotation releases all, portrait 3 fingers and cancellation')
 
 
-CASES = dict(race=(LANDSCAPE,race_case), drift=(LANDSCAPE,drift_case), loop=(LANDSCAPE, loop_case), touch=(LANDSCAPE, touch_case), desktop=((1280,720), desktop_case),
+def garage_case(page):
+    page.locator('#garage').tap()
+    look = {'character':2, 'body':1, 'color':3}
+    for name,index in look.items():
+        page.locator(f'[data-{name}="{index}"]').tap()
+    page.wait_for_function("""() => [...document.querySelectorAll('#workshop img')].filter(i=>i.naturalWidth>0).length===7""")
+    assert state(page)['choice']==look
+    page.locator('#garageDone').tap()
+    page.reload()
+    wait(page, 'k.choice.color===3')
+    assert state(page)['choice']==look
+    print('PASS seven rendered previews and three independent choices persisted across reload',look)
+
+
+def inventory_case(page):
+    garage_case(page)
+    page.locator('#race').tap()
+    page.locator('[data-kind=solo]').tap()
+    page.locator('#assist').select_option('child')
+    page.locator('#opponents').select_option('1')
+    page.locator('#go').tap()
+    wait(page, "k.race && k.race.kind==='solo' && k.race.phase==='racing'")
+    assert not page.locator('#myTeam').is_visible()
+    assert state(page)['choice']=={'character':2,'body':1,'color':3}
+    # Use the actual pickups, regardless of which items were drawn.
+    wait(page,'k.race.inventory[0].slots.every(Boolean)')
+    print('PASS two natural pickups',state(page)['race']['inventory'][0]['slots'])
+    page.keyboard.press('c')
+    wait(page,'k.race.inventory[0].selected===1')
+    page.keyboard.press('e')
+    wait(page,'k.race.inventory[0].selected===0 && !k.race.inventory[0].slots[1]')
+    print('PASS C and E used slot 2 before slot 1')
+    page.locator('#swapItem').tap()
+    wait(page,'k.race.inventory[0].selected===1')
+    page.locator('#swapItem').tap()
+    wait(page,'k.race.inventory[0].selected===0')
+    page.locator('#useItem').tap()
+    wait(page,'!k.race.inventory[0].slots[0]')
+    page.set_viewport_size(dict(width=390,height=844))
+    layout(page, PORTRAIT)
+    assert page.locator('#inventory').is_visible()
+    page.locator('#pause').tap()
+    page.locator('#home').tap()
+    page.locator('#race').tap()
+    page.locator('[data-kind=pure]').tap()
+    page.locator('#go').tap()
+    wait(page, "k.race && k.race.kind==='pure'")
+    assert not page.locator('#inventory').is_visible()
+    page.locator('#pause').tap()
+    page.locator('#home').tap()
+    page.locator('#start').tap()
+    wait(page,'!k.race && !k.paused')
+    assert not page.locator('#inventory').is_visible()
+    print('PASS mobile swap/use, portrait rotation, pure and free isolation')
+
+
+def team_case(page):
+    page.locator('#race').tap()
+    page.locator('[data-kind=team]').tap()
+    assert page.locator('#teamSize').input_value()=='4'
+    page.locator('#setupGarage').tap()
+    page.locator('[data-character="1"]').tap()
+    page.locator('[data-body="2"]').tap()
+    page.locator('[data-color="4"]').tap()
+    page.locator('#garageDone').tap()
+    page.locator('#assist').select_option('child')
+    page.locator('#difficulty').select_option('mixed')
+    page.locator('#go').tap()
+    wait(page,"k.race && k.race.kind==='team'")
+    assert state(page)['choice']=={'character':1,'body':2,'color':4}
+    teams=[r['team'] for r in state(page)['race']['inventory']]
+    assert teams.count('red')==teams.count('blue')==4
+    assert page.locator('#myTeam').is_visible()
+    layout(page,LANDSCAPE)
+    wait(page, "k.race.elapsed>.5")
+    print('PASS setup garage, actual 4v4 start with player look',state(page)['choice'],teams)
+    capture(page,'team-start')
+    # Sample the live race. Drive with the child controls, no timer or state injection.
+    seen=0
+    for lap in range(1,4):
+        page.wait_for_function('(n)=>snapshot().race.rows[0][1]>=n',arg=lap,timeout=150000)
+        r=state(page)['race']
+        seen=max(seen,sum(bool(x) for x in r['inventory'][0]['slots']))
+        print('lap',lap,'rank',r['rank'],'race seconds',round(r['elapsed'],2),'slots',r['inventory'][0]['slots'])
+        if lap<3 and any(r['inventory'][0]['slots']):
+            page.locator('#useItem').tap()
+    assert seen>0
+    page.locator('#results').wait_for(state='visible')
+    assert page.locator('#standings li.team-red').count()==4
+    assert page.locator('#standings li.team-blue').count()==4
+    assert ('红队' if r['team']=='red' else '蓝队') in page.locator('#victory').inner_text()
+    first=r['winner']
+    if r['phase']=='finishing':
+        wait(page,"k.race.phase==='done' || k.race.elapsed>"+str(r['elapsed']+1.5))
+    end=state(page)['race']
+    assert end['winner']==first and end['team']==r['team']
+    print('PASS team standings, locked winner',page.locator('#victory').inner_text(),'player timer',
+          page.locator('#resultTime').inner_text(),'phase',r['phase'],'remaining simulation advanced',round(end['elapsed']-r['elapsed'],2))
+
+
+CASES = dict(inventory=(LANDSCAPE,inventory_case), team=(LANDSCAPE,team_case), race=(LANDSCAPE,race_case), drift=(LANDSCAPE,drift_case), loop=(LANDSCAPE, loop_case), touch=(LANDSCAPE, touch_case), desktop=((1280,720), desktop_case),
              tablet=((768,1024), tablet_case), stress=(LANDSCAPE, stress_case))
 
 
@@ -523,7 +623,7 @@ def run(browser, origin, case):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('cases', nargs='*', help='race drift loop touch desktop tablet stress (default all)')
+    parser.add_argument('cases', nargs='*', help='inventory team race drift loop touch desktop tablet stress (default all)')
     args = parser.parse_args()
     with TemporaryDirectory() as root, sync_playwright() as pw:
         app = Path(root) / 'Wonder-Kart'
