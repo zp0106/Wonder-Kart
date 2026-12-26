@@ -17,6 +17,7 @@ export const grassland = {
   ],
   resetSpacing: 15,
   arch: 17,
+  checkpoints: [.25,.5,.75], // ordered fractions of a lap after the checkered stripe
   mills: [[39,-23], [163,26], [312,-29], [453,24], [548,-24]]
 }
 

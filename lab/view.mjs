@@ -29,9 +29,8 @@ export function createView(canvas,track,limit) {
     renderer.setSize(innerWidth,innerHeight,false)
   }
   resize()
-  function draw(driver,cars,seconds,dt,snap,menu) {
+  function draw(driver,cars,seconds,dt,snap,menu,rivals=null) {
     const portrait=camera.aspect<.93
-    pose(driver,track,cars,seconds,menu,portrait)
     if(menu) {
       camera.near=.12
       camera.fov=portrait?57:42
@@ -45,6 +44,7 @@ export function createView(canvas,track,limit) {
         camera.lookAt(0,.97,-32)
       }
     } else follow(driver,dt,snap)
+    pose(driver,track,cars,seconds,menu,portrait,rivals,camera)
     if(typeof animate==='function') animate(seconds)
     renderer.render(scene,camera)
   }

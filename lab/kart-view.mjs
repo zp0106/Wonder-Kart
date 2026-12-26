@@ -1,21 +1,39 @@
-// Use the R1 shell, axles and wheels. Bake solid colours into vertex buffers once
-// so drawing another kart costs six small draws instead of dozens of parts.
+// Reuse the R1 shell and wheels. Split the opponents' paint from fixed trim
+// so the whole field can share geometry without tinting tires or visors.
 import {
   Group, Mesh, TorusGeometry, MeshLambertMaterial, CylinderGeometry, SphereGeometry, Color,
+  Object3D, BoxGeometry, Matrix4, InstancedMesh, Frustum, Sphere, DynamicDrawUsage,
   Float32BufferAttribute, MeshBasicMaterial, PlaneGeometry, CanvasTexture, SRGBColorSpace
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { kart } from './scene.mjs'
+import { createEffects } from './kart-effects.mjs'
 
-function batch(group, tint) {
+// Keep the dimensions and silhouette, reducing subdivisions for the field.
+function compact(geo) {
+  const {width,height,depth,radius}=geo.parameters
+  switch(geo.type) {
+    case 'RoundedBoxGeometry': return radius>.1
+      ? new RoundedBoxGeometry(width,height,depth,1,radius)
+      : new BoxGeometry(width,height,depth)
+    case 'SphereGeometry': return new SphereGeometry(radius,10,7)
+    case 'CylinderGeometry': return new CylinderGeometry(1,1,height,12)
+    default: return geo
+  }
+}
+
+function batch(group, layer) {
   const parts = []
   for (const part of group.children) {
-    part.updateMatrix()
-    const geo = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone()
-    geo.applyMatrix4(part.matrix)
     const color = part.material.color
-    const c = tint && [0xff391a, 0xff2611].includes(color.getHex()) ? new Color(tint) : color
+    const paint = [0xff391a,0xff2611,0xffb400].includes(color.getHex())
+    if (layer && (layer==='paint')!==paint) continue
+    part.updateMatrix()
+    const source = layer ? compact(part.geometry) : part.geometry
+    const geo = source.index ? source.toNonIndexed() : source.clone()
+    geo.applyMatrix4(part.matrix)
+    const c = layer==='paint' ? new Color(0xffffff) : color
     const n = geo.attributes.position.count
     const array = new Float32Array(n*3)
     for (let i=0;i<n;i++) c.toArray(array,i*3)
@@ -84,6 +102,90 @@ function contact(shade) {
   shade.scale.set(1.27,.009,1.77)
   return shade
 }
+const colors=[0x00aee9,0x902edd,0x19b75b,0xffbe0b,0xdd317d,0x1153d6,0x2dc7b0].map(c=>new Color(c))
+
+function createField(scene,shell,wheel,shade) {
+  function instances(mesh,count=7) {
+    const group=new InstancedMesh(mesh.geometry,mesh.material,count)
+    group.frustumCulled=false // per-kart rejection below, before uploading transforms
+    group.instanceMatrix.setUsage(DynamicDrawUsage)
+    scene.add(group)
+    return group
+  }
+  const paint=instances(batch(shell,'paint'))
+  const trim=instances(batch(shell,'trim'))
+  const wheels=instances(batch(wheel,'trim'),28)
+  const shadow=instances(shade)
+  shadow.material=shade.material.clone()
+  const batches=[paint,trim,wheels,shadow]
+  const hull=new Object3D(), part=new Object3D(), pad=new Object3D()
+  pad.scale.copy(shade.scale)
+  const frustum=new Frustum(), vp=new Matrix4(), bounds=new Sphere()
+  bounds.radius=2.4
+
+  function show(driver,track,cars,seconds,rivals,camera,effects) {
+    let count=0
+    if(camera) {
+      camera.updateMatrixWorld()
+      frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    }
+    const total=rivals ? rivals.length : cars-1
+    for(let i=0;i<total;i++) {
+      const rival=rivals?.[i]
+      let p
+      if (rival) {
+        if (rival.finished) continue
+        hull.position.copy(rival.body.position)
+        hull.quaternion.copy(rival.body.quaternion)
+        bounds.center.copy(hull.position)
+        if(camera && !frustum.intersectsSphere(bounds)) continue
+        // A car tucked under the boom would hide the player's kart.
+        part.position.subVectors(hull.position,driver.body.position)
+        part.quaternion.copy(driver.body.quaternion).invert()
+        part.position.applyQuaternion(part.quaternion)
+        if (part.position.z>2.7 && Math.abs(part.position.x)<1.9) continue
+        p=track.at(rival.state.s)
+      } else {
+        // Synthetic load only in the free-drive performance panel.
+        const row=Math.floor(i/3)
+        const lateral=(i===6?0:(i%3-1)*3.38)+Math.sin(seconds*1.5+i)*.48
+        p=track.at(driver.state.s+6.7+row*5.75+Math.cos(seconds+i*2.4),lateral)
+        hull.position.set(p.x,p.y+.548,p.z)
+        hull.rotation.set(Math.atan(p.slope),p.yaw,0,'YXZ')
+      }
+      hull.updateMatrix()
+      paint.setMatrixAt(count,hull.matrix)
+      paint.setColorAt(count,colors[i])
+      trim.setMatrixAt(count,hull.matrix)
+      for (let j=0;j<4;j++) {
+        if (rival) {
+          rival.car.updateWheelTransform(j)
+          const w=rival.car.getWheelTransformWorld(j)
+          part.position.copy(w.position)
+          part.quaternion.copy(w.quaternion)
+          part.updateMatrix()
+        } else {
+          part.matrix.makeTranslation(j%2?.87:-.87,-.208,j<2?-.86:.86).premultiply(hull.matrix)
+        }
+        wheels.setMatrixAt(4*count+j,part.matrix)
+      }
+      pad.position.set(hull.position.x,p.y+.022,hull.position.z)
+      pad.rotation.set(Math.atan(p.slope),p.yaw,0,'YXZ')
+      pad.updateMatrix()
+      shadow.setMatrixAt(count,pad.matrix)
+      if(rival) effects.emit(hull,rival.state,seconds)
+      count++
+    }
+    for(const mesh of batches) {
+      mesh.count=mesh===wheels?4*count:count
+      mesh.visible=!!count
+      if(count) mesh.instanceMatrix.needsUpdate=true
+    }
+    if(count) paint.instanceColor.needsUpdate=true
+  }
+  return show
+}
+
 export function createKarts(scene) {
   const {shell,wheels,shade}=kart(new Group())
   finish(shell)
@@ -92,28 +194,9 @@ export function createKarts(scene) {
   const localWheels=wheels.map(()=>tire.clone())
   chassis.add(badge())
   scene.add(chassis,...localWheels,contact(shade))
-  const others=[]
-  function extra(i) {
-    if (!others[i]) {
-      const group=new Group()
-      const tint=[0x00aee9,0x902edd,0x19b75b,0xffbe0b,0xdd317d,0x1153d6,0x2dc7b0][i]
-      const body=batch(shell,tint)
-      body.position.y=.548
-      group.add(body)
-      for (let j=0;j<4;j++) {
-        const wheel=tire.clone()
-        wheel.position.set(j%2?.87:-.87,.34,j<2?-.86:.86)
-        group.add(wheel)
-      }
-      const shadow=shade.clone()
-      shadow.position.set(0,.02,0)
-      group.add(shadow)
-      scene.add(group)
-      others.push(group)
-    }
-    return others[i]
-  }
-  function pose(driver,track,cars,seconds,menu,portrait) {
+  const effects=createEffects(scene)
+  let field
+  function pose(driver,track,cars,seconds,menu,portrait,rivals=null,camera=null) {
     const {body,car,state}=driver
     if (menu) {
       const yaw=2.44
@@ -142,15 +225,10 @@ export function createKarts(scene) {
       shade.rotation.set(Math.atan(p.slope),p.yaw,0,'YXZ')
       shade.material.opacity=Math.max(.08,.43-(body.position.y-p.y-.56)*.28)
     }
-    for (let i=0;i<(menu?0:cars-1);i++) {
-      const other=extra(i)
-      const row=Math.floor(i/3)
-      const lateral=(i===6?0:(i%3-1)*3.38)+Math.sin(seconds*1.5+i)*.48
-      const p=track.at(state.s+6.7+row*5.75+Math.cos(seconds+i*2.4),lateral)
-      other.position.set(p.x,p.y,p.z)
-      other.rotation.set(Math.atan(p.slope),p.yaw,0,'YXZ')
-    }
-    others.forEach((o,i)=>{o.visible=!menu&&i<cars-1})
+    if(!menu) effects.emit(chassis,state,seconds)
+    if(!field && !menu && (rivals ? rivals.length : cars>1)) field=createField(scene,shell,wheels[0],shade)
+    if(field) field(driver,track,menu?1:cars,seconds,menu?null:rivals,camera,effects)
+    effects.flush()
   }
   return pose
 }

@@ -134,3 +134,28 @@ test('closed or unavailable audio can retry without leaking a partially built co
   assert.equal(contexts[2].state, 'running')
   assert.ok(contexts[2].gains[0].value > 0)
 })
+
+test('drift scrub follows charge and grounded state, boost decays and mutes', t => {
+  const contexts = fixture(t)
+  const sound = createSound()
+  sound.unlock()
+  const ctx = contexts[0]
+  const [, , scrub, , , blast] = ctx.gains
+  const drift = { speed:25, grounded:true, drifting:true }
+  sound.update(drift)
+  const early = scrub.value
+  const low = ctx.filters[0].frequency.value
+  sound.update({...drift, charge:1})
+  assert.ok(early > 0 && scrub.value > early && ctx.filters[0].frequency.value > low)
+  sound.update({...drift, grounded:false})
+  assert.equal(scrub.value,0)
+  sound.update({boost:.6})
+  const peak = blast.value
+  sound.update({boost:.05})
+  assert.ok(peak > blast.value && blast.value > 0)
+  sound.update({boost:0})
+  assert.equal(blast.value,0)
+  sound.update({boost:.8})
+  sound.pause()
+  assert.equal(blast.value,0)
+})

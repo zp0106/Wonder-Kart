@@ -1,0 +1,13 @@
+2026-12-26T07:42:42.021609+00:00 Chromium 156.0.8078.79 clean, emulated touch, cloud
+A gate referrer policy same-origin POST same origin True HTTP 303
+PASS canvas aspect and control hits 844 390 insets LTRB (0, 0, 0, 0)
+PASS 8 grid positions; starting rank 8
+PASS field pause, resume, no pressure cars in race
+PASS child auto throttle, steering and drift; charge 0.41
+completed lap 1 time 22.87 position 2
+completed lap 2 time 42.23 position 1
+completed lap 3 time 62.62 position 1
+PASS remaining distances for 7 unfinished opponents
+PASS standings, player and timer 第 1 名 01:02.61
+PASS retry, 0 AI grid, no automatic throttle in expert
+PASS hosted game, no room connections or page errors

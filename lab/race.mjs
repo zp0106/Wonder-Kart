@@ -1,0 +1,160 @@
+import { createDriver, tuning } from './driving.mjs'
+import { createPilot, assisted } from './pilot.mjs'
+
+export const laps=3
+const names=['你','蓝鲸','紫电','青竹','柠檬','桃子','星河','薄荷']
+const dt=tuning.dt
+const wrap=(n,len)=>n-len*Math.round(n/len)
+
+// Measure signed progress from the painted stripe, independently of the geometry seam.
+// A future alternate route can map its entrances and exits onto the same ordered gates.
+export function progress(track,start) {
+  const {length,arch,checkpoints}=track
+  const at=track.racePosition || (s=>s)
+  const gates=[0]
+  for(let lap=0;lap<laps;lap++){
+    for(const mark of checkpoints) gates.push(length*(lap+mark))
+    gates.push(length*(lap+1))
+  }
+  let previous=at(start), next=0
+  const data={distance:wrap(previous-arch,length),completed:0,time:null}
+  function update(s,elapsed,recovery=false) {
+    if(data.time!==null) return
+    const current=at(s)
+    const step=wrap(current-previous,length)
+    previous=current
+    const before=data.distance
+    data.distance+=step
+    // No credit for being moved forward by a rescue or for skipping a gate.
+    if(recovery || step<=0 || step>3) return
+    if(before<=gates[next] && data.distance>=gates[next]) {
+      if(next>0 && next%(checkpoints.length+1)===0) data.completed++
+      if(data.completed===laps) data.time=elapsed-dt*(data.distance-gates[next])/step
+      next++
+    }
+  }
+  return Object.assign(data,{update})
+}
+
+// Equal-mass, low restitution bumper contacts in the horizontal plane. The ground,
+// suspension and wall impulses remain with the individual cannon-es vehicles.
+function bump(a,b) {
+  const pa=a.body.position, pb=b.body.position
+  const dx=pb.x-pa.x,dz=pb.z-pa.z
+  const d2=dx*dx+dz*dz
+  if(d2>10 || Math.abs(pa.y-pb.y)>1.05) return
+  const length=Math.sqrt(d2)
+  const nx=length ? dx/length : 1, nz=length ? dz/length : 0
+  const along=body=>{
+    const q=body.quaternion
+    return Math.abs(nx*2*(q.x*q.z+q.w*q.y)+nz*(1-2*(q.x*q.x+q.y*q.y)))
+  }
+  const depth=2.17+.41*(along(a.body)+along(b.body))-length
+  if(depth<=0) return
+  const va=a.body.velocity,vb=b.body.velocity
+  const closing=nx*(va.x-vb.x)+nz*(va.z-vb.z)
+  const impulse=Math.max(0,.56*closing+Math.min(.65,depth*3))
+  va.x-=nx*impulse;va.z-=nz*impulse
+  vb.x+=nx*impulse;vb.z+=nz*impulse
+  const push=Math.min(.18,depth*.41)
+  pa.x-=push*nx;pa.z-=push*nz
+  pb.x+=push*nx;pb.z+=push*nz
+  a.body.aabbNeedsUpdate=b.body.aabbNeedsUpdate=true
+  if(closing>tuning.impactThreshold) {
+    for(const car of [a,b]) car.state.impact=Math.max(car.state.impact,closing)
+  }
+}
+
+export function createRace(track,player,{opponents=7,mode='casual',difficulty=2}={}) {
+  if(!Number.isInteger(opponents)||opponents<0||opponents>7) throw Error('Invalid grid size')
+  const drivers=[player]
+  for(let i=0;i<opponents;i++) drivers.push(createDriver(track))
+  const rows=drivers.map((driver,i)=>{
+    const slot=i===0?opponents:i-1
+    const start=track.arch-5-5.6*Math.floor(slot/2)-(slot%2)*1.2
+    driver.reset(start,opponents===0?0:slot%2?2.15:-2.15)
+    driver.finished=false
+    const skill=difficulty==='mixed' ? (i*3+2)%5 : Number(difficulty)
+    return {id:i,name:names[i],driver,lastS:driver.state.s,score:progress(track,driver.state.s),
+      pilot:i?createPilot(track,i,skill):null,ghost:0, best:-Infinity, stalled:0}
+  })
+  const order=rows.slice()
+  function compare(a,b){
+    const aa=a.score,bb=b.score
+    if(aa.time!==null || bb.time!==null) return (aa.time??Infinity)-(bb.time??Infinity) || a.id-b.id
+    return bb.distance-aa.distance || a.id-b.id
+  }
+  order.sort(compare)
+  const race={drivers,opponents:drivers.slice(1),rows,order,rank:order.indexOf(rows[0])+1,
+    phase:'countdown', countdown:3, elapsed:0, tick, recover}
+  let remaining=Math.round(3/dt), steps=0
+  function recordRescue(row) {
+    const {driver,score}=row
+    // The last dry anchor may now be ahead if the kart backed up on grass.
+    // Return behind the actual position so a reset never crosses a timing gate.
+    if(wrap(driver.state.s-row.lastS,track.length)>1e-6) {
+      let behind=Infinity, point=0
+      for(const s of track.safePoints) {
+        const d=(row.lastS-s+track.length)%track.length
+        if(d<behind) {behind=d;point=s}
+      }
+      const reason=driver.state.rescue
+      driver.reset(point)
+      driver.state.rescue=reason
+    }
+    row.lastS=driver.state.s
+    row.best=-Infinity
+    row.stalled=0
+    row.ghost=1
+    score.update(row.lastS,race.elapsed,true)
+  }
+  function recover(){
+    if(race.phase!=='racing') return
+    player.recover()
+    recordRescue(rows[0])
+    order.sort(compare)
+    race.rank=order.indexOf(rows[0])+1
+  }
+  function tick(raw={}) {
+    if(race.phase==='done') return
+    if(remaining>0) {
+      race.countdown=(--remaining)*dt
+      if(!remaining) race.phase='racing'
+      return
+    }
+    race.elapsed=++steps*dt
+    for(const row of rows) {
+      const {driver,pilot}=row
+      if(driver.finished) continue
+      row.intent=pilot ? pilot(driver,drivers) : assisted(track,driver,raw,mode)
+    }
+    for(const row of rows) {
+      const {driver,score}=row
+      if(driver.finished) continue
+      driver.step(row.intent)
+      // Reversing can free an AI from a wall, but alternating drive and reverse
+      // must not bypass recovery forever. Only AI with no forward progress qualify.
+      if(row.pilot) {
+        if(score.distance>row.best+2) {
+          row.best=score.distance
+          row.stalled=0
+        } else if((row.stalled+=dt)>4.5) driver.recover('脱困救援')
+      }
+      if(driver.state.rescue) recordRescue(row)
+      else {
+        row.ghost=Math.max(0,row.ghost-dt)
+        row.lastS=driver.state.s
+        score.update(row.lastS,race.elapsed)
+      }
+      driver.finished=score.time!==null
+    }
+    for(let i=0;i<rows.length;i++) {
+      if(rows[i].driver.finished || rows[i].ghost) continue
+      for(let j=0;j<i;j++) if(!drivers[j].finished && !rows[j].ghost) bump(drivers[i],drivers[j])
+    }
+    order.sort(compare)
+    race.rank=order.indexOf(rows[0])+1
+    if(player.finished) race.phase='done'
+  }
+  return race
+}

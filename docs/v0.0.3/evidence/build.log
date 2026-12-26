@@ -1,0 +1,8 @@
+
+> wonder-kart-lab@0.0.3 build
+> node build.mjs
+
+index.html 6370 bytes, gzip 2511 sha256 ada0e9b669dc9a9101bc8fa873829bc49acba05e4bca748acc3eb376d649a003
+style.css 21690 bytes, gzip 6439 sha256 bddd16c929791d99d11fc24c81fadcabe2006ad3a6b08b88abbc1b7d2313d1e4
+app.js 677754 bytes, gzip 189507 sha256 c5818529a300e409ecaf748b742a46d97fb4657039dc80e01ad6900ad0e740ab
+NOTICES.txt 4518 bytes, gzip 1040 sha256 f9da7320c3d23812f44e01df4a964089779c4fc99552a88cebde8d962761993a

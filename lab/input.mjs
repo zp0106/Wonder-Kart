@@ -1,19 +1,21 @@
 const bindings = {
   ArrowUp:'drive', KeyW:'drive', ArrowDown:'brake', KeyS:'brake', Space:'brake',
-  ArrowLeft:'left', KeyA:'left', ArrowRight:'right', KeyD:'right', KeyX:'reverse'
+  ArrowLeft:'left', KeyA:'left', ArrowRight:'right', KeyD:'right', KeyX:'reverse',
+  ShiftLeft:'drift', ShiftRight:'drift'
 }
 
-// Independent keys and pointer IDs let a player release one of two held controls.
+// Independent keys and pointer IDs let a player release any one of several held controls.
 export function controls({ active, unlock, reset, toggle }) {
   const held = new Map()
   const buttons = [...document.querySelectorAll('[data-act]')]
-  const input = { drive:false, brake:false, reverse:false, steer:0 }
+  const input = { drive:false, brake:false, reverse:false, drift:false, steer:0 }
   function sync() {
     const down = new Set(held.values())
     for (const b of buttons) b.classList.toggle('on', down.has(b.dataset.act))
     input.drive = down.has('drive') && !down.has('reverse')
     input.brake = down.has('brake')
     input.reverse = down.has('reverse') && !down.has('drive')
+    input.drift = down.has('drift')
     input.steer = Number(down.has('left')) - Number(down.has('right'))
   }
   function release() { held.clear(); sync() }

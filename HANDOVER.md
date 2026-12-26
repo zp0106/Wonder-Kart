@@ -1,5 +1,13 @@
 # 交接
 
+## 2026-12-26 · V0.0.3 完整基础竞速版，家庭站待真人验收
+
+先读 AGENTS.md 指定资料，再按[交付与回退](docs/v0.0.3/README.md)复核。当前 PR 应以 development/v0.0.3 对 development/v0.0.2，仅展示竞速增量。依赖顺序为 PR #1、#2、本版，逐个审批，前序合入后复核基线与差异，不自动合并。家庭站版本 6 使用原口令，可回到版本 5。GitHub 提交不会自行部署。
+
+从 lab 复现可执行 `npm run build`、`node --test race.test.mjs driving.test.mjs chase.test.mjs sound.test.mjs track.test.mjs` 和 `python3 -Bu drive_test.py race drift desktop`。同机自动化与 WSS 短测均不能替代真实手机、异地和大陆免 VPN 验收。
+
+---
+
 ## 2026-12-26 · V0.0.2 受邀测试交付，待验收
 
 先读 AGENTS.md 及指定资料，再读[本版任务](docs/tasks/V0.0.2.md)和[报告](docs/v0.0.2/REPORT.md)。获取 origin/development/v0.0.2 最新提交并核对 PR head。已部署源码为 26ce26b，后续随分支补齐测试证据。按[运行说明](lab/README.md)复现，默认闭环，?lab=1 保留旧试验。GitHub 提交不自动更新网站。

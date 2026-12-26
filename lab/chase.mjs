@@ -2,20 +2,29 @@
 import { Vector3 } from 'three'
 
 export function chase(camera,track,limit) {
-  let yaw=0, lift=0, focus=0, velocity=0
+  let yaw=0, lift=0, focus=0, velocity=0, surge=0
   const aim=new Vector3(), baseNear=camera.near
   return function follow({body,state},dt,snap) {
     const {x,y,z}=body.position
     const q=body.quaternion
-    const desired=Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.x*q.x))
+    let desired=Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.x*q.x))
+    // A drifting chassis may face across the exit. Keep the driving line in
+    // view by blending toward actual travel, never chasing a spin or reverse.
+    if(state.drifting && state.speed>5) {
+      const travel=Math.atan2(-body.velocity.x,-body.velocity.z)
+      const slip=Math.atan2(Math.sin(travel-desired),Math.cos(travel-desired))
+      desired+=Math.max(-.23,Math.min(.23,slip*.62))
+    }
     const weight=rate=>snap?1:1-Math.exp(-rate*dt)
     yaw+=Math.atan2(Math.sin(desired-yaw),Math.cos(desired-yaw))*weight(9)
     velocity+=(Math.min(1,Math.abs(state.speed)/limit)-velocity)*weight(3.2)
+    surge+=((state.boost>0?1:0)-surge)*weight(state.boost>0?8:4)
     const portrait=camera.aspect<.93
-    const fov=(portrait?62:51)+velocity*6
+    const fov=(portrait?62:51)+velocity*9+surge*3
     const dx=Math.sin(yaw),dz=Math.cos(yaw)
     const road=track.nearest(x,z)
-    const ahead=track.nearest(x-5*dx,z-5*dz)
+    const preview=5+velocity*3
+    const ahead=track.nearest(x-preview*dx,z-preview*dz)
     const gap=portrait?Math.max(7.05,3.14/camera.aspect):6.55
     const back=track.nearest(x+gap*dx,z+gap*dz)
     const ground=road.y

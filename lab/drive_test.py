@@ -1,5 +1,5 @@
 """Chromium tests of the built game under /Wonder-Kart/. No room server or CDN.
-Run after npm run build. Optional positional cases: touch desktop tablet stress loop. Set WK_SOAK=1 for a ten-minute loop.
+Run after npm run build. Optional positional cases: touch desktop tablet stress loop race drift. Set WK_SOAK=1 for a ten-minute loop.
 Set CAPTURE to a directory for PNG evidence. Touch and safe areas are emulated.
 """
 import argparse
@@ -81,7 +81,7 @@ def layout(page, viewport, touch=True, safe=(0, 0, 0, 0)):
     }""", arg=[w, h])
     selectors = ['#pause', '#reset', '#meter']
     if touch:
-        selectors += ['[data-act='+a+']' for a in ('left', 'right', 'drive', 'brake', 'reverse')]
+        selectors += ['[data-act='+a+']' for a in ('left', 'right', 'drive', 'brake', 'reverse', 'drift')]
     if page.locator('#fullscreen').is_visible():
         selectors.append('#fullscreen')
     boxes = page.evaluate("""selectors => selectors.map(selector => {
@@ -234,6 +234,13 @@ def desktop_case(page):
     keys.up('Space')
     wait(page, '!k.brake && !k.paused')
     print('PASS keyboard braking with focus returned to speedometer')
+    keys.down('ShiftLeft')
+    keys.down('ShiftRight')
+    keys.up('ShiftLeft')
+    wait(page,'k.drift')
+    keys.up('ShiftRight')
+    wait(page,'!k.drift')
+    print('PASS independent Shift keys')
     keys.down('a')
     keys.down('d')
     wait(page, '!k.steer')
@@ -353,7 +360,7 @@ def loop_case(page):
         }
         previous=s
         if(seconds-last>=.09) {
-          const [tx,tz]=line[Math.floor(((s+10)%length)*4)]
+          const [tx,tz]=line[Math.floor(((s+14)%length)*4)]
           const need=4*base*Math.sin(Math.atan2(x-tx,z-tz)-yaw)/Math.hypot(x-tx,z-tz)
           const limit=.4*maxSteer/(1+scale*speed**2)
           const next=need>limit?'ArrowLeft':need< -limit?'ArrowRight':''
@@ -391,7 +398,97 @@ def loop_case(page):
     print('PASS crossed seam on continuous WebGL drive with airborne frames, no position writes')
 
 
-CASES = dict(loop=(LANDSCAPE, loop_case), touch=(LANDSCAPE, touch_case), desktop=((1280,720), desktop_case),
+def race_case(page):
+    """A single real-time browser race. Only normal UI commands, no position or clock edits."""
+    page.locator('#race').tap()
+    page.locator('#assist').select_option('child')
+    page.locator('#difficulty').select_option('mixed')
+    assert page.locator('#opponents').input_value() == '7'
+    page.locator('#go').tap()
+    wait(page, "k.race && k.race.phase==='countdown'")
+    layout(page, LANDSCAPE)
+    first=state(page)['race']
+    assert len(first['rows'])==8 and first['elapsed']==0
+    assert len({(r[0], r[3]) for r in first['rows']})==8
+    print('PASS 8 grid positions; starting rank',first['rank'])
+    capture(page,'grid')
+    wait(page, "k.race.phase==='racing' && k.race.elapsed>2")
+    page.locator('#pause').tap()
+    paused=state(page)['race']
+    page.wait_for_timeout(250)
+    assert state(page)['race']==paused
+    page.locator('#resume').tap()
+    page.locator('#meter').tap()
+    assert not page.locator('#cars').is_visible()
+    assert '8 车竞速' in page.locator('#reading').inner_text()
+    page.locator('#dismiss').tap()
+    print('PASS field pause, resume, no pressure cars in race')
+    wait(page, 'k.drifting && k.charge>.36')
+    print('PASS child auto throttle, steering and drift; charge',round(state(page)['charge'],2))
+    capture(page,'race')
+    for lap in range(1,4):
+        page.wait_for_function('(lap)=>snapshot().race.rows[0][1]>=lap',arg=lap,timeout=120000)
+        st=state(page)['race']
+        print('completed lap',lap,'time',round(st['elapsed'],2),'position',st['rank'])
+    page.locator('#results').wait_for(state='visible')
+    assert st['phase']=='done' and page.locator('#standings li').count()==8
+    assert page.locator('#standings .me span').first.inner_text()==str(st['rank'])
+    assert page.locator('#standings .me span').last.inner_text()==page.locator('#resultTime').inner_text()
+    remaining = [r for r in st['rows'] if r[2] is None]
+    assert len(remaining)==page.locator('#standings li').filter(has_text='还差').count()
+    print('PASS remaining distances for',len(remaining),'unfinished opponents')
+    print('PASS standings, player and timer',page.locator('#resultTitle').inner_text(),page.locator('#resultTime').inner_text())
+    capture(page,'finish')
+    page.locator('#retry').tap()
+    wait(page,"k.race.phase==='countdown' && k.race.rows[0][1]===0")
+    page.locator('#pause').tap()
+    page.locator('#home').tap()
+    page.locator('#race').tap()
+    page.locator('#opponents').select_option('0')
+    page.locator('#assist').select_option('expert')
+    page.locator('#go').tap()
+    wait(page,"k.race.phase==='racing' && k.race.elapsed>.25")
+    assert len(state(page)['race']['rows'])==1 and abs(state(page)['speed'])<.1
+    print('PASS retry, 0 AI grid, no automatic throttle in expert')
+
+
+def drift_case(page):
+    start(page)
+    cdp=page.context.new_cdp_session(page)
+    def touch(kind,*buttons):
+        points=page.evaluate("""keys=>keys.map((key,id)=>{
+          const b=document.querySelector('[data-act='+key+']').getBoundingClientRect()
+          return {id,x:b.x+b.width/2,y:b.y+b.height/2}
+        })""",list(buttons))
+        cdp.send('Input.dispatchTouchEvent', dict(type='touch'+kind,touchPoints=points))
+    touch('Start','drive')
+    wait(page,'k.s>61 && k.speed>25')
+    touch('Start','drive','right','drift')
+    charge=page.wait_for_function('''()=>{const k=snapshot()
+      return k.drive && k.steer===-1 && k.drift && k.drifting && k.charge>=.36 && k.charge
+    }''',timeout=12000)
+    touch('End')
+    print('PASS 3 simultaneous touch inputs and charge',round(charge.json_value(),2))
+    page.wait_for_function('''()=>{const k=snapshot()
+      return !k.drive && !k.steer && !k.drift && k.boost>0
+    }''',timeout=6000)
+    print('PASS burst on drift release, remaining seconds',round(state(page)['boost'],2))
+    page.locator('#reset').tap()
+    wait(page,'!k.boost && !k.charge && Math.abs(k.speed)<.2')
+    touch('Start','drive','left','drift')
+    wait(page,'k.drive && k.steer===1 && k.drift')
+    page.set_viewport_size(dict(width=390,height=844))
+    wait(page,'!k.drive && !k.steer && !k.drift')
+    touch('End')
+    layout(page,PORTRAIT)
+    touch('Start','drive','left','drift')
+    wait(page,'k.drive && k.steer===1 && k.drift')
+    touch('Cancel')
+    wait(page,'!k.drive && !k.steer && !k.drift')
+    print('PASS recovery, rotation releases all, portrait 3 fingers and cancellation')
+
+
+CASES = dict(race=(LANDSCAPE,race_case), drift=(LANDSCAPE,drift_case), loop=(LANDSCAPE, loop_case), touch=(LANDSCAPE, touch_case), desktop=((1280,720), desktop_case),
              tablet=((768,1024), tablet_case), stress=(LANDSCAPE, stress_case))
 
 
@@ -426,7 +523,7 @@ def run(browser, origin, case):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('cases', nargs='*', help='touch desktop tablet stress (default all)')
+    parser.add_argument('cases', nargs='*', help='race drift loop touch desktop tablet stress (default all)')
     args = parser.parse_args()
     with TemporaryDirectory() as root, sync_playwright() as pw:
         app = Path(root) / 'Wonder-Kart'
