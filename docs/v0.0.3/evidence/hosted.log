@@ -1,0 +1,12 @@
+2026-12-26T07:42:36.727913+00:00 https://wonder-kart-family-r1.stripedoasis.chatgpt.site
+anonymous 200 gate True
+POST 403 expected 403
+POST 303 expected 303
+index.html 200 6370 matches build True
+app.js 200 677754 matches build True
+style.css 200 21690 matches build True
+NOTICES.txt 200 4518 matches build True
+PASS anonymous login flow, credential check and exact static files
+upgrade 101
+PASS single-client WSS
+PASS two connections from one cloud host

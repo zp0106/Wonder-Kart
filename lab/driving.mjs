@@ -1,17 +1,18 @@
-// Free driving uses the same four-wheel cannon-es RaycastVehicle as the R1 strip.
+// Every kart uses the same four-wheel cannon-es RaycastVehicle as the R1 strip.
 // Metres, radians, kilograms, seconds. +Y up, local -Z forward, +X right.
 import { Body, Box, Cylinder, RaycastVehicle, Sphere, Trimesh, Vec3, World, Quaternion } from 'cannon-es'
+import { driftSpec, driftControl, measureSlip } from './drift.mjs'
 import { spec } from './physics.mjs'
 import { createRescue } from './rescue.mjs'
 
 export const tuning = Object.freeze({
   dt: spec.dt, mass: spec.mass, radius: spec.radius, halfAxle: .87, halfBase: .86,
-  gravity: 9.81, limit: 21, reverseLimit: 6, engine: 720, reverseEngine: 400,
-  throttleRate: 8, throttleTaper: 3, brake: 10, coast: .86, stop: .18,
-  steering: .34, steeringSpeedScale: .010, steeringResponse: 10,
-  linearDamping: .055, angularDamping: .68,
+  drift: driftSpec, gravity: 9.81, limit: 32.5, reverseLimit: 6, engine: 1000, reverseEngine: 400,
+  throttleRate: 7.2, throttleTaper: 4, brake: 15, coast: 1.2, stop: .18,
+  steering: .31, steeringSpeedScale: .0039, steeringResponse: 11,
+  downforce: .0075, linearDamping: .055, angularDamping: .68,
   spring: 52, rest: .26, travel: .18, rebound: 4.2, compression: 5.1, roll: .08,
-  road: { grip: 4.2, highSpeedGrip: 3.3, power: 1, resistance: 0 },
+  road: { grip: 6.2, highSpeedGrip: 5.1, power: 1, resistance: 0 },
   grass: { grip: 2.5, highSpeedGrip: 1.8, power: .60, resistance: .34 },
   wallFriction: .04, restitution: .12, floorSpan: .75, barrierSpan: 3,
   impactThreshold: 1.2, landingThreshold: 1.1
@@ -101,6 +102,7 @@ export function createDriver(track, t = tuning) {
   }
   car.addToWorld(world)
   const state = {}
+  const right = new Vec3(), localRight = new Vec3(1,0,0)
   const forward = new Vec3(), localForward = new Vec3(0,0,-1)
   let steering, throttle
   body.addEventListener('collide', ({body: other,contact}) => {
@@ -109,8 +111,8 @@ export function createDriver(track, t = tuning) {
     if (impulse >= t.impactThreshold) state.impact = Math.max(state.impact,impulse)
   })
 
-  function reset(s = 0) {
-    const p = track.at(s)
+  function reset(s = 0, offset = 0) {
+    const p = track.at(s,offset)
     const rest = t.rest - t.gravity / (4*t.spring)
     body.position.set(p.x,p.y+t.radius+rest,p.z)
     body.quaternion.setFromEuler(Math.atan(p.slope),p.yaw,0,'YXZ')
@@ -126,7 +128,10 @@ export function createDriver(track, t = tuning) {
       w.suspensionLength = rest
       w.raycastResult.reset()
     }
-    Object.assign(state,{s:p.s,offset:0,grass:false,speed:0,grounded:true,impact:0,landing:0,rescue:''})
+    Object.assign(state,{
+      s:p.s, offset, grass:Math.abs(offset)>p.halfWidth, speed:0, grounded:true,
+      bias:0, drifting:false, slip:0, charge:0, boost:0, impact:0, landing:0, rescue:''
+    })
     rescue.clear(p.s)
     state.safeS = rescue.safeS
   }
@@ -136,30 +141,38 @@ export function createDriver(track, t = tuning) {
     state.rescue = reason
   }
 
-  function step({drive=false,brake=false,reverse=false,steer=0} = {}) {
+  function step({drive=false,brake=false,reverse=false,steer=0,drift=false} = {}) {
     state.rescue = ''
-    state.impact = state.landing = 0
     const speed = Math.abs(state.speed)
     const surface = state.grass ? t.grass : t.road
     const direction = Number(drive) - Number(reverse)
     const braking = brake || (drive && reverse) || state.speed * direction < -t.stop
-    const target = braking ? 0 : direction
+    const yawAdjust = driftControl(state,steer,drift,braking,t)
+    state.impact = state.landing = 0
+    const boosting = state.boost > 0
+    const target = braking ? 0 : boosting ? 1 : direction
     if (target * throttle <= 0) throttle = 0
     throttle += (target-throttle) * (1 - Math.exp(-t.throttleRate*t.dt))
-    const limit = reverse ? t.reverseLimit : t.limit
-    const output = throttle * (reverse ? t.reverseEngine : t.engine) * surface.power
+    const limit = reverse ? t.reverseLimit : t.limit + (boosting ? t.drift.extraSpeed : 0)
+    const output = throttle * (reverse ? t.reverseEngine : t.engine) * surface.power * (boosting ? t.drift.power : 1)
       * Math.min(1, Math.max(0,(limit-speed)/t.throttleTaper))
-    const maxAngle = t.steering / (1 + t.steeringSpeedScale * speed**2)
+    const maxAngle = t.steering / (1 + t.steeringSpeedScale * Math.min(t.limit,speed)**2)
     steering += (maxAngle * Math.max(-1, Math.min(1, steer)) - steering) * (1 - Math.exp(-t.steeringResponse*t.dt))
+    const turn = steering * (state.drifting ? t.drift.turnFactor : 1)
     const grip = surface.grip + (surface.highSpeedGrip-surface.grip)*Math.min(1,speed/t.limit)
     const drag = braking ? t.brake : (target ? 0 : t.coast) + speed * surface.resistance
     for (let i=0; i<4; i++) {
-      car.wheelInfos[i].frictionSlip = grip
-      if (i<2) car.setSteeringValue(steering,i)
-      else car.applyEngineForce(output,i)
+      car.wheelInfos[i].frictionSlip = grip * (state.drifting && i>=2 ? t.drift.rearGrip : 1)
+      // Countersteer the axles relative to the chassis to sustain a controlled
+      // sideways velocity. All forces still come from tire contacts.
+      car.setSteeringValue((i<2 ? turn+yawAdjust : 0) - state.bias,i)
+      if (i>=2) car.applyEngineForce(output,i)
       car.setBrake(Math.min(drag,speed * t.mass / 8),i)
     }
     const vertical = body.velocity.y
+    // Speed-dependent downforce keeps the tires loaded on hill crests and
+    // keeps the fast jump short enough to land before the next bend.
+    body.force.y -= t.downforce * speed**2 * t.mass
     world.step(t.dt)
 
     // On slopes the wheels still apply a tiny downhill impulse before the
@@ -181,13 +194,17 @@ export function createDriver(track, t = tuning) {
     // with the road deliver impulses, including when changing direction.
     body.vectorToWorldFrame(localForward,forward)
     const longitudinal = body.velocity.dot(forward)
-    const capped = Math.max(-t.reverseLimit,Math.min(t.limit,longitudinal))
+    // Let the burst speed run down smoothly, even when releasing the throttle.
+    const cap = boosting ? limit : Math.max(t.limit,state.speed - t.drift.speedDecay*t.dt)
+    const capped = Math.max(-t.reverseLimit,Math.min(cap,longitudinal))
     if (grounded && capped !== longitudinal) body.velocity.addScaledVector(capped-longitudinal,forward,body.velocity)
     state.speed = body.velocity.dot(forward)
     state.s = road.s
     state.offset = road.offset
     state.grounded = grounded
     state.grass = Math.abs(road.offset)>road.halfWidth
+    body.vectorToWorldFrame(localRight,right)
+    measureSlip(state,body.velocity.dot(right),body.angularVelocity.y,t)
     const reason = rescue.observe(t.dt,road,body,grounded,target !== 0)
     state.safeS = rescue.safeS
     if (reason) recover(reason)

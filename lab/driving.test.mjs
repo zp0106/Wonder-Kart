@@ -20,6 +20,8 @@ function run(driver, frames, command, check = () => {}) {
 test('001–006 | progressive power, coasting, braking priority, deliberate reverse and drive', () => {
   const d = createDriver(track)
   const {state, body, car} = d
+  // Include the final 40 m of the start straight for the higher race speed.
+  d.reset(-40)
   const speeds = []
   let maxGain = 0, last = 0
   for (let i=1; i<=240; i++) {
@@ -29,7 +31,7 @@ test('001–006 | progressive power, coasting, braking priority, deliberate reve
     last = state.speed
     if (!(i%60)) speeds.push(round(last))
   }
-  assert.ok(maxGain < .15 && last > tuning.limit*.9)
+  assert.ok(maxGain < .19 && last * 3.6 >= 110 && last * 3.6 <= 120)
   run(d,30,{})
   const coast = state.speed, start = state.s
   assert.ok(coast < last && coast > last*.85)
@@ -40,7 +42,7 @@ test('001–006 | progressive power, coasting, braking priority, deliberate reve
     if (!stopped && state.speed === 0) stopped = i
   }
   const distance = state.s-start
-  assert.ok(stopped > 0 && stopped < 120 && distance > 8 && distance < 18)
+  assert.ok(stopped > 0 && stopped < 120 && distance > 21 && distance < 27)
   assert.equal(car.numWheelsOnGround, 4)
   assert.equal(body.velocity.length(), 0)
   const parkedS = state.s
@@ -77,7 +79,7 @@ test('007,013–014 | steer onto grass and back under throttle without rescue or
   let grass = 0, peak = 0, slowed = false, exit = false
   for (let i=0; i<240; i++) {
     const before = d.state.speed
-    d.step({drive:true, steer:i<90 ? 0 : i<131 ? 1 : i<212 ? -1 : 1})
+    d.step({drive:true, steer:i<90 ? 0 : i<121 ? 1 : i<185 ? -1 : 1})
     const {state} = d
     assert.ok(!state.rescue && !state.impact)
     peak = Math.max(peak,Math.abs(state.offset))
@@ -226,10 +228,10 @@ test('019–020 | manual recovery follows recent safe progress, valid across all
   assert.equal(filtered.safeS,0)
 })
 
-// Test-only digital input fixture. Every 100 ms, aim at a point 10 m ahead
+// Test-only digital input fixture. Every 100 ms, aim at a point 14 m ahead
 // with one of three steering states. Never edit the car or teleport it.
 function testSteer({state,body}) {
-  const p = track.at(state.s+10)
+  const p = track.at(state.s+14)
   const dx = p.x-body.position.x, dz = p.z-body.position.z
   const q = body.quaternion
   const yaw = Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.x*q.x))
@@ -249,18 +251,18 @@ test('continuous loops | three laps, hills, S-bend, jump and no false rescue at 
     d.step({drive:true,steer})
     const {state,body} = d
     const ds = (state.s-s+track.length)%track.length
-    assert.ok(ds<.5 && !state.grass && !state.rescue && !state.impact)
-    assert.ok(upY(body.quaternion)>.94 && body.position.y-track.at(state.s).y>.35)
+    assert.ok(ds<.65 && !state.grass && !state.rescue && !state.impact)
+    assert.ok(upY(body.quaternion)>.94 && body.position.y-track.at(state.s).y>.3)
     peak=Math.max(peak,Math.abs(state.offset))
     highest=Math.max(highest,body.position.y)
     if (!state.grounded) {
-      assert.ok(state.s>track.jump.start && state.s<track.jump.end+3)
+      assert.ok(state.s>track.jump.start && state.s<track.jump.end+10)
       flight++
     }
     if (state.landing) landings++
     if (s-state.s>track.length/2) {
       const seconds = (i+1-previous)*tuning.dt
-      assert.ok(seconds>=30 && seconds<=45 && peak<2 && highest>6)
+      assert.ok(seconds>=19 && seconds<=25 && peak<2 && highest>6)
       assert.ok(flight>35 && landings===1)
       console.log('loop',++passes,'simulation seconds',seconds,'max offset m',round(peak),
         'air seconds',round(flight*tuning.dt),'landings',landings)
@@ -270,4 +272,46 @@ test('continuous loops | three laps, hills, S-bend, jump and no false rescue at 
   }
   assert.equal(passes,3)
   console.log('simulation steps',previous,'Node elapsed ms',round(performance.now()-start))
+})
+
+
+test('V0.0.3 | two linked turn exits count measured slip and propel the kart beyond road speed', () => {
+  const d=createDriver(track)
+  const {state}=d
+  run(d,220,gas)
+  const start=state.speed, bursts=[]
+  const steer=-.58
+  for(const duration of [42,39]) {
+    run(d,duration,{drive:true,steer,drift:true})
+    assert.ok(state.drifting && state.slip<-.1 && state.charge>=tuning.drift.ready)
+    const charge=state.charge, slip=state.slip
+    run(d,1,{drive:true,steer})
+    assert.ok(!state.drifting && state.charge===0 && state.boost>.5)
+    bursts.push({charge:round(charge),slip:round(slip),seconds:round(state.boost)})
+    run(d,8,{drive:true,steer})
+    assert.ok(state.boost>0 && !state.grass && Math.abs(state.offset)<1)
+  }
+  assert.ok(state.speed>tuning.limit+2 && state.speed<=tuning.limit+tuning.drift.extraSpeed)
+  console.log('linked exits',bursts,'km/h before and after',round(start*3.6),round(state.speed*3.6))
+  d.step(brake)
+  assert.equal(state.boost,0)
+})
+
+test('V0.0.3 | no energy for straight driving, tapping drift, low speed, or after recovery', () => {
+  const d=createDriver(track)
+  const {state}=d
+  d.reset(-5,2.25)
+  assert.equal(state.offset,2.25)
+  assert.ok(Math.abs(d.body.position.x-2.25)<1e-6)
+  run(d,50,{drive:true,steer:1,drift:true},s=>assert.ok(!s.drifting && !s.charge && !s.boost))
+  d.reset()
+  run(d,200,{drive:true,drift:true},s=>assert.ok(!s.drifting && !s.charge && !s.boost))
+  run(d,7,{drive:true,steer:-1,drift:true})
+  run(d,10,gas)
+  assert.ok(!state.charge && !state.boost)
+  run(d,42,{drive:true,steer:-.6,drift:true})
+  assert.ok(state.charge>tuning.drift.ready)
+  d.recover()
+  run(d,1,gas)
+  assert.ok(!state.charge && !state.drifting && !state.boost && !state.slip)
 })

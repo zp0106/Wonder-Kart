@@ -83,6 +83,7 @@ export function createMetrics(canvas, onCarsChange, version = 'V0.0.1-R1') {
   const panel = element('performance')
   const meter = element('meter')
   const fps = element('fps')
+  let field = 0
   let cars = 1, hidden = 0, resumed = 0, blurred = 0
   let report = ''
   panel.setAttribute('aria-labelledby', 'metricsTitle')
@@ -121,7 +122,7 @@ export function createMetrics(canvas, onCarsChange, version = 'V0.0.1-R1') {
     pause()
     const s = stats.summary()
     const lines = [
-      cars + ' 车 · ' + fmt(s.durationMs / 1000) + ' 秒 · ' + s.frames + ' 帧',
+      (field ? field + ' 车竞速' : cars + ' 车') + ' · ' + fmt(s.durationMs / 1000) + ' 秒 · ' + s.frames + ' 帧',
       '实时 ' + fmt(s.liveFps) + ' / 平均 ' + fmt(s.avgFps) + ' FPS',
       '最低 ' + fmt(s.minFps) + ' / 1% Low ' + fmt(s.lowFps) + ' FPS',
       'P95 ' + fmt(s.p95Ms) + ' ms · ≥100 ms 卡顿 ' + s.hitches + ' 次',
@@ -169,7 +170,7 @@ export function createMetrics(canvas, onCarsChange, version = 'V0.0.1-R1') {
   element('exportMetrics').onclick = () => {
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([report], { type: 'text/plain;charset=utf-8' }))
-    link.download = 'wonder-kart-' + cars + '-cars.txt'
+    link.download = 'wonder-kart-' + (field || cars) + '-cars.txt'
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
   }
@@ -181,5 +182,10 @@ export function createMetrics(canvas, onCarsChange, version = 'V0.0.1-R1') {
       if (fps.textContent !== '已满') fps.textContent = '已满'
     } else if (live !== undefined) fps.textContent = String(Math.round(live))
   }
-  return { frame, pause, reset }
+  function setField(count) {
+    field=count
+    element('cars').parentElement.hidden=!!field
+    element('cars').parentElement.nextElementSibling.hidden=!!field
+  }
+  return { frame, pause, reset, setField }
 }

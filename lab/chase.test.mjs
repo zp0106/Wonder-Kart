@@ -4,6 +4,7 @@ import { PerspectiveCamera, Vector3, Euler, Quaternion, Scene, Raycaster } from 
 import { track } from './track.mjs'
 import { meadow } from './meadow.mjs'
 import { chase } from './chase.mjs'
+import { createKarts } from './kart-view.mjs'
 import { createDriver, tuning } from './driving.mjs'
 
 // Project the centre, helmet, outer wheels and rear bumper. This checks the
@@ -70,7 +71,12 @@ test('033 | FOV responds gradually to speed and returns after braking', () => {
     assert.ok(camera.fov>=old && camera.fov-old<.4)
   }
   const fast=camera.fov
-  assert.ok(fast>rest+4 && fast<=rest+6)
+  assert.ok(fast>rest+6 && fast<=rest+9)
+  // Evaluate the camera ramp independently of boost physics.
+  d.state.boost=.5
+  for(let i=0;i<24;i++) sample(d)
+  assert.ok(camera.fov>fast+2 && camera.fov<=fast+3.5)
+  d.state.boost=0
   for (let i=0;i<180;i++) {
     d.step({brake:true})
     sample(d)
@@ -153,4 +159,60 @@ test('034 | backing against the rail keeps the driver visible through roadside f
   }
   assert.ok(hidden>0,'fixture must cover real foreground scenery')
   console.log('off-road sight lines cleared',hidden,'near planes',views.map(v=>v.camera.near))
+})
+
+test('race view uses rival world poses, clears the camera lane and isolates stress cars', () => {
+  const scene=new Scene()
+  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})}
+  let pose
+  try { pose=createKarts(scene) } finally { delete globalThis.document }
+  const player=createDriver(track)
+  const rivals=Array.from({length:7},(_,i)=>{
+    const rival=createDriver(track)
+    rival.reset(8+i*4)
+    return rival
+  })
+  const {camera,sample}=sampleView(844/390)
+  function frame() {
+    sample(player,true)
+    pose(player,track,1,1,false,false,rivals,camera)
+  }
+  frame()
+  const instances=scene.children.filter(m=>m.isInstancedMesh)
+  const [effects,paint,trim,wheels,shadow]=instances
+  const counts=()=>instances.map(m=>m.count)
+  assert.deepEqual(counts(),[0,7,7,28,7])
+  const coords=()=>[...paint.instanceMatrix.array.slice(0,16)]
+  const before=coords()
+  assert.ok(Math.abs(shadow.instanceMatrix.array[14]-before[14])<.001)
+  assert.ok(shadow.instanceMatrix.array[5]<.02)
+  player.reset(1)
+  frame()
+  assert.deepEqual(coords(),before)
+  rivals[0].step({drive:true})
+  rivals[0].step({drive:true})
+  frame()
+  assert.notDeepEqual(coords(),before)
+  assert.ok(Math.abs(coords()[14]-rivals[0].body.position.z)<.001)
+  const parts=[paint,trim,wheels,shadow]
+  const triangles=parts.reduce((n,m)=>n+(m.geometry.index??m.geometry.attributes.position).count*m.count/3,0)
+  console.log('7 visible rivals in',parts.length,'draw batches, triangles',triangles)
+  rivals[1].finished=true
+  rivals[2].reset(track.length-2.5)
+  player.state.drifting=true
+  player.state.slip=.16
+  player.state.charge=1
+  rivals[3].state.boost=.5
+  frame()
+  assert.deepEqual(counts(),[22,5,5,20,5])
+  assert.ok(effects.instanceMatrix.array.every(Number.isFinite))
+  rivals[2].body.position.x=3
+  frame()
+  assert.deepEqual(counts(),[22,6,6,24,6])
+  pose(player,track,8,2,false,false,[])
+  assert.deepEqual(counts(),[16,0,0,0,0])
+  pose(player,track,8,2,false,false)
+  assert.deepEqual(counts(),[16,7,7,28,7])
+  pose(player,track,8,2,true,false,rivals)
+  assert.deepEqual(counts(),[0,0,0,0,0])
 })

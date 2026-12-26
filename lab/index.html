@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1885df">
-<title>奇趣飞车 · 欢乐草原</title>
+<title>奇趣飞车 · 欢乐草原竞速</title>
 <link rel="license" href="./NOTICES.txt">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./style.css">
@@ -18,13 +18,16 @@
       <span class="title" aria-hidden="true"><b>奇趣</b><b>飞车</b></span>
       <span class="ribbon"><i></i>WONDER KART<i></i></span>
     </h1>
-    <button id="start" disabled><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8z"/></svg>自由驾驶<span class="stripes"></span></button>
-    <div class="options">
-      <button id="settings"><svg viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h2m4 0h10"/><circle cx="12" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>设置</button>
-      <a id="lab" href="?lab=1"><svg viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7l-6 9q-1 2 1 2h14q2 0 1-2l-6-9V3M8 14h8"/></svg>技术测试</a>
+    <div class="launchActions">
+      <button id="race" disabled><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8z"/></svg>开始竞速<span class="stripes"></span></button>
+      <button id="start" disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2.5"/><path d="M2 10l8 1m4 0 8-1M12 15v7"/></svg>自由驾驶</button>
+      <div class="options">
+        <button id="settings"><svg viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h2m4 0h10"/><circle cx="12" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>设置</button>
+        <a id="lab" href="?lab=1"><svg viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7l-6 9q-1 2 1 2h14q2 0 1-2l-6-9V3M8 14h8"/></svg>技术测试</a>
+      </div>
     </div>
   </section>
-  <span class="version">V0.0.2</span>
+  <span class="version">V0.0.3</span>
   <div class="course"><i></i>欢乐草原</div>
   <p id="loading" role="status">正在载入赛道…</p>
 </main>
@@ -34,6 +37,12 @@
     <span class="bar"><i></i></span>
     <span class="perf"><span id="fps">–</span> FPS <span id="mode"> · 单车</span></span>
   </button>
+  <div id="raceHud" hidden>
+    <span>名次<b id="rank"></b></span>
+    <span>圈数<b id="lap"></b></span>
+    <span>用时<b id="clock"></b></span>
+  </div>
+  <div id="countdown" hidden role="status"></div>
   <div class="tools">
     <button id="fullscreen" aria-label="全屏" title="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
     <button id="reset" aria-label="安全复位" title="安全复位 R"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8.3 8.3 0 1 1 2.5 7"/></svg></button>
@@ -43,20 +52,68 @@
   <div class="pads">
     <button data-act="left" aria-label="左转"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button data-act="right" aria-label="右转"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div id="driftHud" hidden>
+      <span id="driftLabel"></span>
+      <div><i id="driftFill"></i></div>
+    </div>
+    <button data-act="drift" title="漂移 Shift">漂移</button>
     <button data-act="reverse">倒车</button>
     <button data-act="brake">刹车</button>
     <button data-act="drive">油门</button>
   </div>
-  <div id="keys">WASD / 方向键 驾驶　·　X 倒车　·　R 复位　·　Esc 暂停</div>
+  <div id="keys">WASD / 方向键 驾驶　·　Shift 漂移　·　X 倒车　·　R 复位　·　Esc 暂停</div>
 </section>
+<dialog id="setup" class="racePanel" aria-labelledby="raceTitle">
+  <div class="raceHeading">
+    <h2 id="raceTitle">竞速设置</h2>
+    <span>欢乐草原 · 3 圈</span>
+  </div>
+  <div class="gridOptions">
+    <label>驾驶模式<select id="assist"><option value="child">儿童 · 自动油门与漂移</option>
+      <option value="casual" selected>休闲 · 辅助转向</option>
+      <option value="expert">高手 · 手动驾驶</option>
+    </select></label>
+    <label>AI 车手<select id="opponents">
+      <option value="0">0 · 单人</option>
+      <option>1</option><option>2</option><option>3</option>
+      <option>4</option><option>5</option><option>6</option><option selected>7</option>
+    </select></label>
+    <label>AI 难度<select id="difficulty">
+      <option value="0">入门</option><option value="1">简单</option>
+      <option value="2" selected>标准</option><option value="3">困难</option>
+      <option value="4">大师</option><option value="mixed">混合</option>
+    </select></label>
+  </div>
+  <p>转弯时按住漂移键或 Shift，蓄能后松开触发小喷。</p>
+  <div class="raceActions">
+    <button id="cancelSetup">返回</button>
+    <button id="go" class="primary">发车</button>
+  </div>
+</dialog>
+<dialog id="results" class="racePanel" aria-labelledby="resultTitle">
+  <div class="raceHeading">
+    <h2 id="resultTitle"></h2>
+    <span id="resultTime"></span>
+  </div>
+  <ol id="standings" aria-label="比赛名次"></ol>
+  <div class="raceActions">
+    <button id="resultHome">主菜单</button>
+    <button id="retry" class="primary">再赛一场</button>
+  </div>
+</dialog>
 <dialog id="preferences">
   <h2>设置</h2>
+  <label id="freeModeRow">自由驾驶模式<select id="freeAssist"><option value="child">儿童 · 自动油门与漂移</option>
+      <option value="casual">休闲 · 辅助转向</option>
+      <option value="expert" selected>高手 · 手动驾驶</option>
+  </select></label>
   <label for="volume">音效音量 <output id="level">45%</output></label>
   <input type="range" min="0" max="100" id="volume" value="45">
   <label class="toggle"><input type="checkbox" id="mute"> 静音</label>
   <p>推荐横屏双手操作，左手转向，右手加速与刹车。停车后按住倒车键脱困。</p>
+  <p>转弯时按住漂移键或 Shift，蓄能后松开触发小喷。</p>
   <p>电脑使用 WASD 或方向键，空格刹车，X 倒车，R 复位，Esc 暂停。</p>
-  <p>点速度表查看性能，切换 1、4、8 车测试。直线与联机实验请进入「技术测试」。</p>
+  <p>点速度表查看性能，自由驾驶可切换 1、4、8 车压力测试。直线与联机实验请进入「技术测试」。</p>
   <button id="closeSettings" class="primary">完成</button>
 </dialog>
 <dialog id="paused">

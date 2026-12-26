@@ -1,6 +1,9 @@
-# 奇趣飞车 V0.0.2 · 核心驾驶与基础赛道
+# 奇趣飞车 V0.0.3 · 完整基础竞速版
 
-打开首页，选「自由驾驶」。推荐手机横屏双手操作，左侧转向，右侧油门、刹车及独立倒车。电脑方向键或 WASD 驾驶，空格也可刹车，停稳后 X 倒车，R 安全复位，Esc 或 P 暂停。点速度表可改 1/4/8 车并导出性能报告。切换轮次、重新开始前先保存读数。设置提供音效音量与静音。没有平台账号要求，家庭站需独立口令，静态本机测试无需口令。
+选「开始竞速」，指定驾驶模式、0–7 辆 AI 和难度，点「发车」跑三圈。儿童模式自动油门、辅助转向和漂移，休闲模式辅助转向，高手手动。速度超过约 40 km/h 后入弯按住漂移或 Shift，看到「松开小喷」时松手。保持油门可以继续提速。自由驾驶的辅助模式在设置中选择。
+
+- [竞速](race.mjs)负责分排发车、进度、车间接触和结算。[驾驶策略](pilot.mjs)只产生控制输入。[漂移](drift.mjs)处理侧滑与蓄能，[特效](kart-effects.mjs)处理视觉反馈。
+- 推荐手机横屏双手操作，左侧转向，右侧油门、刹车及独立倒车。电脑方向键或 WASD 驾驶，空格也可刹车，停稳后 X 倒车，R 安全复位，Esc 或 P 暂停。点速度表可导出性能报告，只有自由驾驶可改 1/4/8 辆压力测试车。切换轮次、重新开始前先保存读数。设置提供音效音量与静音。没有平台账号要求，家庭站需独立口令，静态本机测试无需口令。
 
 - [赛道](track.mjs)定义路宽、直道、弯道、起伏、跳台、护栏与障碍物。重建俯视图可执行 `node ../docs/v0.0.2/layout.mjs`。
 - [驾驶](driving.mjs)复用 R1 四轮 RaycastVehicle 与 1/60 s 步进。[救援](rescue.mjs)按有向里程选择上一个合法锚点。参数分别集中在 tuning 和 rescueLimits。
@@ -9,7 +12,7 @@
 
 ## 保留的 V0.0.1-R1 直线与通信实验
 
-[本次交付](../docs/v0.0.1-r1/README.md)包含 180 m 平地试车、性能面板、受邀双端通信和车辆姿态演示。家庭成员请直接按[访问和诊断说明](../docs/v0.0.1-r1/network.md)操作。原始 [D001–D012](../docs/v0.0.1/README.md) 和 [29c22d4 源码](https://github.com/zp0106/Wonder-Kart/tree/29c22d4ed3f3daa535848da1f5c457f8f0733a65/lab) 保留。当前没有比赛判定、AI、公开匹配或玩家账号。
+[本次交付](../docs/v0.0.1-r1/README.md)包含 180 m 平地试车、性能面板、受邀双端通信和车辆姿态演示。家庭成员请直接按[访问和诊断说明](../docs/v0.0.1-r1/network.md)操作。原始 [D001–D012](../docs/v0.0.1/README.md) 和 [29c22d4 源码](https://github.com/zp0106/Wonder-Kart/tree/29c22d4ed3f3daa535848da1f5c457f8f0733a65/lab) 保留。旧实验不含比赛和 AI，依旧没有公开匹配或玩家账号。
 
 ## 从研发分支复现
 
@@ -32,17 +35,18 @@ npm start
 
 - 纯静态发布只需 dist/ 中四个文件，须包含许可。联机需同域 /room 反向代理 WebSocket，服务端 WK_ORIGIN 指向外部 HTTPS 源。Node 重启会清空内存房间。[公网实验](edge/README.md)另外提供站点访问控制和共享席位。两种后端使用相同协议，房间互不相通。
 
-## 闭环驾驶复测
+## 竞速与闭环驾驶复测
 
 构建后在 lab 执行。使用下述既有 Python Playwright 与 Chromium 环境，自建临时 /Wonder-Kart/ 纯静态服务。可选 CAPTURE 目录存截图。控制夹具只存在于测试脚本，不随客户端分发。
 
 ```sh
-python3 -Bu drive_test.py loop desktop tablet touch
+python3 -Bu drive_test.py race drift desktop
+python3 -Bu drive_test.py loop tablet touch
 python3 -Bu drive_test.py stress
 WK_SOAK=1 python3 -Bu drive_test.py loop
 ```
 
-最后一条为可选的十分钟前台连续驾驶。测试按键控制方向与油门，通过只读状态快照观察里程，不能替代真机性能及舒适度评估。网络、部署及回退说明见[本版部署文档](../docs/v0.0.2/DEPLOYMENT.md)。
+最后一条为可选的十分钟前台连续驾驶。测试按键控制方向与油门，通过只读状态快照观察里程，不能替代真机性能及舒适度评估。详见[本版验证及回退](../docs/v0.0.3/README.md)和[原部署说明](../docs/v0.0.2/DEPLOYMENT.md)。
 
 ## 直线与房间回归
 

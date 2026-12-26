@@ -42,7 +42,14 @@ function buildGraph(ctx) {
   const knock = ctx.createOscillator()
   const thud = channel(knock)
   knock.start()
-  let nextHit = 0
+  // Both tires and exhaust use one noise buffer. A separate filter keeps
+  // the boost sweep independent from collision and landing transients.
+  const jet = ctx.createBiquadFilter()
+  jet.type = 'bandpass'
+  jet.Q.value = .85
+  noise.connect(jet)
+  const blast = channel(jet)
+  let nextHit = 0, previousBoost = 0
 
   function pulse(gain, amplitude, t, duration) {
     gain.cancelScheduledValues(t)
@@ -52,15 +59,24 @@ function buildGraph(ctx) {
     gain.setValueAtTime(0, t + duration)
   }
 
-  function update({ speed = 0, drive, reverse, brake, grounded, impact = 0, landing = 0 }) {
+  function update({ speed = 0, drive, reverse, brake, grounded, impact = 0, landing = 0, drifting, charge = 0, boost = 0 }) {
     const t = ctx.currentTime
-    const pace = clamp(Math.abs(speed) / 22)
+    const pace = clamp(Math.abs(speed) / 32)
     const power = (drive || reverse) && !brake
-    const rev = 43 + 90 * pace + (power ? (grounded ? 14 : 30) : 0)
+    const rev = 43 + 108 * pace + (boost>0 ? 24 : 0) + (power ? (grounded ? 14 : 30) : 0)
     motor.frequency.setTargetAtTime(rev, t, .085)
     engine.setTargetAtTime(.035 + .055 * pace + (power ? .075 : 0), t, .065)
-    tires.frequency.setTargetAtTime(950 + pace * 1150, t, .04)
-    scrub.setTargetAtTime(brake && grounded ? .27 * pace : 0, t, .03)
+    const slip = drifting && grounded
+    tires.Q.setTargetAtTime(slip ? 4 : 1.5, t, .04)
+    tires.frequency.setTargetAtTime(slip ? 1250 + 1600 * charge : 950 + pace * 1150, t, .04)
+    scrub.setTargetAtTime(slip ? .23 + .21 * charge : brake && grounded ? .27 * pace : 0, t, .03)
+    if (boost > previousBoost) {
+      jet.frequency.cancelScheduledValues(t)
+      jet.frequency.setValueAtTime(3200, t)
+      jet.frequency.exponentialRampToValueAtTime(420, t + .34)
+    }
+    blast.setTargetAtTime(.48 * clamp(boost * 4), t, .023)
+    previousBoost = boost
 
     // Suppress persistent wall contact, tiny suspension taps and overlapping hits.
     const crash = impact >= 1.2
@@ -81,7 +97,7 @@ function buildGraph(ctx) {
     gain.setValueAtTime(gain.value, t)
     gain.linearRampToValueAtTime(volume, t + .016)
     if (!volume) {
-      for (const param of [scrub, crunch, thud]) {
+      for (const param of [scrub, crunch, thud, blast]) {
         param.cancelScheduledValues(t + .016)
         param.setValueAtTime(0, t + .016)
       }
