@@ -1,0 +1,58 @@
+const bindings = {
+  ArrowUp:'drive', KeyW:'drive', ArrowDown:'brake', KeyS:'brake', Space:'brake',
+  ArrowLeft:'left', KeyA:'left', ArrowRight:'right', KeyD:'right', KeyX:'reverse'
+}
+
+// Independent keys and pointer IDs let a player release one of two held controls.
+export function controls({ active, unlock, reset, toggle }) {
+  const held = new Map()
+  const buttons = [...document.querySelectorAll('[data-act]')]
+  const input = { drive:false, brake:false, reverse:false, steer:0 }
+  function sync() {
+    const down = new Set(held.values())
+    for (const b of buttons) b.classList.toggle('on', down.has(b.dataset.act))
+    input.drive = down.has('drive') && !down.has('reverse')
+    input.brake = down.has('brake')
+    input.reverse = down.has('reverse') && !down.has('drive')
+    input.steer = Number(down.has('left')) - Number(down.has('right'))
+  }
+  function release() { held.clear(); sync() }
+  for (const button of buttons) {
+    button.onpointerdown = e => {
+      if (!active() || e.button !== 0) return
+      e.preventDefault()
+      unlock()
+      button.setPointerCapture(e.pointerId)
+      held.set(e.pointerId, button.dataset.act)
+      sync()
+    }
+    button.onpointerup = button.onpointercancel = button.onlostpointercapture = e => {
+      if (held.delete(e.pointerId)) sync()
+    }
+    button.oncontextmenu = e => e.preventDefault()
+  }
+  window.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.repeat) {
+      if (active() && bindings[e.code]) e.preventDefault()
+      return
+    }
+    if (e.code === 'KeyP' || e.code === 'Escape') {
+      if (!document.querySelector('dialog[open]')) {
+        e.preventDefault()
+        toggle()
+      }
+      return
+    }
+    if (!active()) return
+    if (e.code === 'KeyR') return reset()
+    if (bindings[e.code]) {
+      e.preventDefault()
+      unlock()
+      held.set(e.code,bindings[e.code])
+      sync()
+    }
+  })
+  window.addEventListener('keyup', e => { if (held.delete(e.code)) sync() })
+  return { input, release }
+}

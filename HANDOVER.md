@@ -1,4 +1,26 @@
-# 交接 · V0.0.1-R1
+# 交接
+
+## 2026-12-26 · V0.0.2 受邀测试交付，待验收
+
+先读 AGENTS.md 及指定资料，再读[本版任务](docs/tasks/V0.0.2.md)和[报告](docs/v0.0.2/REPORT.md)。获取 origin/development/v0.0.2 最新提交并核对 PR head。已部署源码为 26ce26b，后续随分支补齐测试证据。按[运行说明](lab/README.md)复现，默认闭环，?lab=1 保留旧试验。GitHub 提交不自动更新网站。
+
+[受邀测试站](https://wonder-kart-family-r1.stripedoasis.chatgpt.site)使用 Sites 保存版本 5。口令沿用家庭私发渠道，凭证有效 12 小时。原站点维护需要原有权限，按[部署与回退](docs/v0.0.2/DEPLOYMENT.md)核对或回到 R1 版本 3。不要提交任何凭据。审查依赖 #1，若将来获批，先处理 #1，再将 #2 改指 main 并复审，保留基准分支直至依赖解除。
+
+[PR #2](https://github.com/zp0106/Wonder-Kart/pull/2) 从 development/v0.0.2 指向 research/v0.0.1，依赖未合并的 #1。复用 R1 与既有 MIT 组件，无新增第三方游戏资产，见[许可](lab/README.md)。[测试](docs/v0.0.2/TEST_REPORT.md)覆盖 Node 25 项、回退 7 项、云端连续驾驶 603.2 秒。真机表现、大陆无 VPN、真实异地与长期低延迟托管仍待验。当前测试站已部署，尚未正式发布。
+
+## 以下为此前阶段记录
+
+## 2026-12-26 · V0.0.2 驾驶与浏览器集成
+
+从 development/v0.0.2 接手。[运行说明](lab/README.md)区分默认闭环驾驶和 ?lab=1 直线实验。参考[部署与回退](docs/v0.0.2/DEPLOYMENT.md)，不要将口令或 Worker 传到静态托管。工程构建不依赖托管账号。
+
+新增内容由项目程序生成，复用原 R1 资产及 Three.js 的 MIT 工具，无新增运行依赖。见[原始许可](lab/README.md)、[自动化 25/25 及房间测试](docs/v0.0.2/evidence/checks.log)与[电脑复测](docs/v0.0.2/evidence/desktop.log)。云端结果不能证明真机性能、异地或大陆可达性。未正式验收。
+
+## 2026-12-26 · V0.0.2 赛道基线
+
+负责人已批准[核心驾驶与基础赛道 001–056](docs/tasks/V0.0.2.md)，范围以本次任务书为准。先行开发单机，保留 R1 真机和网络专项待验状态。使用独立 development/v0.0.2 分支，起点 4fa9670，依赖尚未合并的 PR #1。未改永久规范、玩法或路线图。新增原创数据化赛道及[几何测试](docs/v0.0.2/evidence/track.log)，三项通过，中心线沿地形约 646.53 米。无新增外部资源或依赖。物理与浏览器集成尚待下一步验证，未验收或发布。
+
+## 以下为历史记录
 
 ## 当前接手点
 

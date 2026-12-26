@@ -77,7 +77,7 @@ function environment(canvas) {
 
 const fmt = value => value === null ? '–' : value.toFixed(1)
 
-export function createMetrics(canvas, onCarsChange) {
+export function createMetrics(canvas, onCarsChange, version = 'V0.0.1-R1') {
   const element = id => document.getElementById(id)
   const stats = new FrameStats()
   const panel = element('performance')
@@ -130,7 +130,7 @@ export function createMetrics(canvas, onCarsChange) {
     ]
     if (s.full) lines.unshift('已达采样上限，统计已停止')
     element('reading').textContent = lines.join('\n')
-    report = ['奇趣飞车 V0.0.1-R1 · 浏览器帧间隔', ...lines,
+    report = ['奇趣飞车 ' + version + ' · 浏览器帧间隔', ...lines,
       '最低按单帧计算，1% Low 取最慢 1% 帧平均耗时的倒数。– 表示样本不足。',
       '弹窗与前后台切换间隙不计，设备类型由浏览器推测。请另记真机或模拟环境、构建版本和测试条件。'
     ].join('\n')
@@ -140,7 +140,8 @@ export function createMetrics(canvas, onCarsChange) {
     panel.showModal()
     panel.scrollTop = 0
   }
-  meter.onkeydown = event => {
+  // R1 uses a section. The native driving button handles Enter, leaving Space for braking.
+  if (meter.tagName !== 'BUTTON') meter.onkeydown = event => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
       meter.click()

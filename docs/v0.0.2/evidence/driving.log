@@ -1,0 +1,30 @@
+speed m/s at 1–4s [ 6.889, 14.288, 19.887, 20.522 ] largest gain/step 0.129 coast 0.5s 19.385 stop m / s 13.438 1.417 reverse m/s -5.347
+steering radians slow/fast 0.252 0.062 alternate cap 10 m/s observed 9.792
+grass frames 47 peak offset / returned offset m 7.515 -0.314
+obstacle impact m/s 19.06 offset m hit/after reverse 8.029 1.06
+rail impact m/s 9.613 offset m hit/after reverse 9.922 4.362
+jump from 300 air brake false takeoff/landing s(m) 340.032 356.02 air seconds 0.833 peak chassis centre over ground m 1.818
+jump from 300 air brake true takeoff/landing s(m) 340.032 356.017 air seconds 0.833 peak chassis centre over ground m 1.818
+jump from 325 air brake true takeoff/landing s(m) 340.298 347.325 air seconds 0.533 peak chassis centre over ground m 1.153
+blocked effort to recovery, seconds 3.417
+loop 1 simulation seconds 33 max offset m 0.787 air seconds 0.833 landings 1
+loop 2 simulation seconds 31.5 max offset m 1.109 air seconds 0.833 landings 1
+loop 3 simulation seconds 31.5 max offset m 0.614 air seconds 0.833 landings 1
+simulation steps 5760 Node elapsed ms 2695.767
+✔ 001–006 | progressive power, coasting, braking priority, deliberate reverse and drive (347.19617ms)
+✔ 004,005,007,012 | speed-sensitive steering, grip and configurable speed cap (335.651015ms)
+✔ 007,013–014 | steer onto grass and back under throttle without rescue or impact (101.886002ms)
+✔ 003,009,015 | impact against rail and obstacle, reverse away and drive again (299.862775ms)
+✔ 008,010–011 | slope parking, ramp at different speeds and braking while airborne (774.24035ms)
+✔ 016–020 | fallen, outside and overturned recover to a safe, aligned pose. No reset loop (229.936422ms)
+✔ 018 | no rescue while parked or after a short collision, rescue under sustained effort (482.120687ms)
+✔ 019–020 | manual recovery follows recent safe progress, valid across all anchors (297.270484ms)
+✔ continuous loops | three laps, hills, S-bend, jump and no false rescue at seam (2709.114606ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5738.199348

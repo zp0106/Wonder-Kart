@@ -15,7 +15,7 @@ def load(browser, w, h, touch):
     page.on('pageerror', lambda error: errors.append(str(error)))
     responses = []
     page.on('response', lambda r: responses.append((r.status, r.url)))
-    assert page.goto(url).status == 200
+    assert page.goto(url + '?lab=1').status == 200
     page.wait_for_function("document.querySelector('#fps').textContent !== '–'")
     assert all(status == 200 and link.startswith(url) for status, link in responses)
     metrics = page.evaluate("""() => {

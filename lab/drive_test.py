@@ -1,0 +1,446 @@
+"""Chromium tests of the built game under /Wonder-Kart/. No room server or CDN.
+Run after npm run build. Optional positional cases: touch desktop tablet stress loop. Set WK_SOAK=1 for a ten-minute loop.
+Set CAPTURE to a directory for PNG evidence. Touch and safe areas are emulated.
+"""
+import argparse
+from datetime import datetime, timezone
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import math
+import os
+from pathlib import Path
+import re
+import shutil
+from tempfile import TemporaryDirectory
+from threading import Thread
+
+from playwright.sync_api import sync_playwright
+
+DIST = Path(__file__).resolve().parent / 'dist'
+LANDSCAPE = 844, 390
+PORTRAIT = 390, 844
+# Registered before importing the game. No setters for the vehicle or the simulation clock.
+PROBE = """
+let registrations = 0
+window.__WK_TEST__ = get => {
+  registrations++
+  window.snapshot = () => ({ ...get(), registrations })
+}
+"""
+# Check for duplicate frame loops and listeners in the rotation case only.
+COUNT = """
+{
+  const raf = window.requestAnimationFrame.bind(window)
+  const cancel = window.cancelAnimationFrame.bind(window)
+  const active = new Set()
+  window.requestAnimationFrame = cb => {
+    const id = raf(now => { active.delete(id); cb(now) })
+    active.add(id)
+    return id
+  }
+  window.cancelAnimationFrame = id => { active.delete(id); cancel(id) }
+  const add = EventTarget.prototype.addEventListener
+  let listeners = 0
+  EventTarget.prototype.addEventListener = function(type, ...args) {
+    if (['pointerdown','pointerup','keydown','keyup','resize','orientationchange'].includes(type))
+      listeners++
+    return add.call(this, type, ...args)
+  }
+  window.loopCheck = () => ({queued: active.size, listeners, registrations: snapshot().registrations})
+}
+"""
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def capture(page, label):
+    if os.getenv('CAPTURE'):
+        path = Path(os.environ['CAPTURE']) / (label + '.png')
+        path.parent.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=path)
+
+
+def state(page):
+    return page.evaluate('window.snapshot()')
+
+
+def wait(page, condition):
+    page.wait_for_function('() => { const k = window.snapshot(); return ' + condition + ' }')
+
+
+def layout(page, viewport, touch=True, safe=(0, 0, 0, 0)):
+    w, h = viewport
+    # Confirm the drawing buffer and viewport change together, even when DPR is capped.
+    page.wait_for_function("""([w,h]) => {
+      const c = document.querySelector('canvas')
+      return innerWidth === w && innerHeight === h && c.clientWidth === w && c.clientHeight === h
+        && Math.abs(c.width/c.height - w/h) < .02
+    }""", arg=[w, h])
+    selectors = ['#pause', '#reset', '#meter']
+    if touch:
+        selectors += ['[data-act='+a+']' for a in ('left', 'right', 'drive', 'brake', 'reverse')]
+    if page.locator('#fullscreen').is_visible():
+        selectors.append('#fullscreen')
+    boxes = page.evaluate("""selectors => selectors.map(selector => {
+      const e = document.querySelector(selector)
+      const {x,y,right,bottom,width,height} = e.getBoundingClientRect()
+      return [selector,x,y,right,bottom,e.contains(document.elementFromPoint(x+width/2,y+height/2))]
+    })""", selectors)
+    left, top, right, bottom = safe
+    for name, x, y, end, base, hit in boxes:
+        assert hit and x >= left-1 and y >= top-1 and end <= w-right+1 and base <= h-bottom+1, boxes
+        if touch and name.startswith('['):
+            assert min(end-x, base-y) >= 40, (name, boxes)
+            if w > h:
+                assert ((x+end)/2 < w/2) == (name in ('[data-act=left]', '[data-act=right]')), boxes
+    print('PASS canvas aspect and control hits', w, h, 'insets LTRB', safe)
+
+
+def start(page):
+    page.locator('#start').click()
+    page.wait_for_function("typeof snapshot === 'function' && !snapshot().paused")
+    page.wait_for_function("document.querySelector('#fps').textContent.match(/[0-9]/)")
+    assert page.evaluate("!!document.querySelector('canvas').getContext('webgl2')")
+
+
+def restart(page):
+    page.locator('#pause').click()
+    page.locator('#restart').click()
+    wait(page, '!k.paused && Math.hypot(k.x,k.z)<.5 && Math.abs(k.speed)<.2')
+
+
+def touch_case(page):
+    cdp = page.context.new_cdp_session(page)
+
+    def fingers(kind, *actions):
+        points = []
+        for i, action in enumerate(actions):
+            b = page.locator('[data-act='+action+']').bounding_box()
+            points.append(dict(id=i, x=b['x']+b['width']/2, y=b['y']+b['height']/2))
+        cdp.send('Input.dispatchTouchEvent', dict(type='touch'+kind, touchPoints=points))
+
+    def brake():
+        fingers('Start', 'brake')
+        wait(page, 'k.brake && Math.abs(k.speed)<.1')
+        fingers('End')
+
+    idle = '!k.drive && !k.brake && !k.reverse && !k.steer'
+    capture(page, 'menu-landscape')
+    start(page)
+    layout(page, LANDSCAPE)
+    capture(page, 'phone-landscape')
+    for direction, sign in [('left', 1), ('right', -1)]:
+        fingers('Start', 'drive')
+        fingers('Start', 'drive', direction)
+        wait(page, f'k.drive && k.steer==={sign} && k.speed>3 && k.offset*{sign}<-.25')
+        print('PASS dual touch throttle with', direction, 'lateral m', round(state(page)['offset'], 2))
+        fingers('End')
+        brake()
+        fingers('Start', 'reverse')
+        wait(page, 'k.reverse && k.speed < -1')
+        fingers('End')
+        brake()
+        page.locator('#reset').tap()
+        wait(page, 'Math.abs(k.speed)<.1 && Math.abs(k.offset)<.1')
+    print('PASS brake, dedicated reverse, stop, manual recovery')
+    for event in ['blur', 'pagehide', 'touchcancel']:
+        fingers('Start', 'drive')
+        wait(page, 'k.drive')
+        if event == 'touchcancel':
+            fingers('Cancel')
+        else:
+            page.evaluate('e => window.dispatchEvent(new Event(e))', event)
+            fingers('End')
+        wait(page, idle)
+    restart(page)
+    fingers('Start', 'drive')
+    wait(page, 'k.s>7 && k.s<30 && k.speed>4')
+    loops = page.evaluate('loopCheck()')
+    assert loops['queued'] == loops['registrations'] == 1, loops
+    print('PASS interruption releases, initial counters', loops)
+    for i, viewport in enumerate([PORTRAIT, LANDSCAPE] * 3):
+        if i:
+            # Steering input during rotation must also be released at zero speed.
+            fingers('Start', 'right')
+            wait(page, 'k.steer < 0')
+        before = state(page)
+        w, h = viewport
+        page.set_viewport_size(dict(width=w, height=h))
+        wait(page, idle)
+        fingers('End')
+        layout(page, viewport)
+        after = state(page)
+        shift = math.hypot(after['x']-before['x'], after['z']-before['z'])
+        assert after['s'] >= 6 and not after['paused'], after
+        if i == 0:
+            assert after['speed'] > 0, after
+            brake()
+            capture(page, 'phone-portrait')
+        else:
+            assert shift < .3, (before, after)
+        check = page.evaluate('loopCheck()')
+        assert check == loops, (loops, check)
+        print('PASS rotation', i+1, 's before/after', round(before['s'],2), round(after['s'],2),
+              'speed after m/s', round(after['speed'],2), check)
+    safe = [44, 0, 44, 21]
+    page.evaluate("""insets => ['left','top','right','bottom'].forEach((key,i) =>
+        document.documentElement.style.setProperty('--inset-'+key,insets[i]+'px'))""", safe)
+    layout(page, LANDSCAPE, safe=safe)
+    fingers('Start', 'drive')
+    wait(page, 'k.speed>3')
+    fingers('End')
+    print('PASS driving after rotation with simulated safe insets')
+
+
+def desktop_case(page):
+    page.locator('#settings').click()
+    slider = page.locator('#volume')
+    slider.press('Home')
+    slider.press('ArrowRight')
+    assert 0 < float(slider.input_value()) < 100
+    mute = page.locator('#mute')
+    initial = mute.is_checked()
+    mute.click()
+    assert mute.is_checked() != initial
+    mute.click()
+    slider.press('End')
+    page.locator('#closeSettings').click()
+    print('PASS volume and mute controls')
+    start(page)
+    layout(page, (1280,720), False)
+    capture(page, 'desktop')
+    if page.locator('#fullscreen').is_visible() and page.evaluate('!!document.fullscreenEnabled'):
+        page.locator('#fullscreen').click()
+        page.wait_for_function('!!document.fullscreenElement')
+        page.locator('#fullscreen').click()
+        page.wait_for_function('!document.fullscreenElement')
+        print('PASS Chromium fullscreen enter and exit')
+    else:
+        print('SKIP fullscreen unavailable')
+    keys = page.keyboard
+    for key, check in [('a','k.steer>0'), ('d','k.steer<0'), ('ArrowLeft','k.steer>0'),
+                       ('ArrowRight','k.steer<0'), ('s','k.brake'), ('Space','k.brake')]:
+        keys.down(key)
+        wait(page, check)
+        keys.up(key)
+    page.locator('#meter').click()
+    page.locator('#dismiss').click()
+    page.locator('#meter').focus()
+    keys.down('Space')
+    assert state(page)['brake'] and not state(page)['paused'], 'Space reopened the performance panel'
+    keys.up('Space')
+    wait(page, '!k.brake && !k.paused')
+    print('PASS keyboard braking with focus returned to speedometer')
+    keys.down('a')
+    keys.down('d')
+    wait(page, '!k.steer')
+    page.evaluate("window.dispatchEvent(new Event('blur'))")
+    keys.up('a')
+    wait(page, '!k.steer')
+    keys.up('d')
+    keys.down('w')
+    wait(page, 'k.speed>5 && k.s>4')
+    keys.up('w')
+    keys.press('Escape')
+    wait(page, 'k.paused')
+    paused = state(page)
+    page.wait_for_timeout(500)
+    assert state(page) == paused
+    page.locator('#resume').click()
+    wait(page, '!k.paused && k.s > ' + str(paused['s']))
+    keys.down('ArrowDown')
+    wait(page, 'k.brake && Math.abs(k.speed)<.1')
+    keys.up('ArrowDown')
+    keys.down('x')
+    wait(page, 'k.speed < -1')
+    keys.up('x')
+    keys.press('r')
+    wait(page, 'Math.abs(k.speed)<.1')
+    keys.down('ArrowUp')
+    wait(page, 'k.speed>2')
+    keys.up('ArrowUp')
+    restart(page)
+    keys.press('p')
+    page.locator('#home').click()
+    page.locator('#start').wait_for(state='visible')
+    print('PASS WASD, opposite keys, blur, arrows, X, space, R, Esc, resume, restart, P, menu')
+
+
+def tablet_case(page):
+    start(page)
+    layout(page, (768,1024))
+    page.set_viewport_size(dict(width=1024, height=768))
+    layout(page, (1024,768))
+    capture(page, 'tablet')
+    page.locator('#pause').tap()
+    page.locator('#resume').tap()
+    wait(page, '!k.paused')
+    print('PASS tablet rotate, pause and resume')
+
+
+def stress_case(page):
+    start(page)
+    for n in [1, 4, 8]:
+        restart(page)
+        page.locator('#meter').tap()
+        page.locator('#cars').select_option(str(n))
+        page.locator('#runMetrics').tap()
+        wait(page, f'k.cars==={n} && !k.paused')
+        page.keyboard.down('ArrowUp')
+        wait(page, 'k.s>15 && k.speed>3')
+        page.keyboard.up('ArrowUp')
+        page.keyboard.down('ArrowDown')
+        wait(page, 'Math.abs(k.speed)<.1')
+        page.keyboard.up('ArrowDown')
+        # Include a stationary foreground period to ensure >=100 measured intervals.
+        page.evaluate("""() => new Promise(done => {
+           let count=0
+           const read=()=> ++count>105 ? done(true) : requestAnimationFrame(read)
+           requestAnimationFrame(read)
+        })""")
+        page.locator('#meter').tap()
+        with page.expect_download() as evidence:
+            page.locator('#exportMetrics').tap()
+        data = evidence.value.path().read_text()
+        assert all(k in data for k in ('平均','最低','1% Low','P95','卡顿','WebGL 2','页面加载'))
+        assert f'{n} 车' in data and re.search(r'1% Low [0-9]',data)
+        assert int(re.search(r'(\d+) 帧',data)[1]) >= 100
+        print('PASS foreground straight acceleration + brake + idle / exported report\n'+data)
+        page.locator('#dismiss').tap()
+        capture(page, f'stress-{n}')
+
+
+def loop_case(page):
+    """Feed digital steering events to the same UI as a driver. Test code only."""
+    import json
+    import subprocess
+    samples = json.loads(subprocess.check_output(['node','--input-type=module','-e',"""
+        import {track} from './track.mjs'
+        import {tuning} from './driving.mjs'
+        const line=Array.from({length:Math.ceil(track.length*4)}, (_,i)=>{
+           const {x,z}=track.at(i/4)
+           return [x,z]
+        })
+        console.log(JSON.stringify({line,length:track.length,base:tuning.halfBase,
+          maxSteer:tuning.steering,scale:tuning.steeringSpeedScale}))
+    """],cwd=DIST.parent))
+    soak = os.environ.get('WK_SOAK') == '1'
+    samples['duration'] = 601000 if soak else 0
+    start(page)
+    page.keyboard.down('ArrowUp')
+    page.evaluate("""({line,length,base,maxSteer,scale,duration})=>{
+      const start=performance.now()
+      let laps=0
+      let previous=0,held='',last=-Infinity,peak=0,flight=0,frames=0
+      window.loopResult={done:false}
+      function key(code,type) {
+        if(code) window.dispatchEvent(new KeyboardEvent(type,{code}))
+      }
+      function steer() {
+        const {x,z,s,yaw,speed,offset,seconds,grounded}=snapshot()
+        frames++
+        if(!grounded) flight++
+        peak=Math.max(peak,Math.abs(offset))
+        const elapsed=performance.now()-start
+        if(previous>length-8 && s<8) laps++
+        if((duration ? elapsed>=duration : laps>0 || seconds>50) || peak>6) {
+          key(held,'keyup')
+          window.loopResult={done:true,previous,s,peak,seconds,flight,frames,laps,elapsed}
+          return
+        }
+        previous=s
+        if(seconds-last>=.09) {
+          const [tx,tz]=line[Math.floor(((s+10)%length)*4)]
+          const need=4*base*Math.sin(Math.atan2(x-tx,z-tz)-yaw)/Math.hypot(x-tx,z-tz)
+          const limit=.4*maxSteer/(1+scale*speed**2)
+          const next=need>limit?'ArrowLeft':need< -limit?'ArrowRight':''
+          if(held!==next){key(held,'keyup');key(next,'keydown');held=next}
+          last=seconds
+        }
+        requestAnimationFrame(steer)
+      }
+      steer()
+    }""", samples)
+    for distance,name in [(80,'curve'),(175,'hill'),(295,'ramp'),(339,'jump'),(480,'meadow')]:
+        page.wait_for_function("n=>snapshot().s>=n || loopResult.done",arg=distance,timeout=120000)
+        if page.evaluate('loopResult.done'):
+            break
+        k=state(page)
+        print('approach',name,'m',round(k['s'],1),'speed',round(k['speed'],1))
+        capture(page,name)
+    page.wait_for_function("loopResult.done",timeout=samples['duration']+120000)
+    page.keyboard.up('ArrowUp')
+    r=page.evaluate('loopResult')
+    print('steering fixture, app simulation seconds and displayed frames', r)
+    assert r['laps'] > 0 and r['flight'] > 0 and r['peak'] < 6
+    if soak:
+        page.locator('#meter').tap()
+        with page.expect_download() as evidence:
+            page.locator('#exportMetrics').tap()
+        data = evidence.value.path().read_text()
+        print(datetime.now(timezone.utc).isoformat(), 'foreground endurance TXT', data, sep='\n')
+        assert float(re.search(r'([0-9.]+) 秒', data)[1]) >= 600
+        assert '后台 0' in data and '1 车' in data and '1% Low –' not in data
+        assert r['laps'] >= 2
+        print('PASS >=600 s foreground driving, exported performance report')
+    else:
+        assert r['previous'] > samples['length']-8 and r['s'] < 8
+    print('PASS crossed seam on continuous WebGL drive with airborne frames, no position writes')
+
+
+CASES = dict(loop=(LANDSCAPE, loop_case), touch=(LANDSCAPE, touch_case), desktop=((1280,720), desktop_case),
+             tablet=((768,1024), tablet_case), stress=(LANDSCAPE, stress_case))
+
+
+def run(browser, origin, case):
+    (w,h), check = CASES[case]
+    touch = case != 'desktop'
+    page = browser.new_page(viewport=dict(width=w,height=h), is_mobile=touch, has_touch=touch)
+    page.set_default_timeout(90000)
+    page.add_init_script(PROBE + (COUNT if case == 'touch' else ''))
+    sockets, errors, responses, blocked = [], [], [], []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('websocket', lambda ws: sockets.append(ws.url))
+    page.on('response', lambda r: responses.append((r.url, r.status)))
+
+    def local_only(route):
+        if route.request.url.startswith(origin):
+            route.continue_()
+        else:
+            blocked.append(route.request.url)
+            route.abort()
+
+    page.route('**/*', local_only)
+    print(datetime.now(timezone.utc).isoformat(), case, 'viewport', w, h, 'touch', touch)
+    assert page.goto(origin).status == 200
+    check(page)
+    assert not sockets and not errors and not blocked, (sockets, errors, blocked)
+    assert all(url.startswith(origin) and status == 200 for url, status in responses), responses
+    assert {origin,origin+'style.css',origin+'app.js'} <= {url for url,_ in responses}
+    print('PASS /Wonder-Kart/ static, no errors, no sockets, no external resources')
+    page.context.close()
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('cases', nargs='*', help='touch desktop tablet stress (default all)')
+    args = parser.parse_args()
+    with TemporaryDirectory() as root, sync_playwright() as pw:
+        app = Path(root) / 'Wonder-Kart'
+        app.mkdir()
+        for name in ('index.html','app.js','style.css','NOTICES.txt'):
+            shutil.copyfile(DIST/name, app/name)
+        with ThreadingHTTPServer(('127.0.0.1',0), partial(Quiet,directory=root)) as http:
+            Thread(target=http.serve_forever,daemon=True).start()
+            try:
+                browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM') or shutil.which('chromium'),
+                                             args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+                print('Chromium', browser.version, 'SwiftShader, cloud CPU, CSS viewport and touch emulation')
+                for case in args.cases or CASES:
+                    run(browser, f'http://127.0.0.1:{http.server_port}/Wonder-Kart/', case)
+                browser.close()
+            finally:
+                http.shutdown()

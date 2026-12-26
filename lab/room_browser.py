@@ -42,7 +42,7 @@ class Client:
             is_mobile=mobile, has_touch=mobile)
         page.on('pageerror', lambda e: self.errors.append(type(e).__name__))
         page.on('websocket', lambda ws: ws.on('framereceived', self.observe))
-        assert page.goto(url).status == 200
+        assert page.goto(url + '?lab=1').status == 200
         page.locator('#room').click()
         expect(page.locator('#pass')).to_be_visible()
 

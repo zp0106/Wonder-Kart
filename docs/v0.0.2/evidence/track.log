@@ -1,0 +1,22 @@
+{
+  horizontal: 645.7785490788758,
+  spatial: 646.5271308401029,
+  high: 5.5999999268165634,
+  up: 0.1734169536309671,
+  down: -0.14584957855208192,
+  widest: 7.399999982214324,
+  straights: 6,
+  curves: 6,
+  safePoints: 41
+}
+✔ closed layout, two-way curves, straights and graded sections (17.834986ms)
+✔ surface projections round-trip on both verges and across the seam (20.764062ms)
+✔ reject geometry with open seam or impossible rail radius (0.632219ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 108.622487

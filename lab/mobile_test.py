@@ -12,7 +12,7 @@ with serve(secrets.token_hex(12)) as origin, sync_playwright() as pw:
     page.set_default_timeout(90000)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    page.goto(origin)
+    page.goto(origin + '?lab=1')
     page.wait_for_function("document.querySelector('#fps').textContent !== '–'")
     print(datetime.now(timezone.utc).isoformat(), browser.version, 'emulated touch / WebGL 2')
     cdp = page.context.new_cdp_session(page)

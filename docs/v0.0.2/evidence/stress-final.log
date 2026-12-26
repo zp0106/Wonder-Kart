@@ -1,0 +1,39 @@
+Chromium 156.0.8078.79 SwiftShader, cloud CPU, CSS viewport and touch emulation
+2026-12-26T02:26:01.508867+00:00 stress viewport 844 390 touch True
+PASS foreground straight acceleration + brake + idle / exported report
+奇趣飞车 V0.0.2 · 欢乐草原 · 浏览器帧间隔
+1 车 · 42.6 秒 · 139 帧
+实时 4.1 / 平均 3.3 FPS
+最低 0.9 / 1% Low 1.0 FPS
+P95 733.3 ms · ≥100 ms 卡顿 120 次
+后台 0 · 返回 0 · 失焦 0
+电脑或其他设备（推测） · Linux · Chrome/156
+WebGL 2 · 当前画布 844 × 390 px
+页面加载 2841 ms
+最低按单帧计算，1% Low 取最慢 1% 帧平均耗时的倒数。– 表示样本不足。
+弹窗与前后台切换间隙不计，设备类型由浏览器推测。请另记真机或模拟环境、构建版本和测试条件。
+PASS foreground straight acceleration + brake + idle / exported report
+奇趣飞车 V0.0.2 · 欢乐草原 · 浏览器帧间隔
+4 车 · 60.7 秒 · 137 帧
+实时 2.9 / 平均 2.3 FPS
+最低 0.9 / 1% Low 0.9 FPS
+P95 916.6 ms · ≥100 ms 卡顿 124 次
+后台 0 · 返回 0 · 失焦 0
+电脑或其他设备（推测） · Linux · Chrome/156
+WebGL 2 · 当前画布 844 × 390 px
+页面加载 2841 ms
+最低按单帧计算，1% Low 取最慢 1% 帧平均耗时的倒数。– 表示样本不足。
+弹窗与前后台切换间隙不计，设备类型由浏览器推测。请另记真机或模拟环境、构建版本和测试条件。
+PASS foreground straight acceleration + brake + idle / exported report
+奇趣飞车 V0.0.2 · 欢乐草原 · 浏览器帧间隔
+8 车 · 93.1 秒 · 135 帧
+实时 1.8 / 平均 1.5 FPS
+最低 0.5 / 1% Low 0.5 FPS
+P95 1466.6 ms · ≥100 ms 卡顿 121 次
+后台 0 · 返回 0 · 失焦 0
+电脑或其他设备（推测） · Linux · Chrome/156
+WebGL 2 · 当前画布 844 × 390 px
+页面加载 2841 ms
+最低按单帧计算，1% Low 取最慢 1% 帧平均耗时的倒数。– 表示样本不足。
+弹窗与前后台切换间隙不计，设备类型由浏览器推测。请另记真机或模拟环境、构建版本和测试条件。
+PASS /Wonder-Kart/ static, no errors, no sockets, no external resources

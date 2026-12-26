@@ -1,0 +1,27 @@
+Chromium 156.0.8078.79 SwiftShader, cloud CPU, CSS viewport and touch emulation
+2026-12-26T02:24:42.006181+00:00 tablet viewport 768 1024 touch True
+PASS canvas aspect and control hits 768 1024 insets LTRB (0, 0, 0, 0)
+PASS canvas aspect and control hits 1024 768 insets LTRB (0, 0, 0, 0)
+PASS tablet rotate, pause and resume
+PASS /Wonder-Kart/ static, no errors, no sockets, no external resources
+2026-12-26T02:24:58.359878+00:00 touch viewport 844 390 touch True
+PASS canvas aspect and control hits 844 390 insets LTRB (0, 0, 0, 0)
+PASS dual touch throttle with left lateral m -0.38
+PASS dual touch throttle with right lateral m 0.32
+PASS brake, dedicated reverse, stop, manual recovery
+PASS interruption releases, initial counters {'queued': 1, 'listeners': 6, 'registrations': 1}
+PASS canvas aspect and control hits 390 844 insets LTRB (0, 0, 0, 0)
+PASS rotation 1 s before/after 7.25 8.79 speed after m/s 10.14 {'queued': 1, 'listeners': 6, 'registrations': 1}
+PASS canvas aspect and control hits 844 390 insets LTRB (0, 0, 0, 0)
+PASS rotation 2 s before/after 14.5 14.5 speed after m/s 0 {'queued': 1, 'listeners': 6, 'registrations': 1}
+PASS canvas aspect and control hits 390 844 insets LTRB (0, 0, 0, 0)
+PASS rotation 3 s before/after 14.5 14.5 speed after m/s 0 {'queued': 1, 'listeners': 6, 'registrations': 1}
+PASS canvas aspect and control hits 844 390 insets LTRB (0, 0, 0, 0)
+PASS rotation 4 s before/after 14.5 14.5 speed after m/s 0 {'queued': 1, 'listeners': 6, 'registrations': 1}
+PASS canvas aspect and control hits 390 844 insets LTRB (0, 0, 0, 0)
+PASS rotation 5 s before/after 14.5 14.5 speed after m/s 0 {'queued': 1, 'listeners': 6, 'registrations': 1}
+PASS canvas aspect and control hits 844 390 insets LTRB (0, 0, 0, 0)
+PASS rotation 6 s before/after 14.5 14.5 speed after m/s 0 {'queued': 1, 'listeners': 6, 'registrations': 1}
+PASS canvas aspect and control hits 844 390 insets LTRB [44, 0, 44, 21]
+PASS driving after rotation with simulated safe insets
+PASS /Wonder-Kart/ static, no errors, no sockets, no external resources

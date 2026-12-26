@@ -1,0 +1,8 @@
+2026-12-26T02:22:44.296673+00:00 loopback HTTPS with temporary test CA
+200 /Wonder-Kart/ 3692 B d1bfad941a1d390760434c8bb7e12f68120523fac01d0eda39a5e32f3a8f1028
+200 /Wonder-Kart/NOTICES.txt 4518 B f9da7320c3d23812f44e01df4a964089779c4fc99552a88cebde8d962761993a
+200 /Wonder-Kart/app.js 664016 B 96d9a6f30307e0839a85507db3677f7fd13074cbc31c097cac59d2b48a302919
+200 /Wonder-Kart/style.css 16308 B 0d6b8970716d2af41640f0e7f40e76ac2799a7665cc4507d92b04a3e898e1d45
+200 /Wonder-Kart/?lab=1 3692 B d1bfad941a1d390760434c8bb7e12f68120523fac01d0eda39a5e32f3a8f1028
+Export verified, only index.html, app.js, style.css and NOTICES.txt
+PASS project subpath, snapshot fb3d73e7b340c019bcdb2aeb453d9c7a63d2035397620dc69f470486645534ca

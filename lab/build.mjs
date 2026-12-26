@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 
 await mkdir('dist', { recursive: true })
 await build({
-  entryPoints: ['main.mjs'], bundle: true, minify: true, outfile: 'dist/app.js',
+  entryPoints: ['entry.mjs'], loader: {'.html': 'text'}, bundle: true, minify: true, outfile: 'dist/app.js',
   target: 'es2020', legalComments: 'inline',
   banner: { js: '/*! See NOTICES.txt for third-party terms. */' }
 })
@@ -17,7 +17,7 @@ for (const id of ['three', 'cannon-es', 'ws', 'esbuild']) {
 }
 await writeFile('dist/NOTICES.txt', notices.join('\n'))
 await copyFile('index.html', 'dist/index.html')
-const styles = await Promise.all(['style.css','metrics.css','link.css'].map(path => readFile(path,'utf8')))
+const styles = await Promise.all(['style.css','metrics.css','link.css','game.css'].map(path => readFile(path,'utf8')))
 await writeFile('dist/style.css', styles.join('\n'))
 for (const f of ['index.html', 'style.css', 'app.js', 'NOTICES.txt']) {
   const bytes = await readFile('dist/' + f)

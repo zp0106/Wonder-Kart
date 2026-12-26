@@ -1,0 +1,52 @@
+import { Scene, Fog, WebGLRenderer, PerspectiveCamera, HemisphereLight, DirectionalLight, CanvasTexture, SRGBColorSpace } from 'three'
+import { meadow } from './meadow.mjs'
+import { createKarts } from './kart-view.mjs'
+import { chase } from './chase.mjs'
+
+export function createView(canvas,track,limit) {
+  const renderer=new WebGLRenderer({canvas,antialias:true,alpha:false})
+  const scene=new Scene(), camera=new PerspectiveCamera(51,1,.12,300)
+  const sky=document.createElement('canvas')
+  sky.width=2;sky.height=256
+  const ctx=sky.getContext('2d')
+  const g=ctx.createLinearGradient(0,0,0,140)
+  g.addColorStop(0,'#229ef5');g.addColorStop(.63,'#82daff');g.addColorStop(1,'#e8fcff')
+  ctx.fillStyle=g;ctx.fillRect(0,0,2,256)
+  scene.background=new CanvasTexture(sky)
+  scene.background.colorSpace=SRGBColorSpace
+  scene.fog=new Fog(0xc4eff9,38,181)
+  scene.add(new HemisphereLight(0xfffaff,0xb9cbea,2.05))
+  const sun=new DirectionalLight(0xfff5d2,2.02)
+  sun.position.set(-10,17,8)
+  scene.add(sun)
+  const animate=meadow(scene,track)
+  const pose=createKarts(scene)
+  const follow=chase(camera,track,limit)
+  function resize() {
+    camera.aspect=innerWidth/innerHeight
+    camera.updateProjectionMatrix()
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,1500/Math.max(innerWidth,innerHeight)))
+    renderer.setSize(innerWidth,innerHeight,false)
+  }
+  resize()
+  function draw(driver,cars,seconds,dt,snap,menu) {
+    const portrait=camera.aspect<.93
+    pose(driver,track,cars,seconds,menu,portrait)
+    if(menu) {
+      camera.near=.12
+      camera.fov=portrait?57:42
+      camera.updateProjectionMatrix()
+      if(portrait) {
+        camera.position.set(0,2.29,-32+Math.max(4.95,3.56/camera.aspect))
+        camera.lookAt(0,.87,-32)
+      } else {
+        const gap=Math.max(5.35,9/camera.aspect)
+        camera.position.set(0,2.19,-32+gap)
+        camera.lookAt(0,.97,-32)
+      }
+    } else follow(driver,dt,snap)
+    if(typeof animate==='function') animate(seconds)
+    renderer.render(scene,camera)
+  }
+  return {draw,resize}
+}

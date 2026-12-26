@@ -119,7 +119,7 @@ function landscape(scene) {
   }
 }
 
-function kart(scene) {
+export function kart(scene) {
   const shell = new Group()
   scene.add(shell)
   const part = (color, x, y, z, w, h, d, radius = 0.05) =>

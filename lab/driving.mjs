@@ -1,0 +1,197 @@
+// Free driving uses the same four-wheel cannon-es RaycastVehicle as the R1 strip.
+// Metres, radians, kilograms, seconds. +Y up, local -Z forward, +X right.
+import { Body, Box, Cylinder, RaycastVehicle, Sphere, Trimesh, Vec3, World, Quaternion } from 'cannon-es'
+import { spec } from './physics.mjs'
+import { createRescue } from './rescue.mjs'
+
+export const tuning = Object.freeze({
+  dt: spec.dt, mass: spec.mass, radius: spec.radius, halfAxle: .87, halfBase: .86,
+  gravity: 9.81, limit: 21, reverseLimit: 6, engine: 720, reverseEngine: 400,
+  throttleRate: 8, throttleTaper: 3, brake: 10, coast: .86, stop: .18,
+  steering: .34, steeringSpeedScale: .010, steeringResponse: 10,
+  linearDamping: .055, angularDamping: .68,
+  spring: 52, rest: .26, travel: .18, rebound: 4.2, compression: 5.1, roll: .08,
+  road: { grip: 4.2, highSpeedGrip: 3.3, power: 1, resistance: 0 },
+  grass: { grip: 2.5, highSpeedGrip: 1.8, power: .60, resistance: .34 },
+  wallFriction: .04, restitution: .12, floorSpan: .75, barrierSpan: 3,
+  impactThreshold: 1.2, landingThreshold: 1.1
+})
+
+const ground = 1, solid = 2
+// Suspension rays only hit the track. The chassis still collides with fences
+// and bollards, so a front wheel cannot pull the kart up the side of a wall.
+class KartWorld extends World {
+  rayTest(from, to, result) {
+    return this.raycastClosest(from, to, { collisionFilterMask: ground, skipBackfaces: true }, result)
+  }
+}
+
+function scenery(world, track, t) {
+  const n = Math.ceil(track.length / t.floorSpan)
+  // Bound both the suspension rays and underbody contact checks to short
+  // sections. Adjacent sections share the same sampled edge vertices.
+  for (let base = 0; base < n; base += 32) {
+    const width = Math.min(32, n-base)
+    const vertices = [], triangles = []
+    for (let i = 0; i <= width; i++) {
+      for (const edge of [-track.rail, track.rail]) {
+        const p = track.at(((base+i)%n) * track.length / n, edge)
+        vertices.push(p.x, p.y, p.z)
+      }
+      const j = i * 2
+      if (i < width) triangles.push(j, j+1, j+2, j+2, j+1, j+3)
+    }
+    world.addBody(new Body({ shape:new Trimesh(vertices, triangles), collisionFilterGroup: ground }))
+  }
+  const count = Math.ceil(track.length / t.barrierSpan)
+  // Group adjacent pieces into short rigid sections, keeping the number of
+  // broadphase bodies small. Overlapping ends leave no gap at the seam.
+  for (const side of [-1,1]) {
+    let section
+    const edge = i => track.at(i * track.length / count, side * track.rail)
+    for (let i = 0; i < count; i++) {
+      const a = edge(i), b = edge(i+1)
+      if (i % 8 === 0) {
+        section = new Body({position:new Vec3(a.x,a.y,a.z), collisionFilterGroup:solid})
+        world.addBody(section)
+      }
+      const mid = new Vec3((a.x+b.x)/2,(a.y+b.y)/2+.65,(a.z+b.z)/2)
+      const half = Math.hypot(a.x-b.x,a.z-b.z)/2
+      const orientation = new Quaternion().setFromEuler(0, Math.atan2(a.x-b.x,a.z-b.z), 0)
+      section.addShape(new Box(new Vec3(.24,1.3,half+.04)),mid.vsub(section.position),orientation)
+    }
+  }
+  for (const {s,offset,radius} of track.obstacles) {
+    const p = track.at(s,offset)
+    world.addBody(new Body({position:new Vec3(p.x,p.y+.6,p.z),
+      shape:new Cylinder(radius,radius,1.8,12), collisionFilterGroup:solid}))
+  }
+}
+
+export function createDriver(track, t = tuning) {
+  const rescue = createRescue(track)
+  const world = new KartWorld({gravity:new Vec3(0,-t.gravity,0)})
+  world.broadphase.useBoundingBoxes = true
+  world.defaultContactMaterial.friction = t.wallFriction
+  world.defaultContactMaterial.restitution = t.restitution
+  scenery(world,track,t)
+  const body = new Body({
+    mass:t.mass, shape:new Box(new Vec3(1,.18,1.36)), collisionFilterGroup:solid,
+    linearDamping:t.linearDamping, angularDamping:t.angularDamping
+  })
+  // Small roll cage prevents an inverted kart from falling through the road
+  // during the overturn grace period. Cannon supports sphere/trimesh contacts.
+  body.addShape(new Sphere(.28),new Vec3(0,.66,0))
+  // A Box alone cannot contact a Trimesh in cannon-es 0.20. Round skid
+  // corners keep the chassis above ground on side rolls or hard landings.
+  for (const x of [-.8,.8]) for (const z of [-1.13,1.13]) {
+    body.addShape(new Sphere(.19),new Vec3(x,0,z))
+  }
+  const car = new RaycastVehicle({ chassisBody: body, indexForwardAxis: 2, indexUpAxis: 1, indexRightAxis: 0 })
+  for (const z of [-t.halfBase,t.halfBase]) {
+    for (const x of [-t.halfAxle,t.halfAxle]) {
+      car.addWheel({
+        radius:t.radius, directionLocal:new Vec3(0,-1,0), axleLocal:new Vec3(1,0,0),
+        chassisConnectionPointLocal:new Vec3(x,0,z), suspensionStiffness:t.spring,
+        suspensionRestLength:t.rest, maxSuspensionTravel:t.travel,
+        dampingRelaxation:t.rebound, dampingCompression:t.compression,
+        frictionSlip:t.road.grip, rollInfluence:t.roll
+      })
+    }
+  }
+  car.addToWorld(world)
+  const state = {}
+  const forward = new Vec3(), localForward = new Vec3(0,0,-1)
+  let steering, throttle
+  body.addEventListener('collide', ({body: other,contact}) => {
+    if (other.collisionFilterGroup !== solid) return
+    const impulse = Math.abs(contact.getImpactVelocityAlongNormal())
+    if (impulse >= t.impactThreshold) state.impact = Math.max(state.impact,impulse)
+  })
+
+  function reset(s = 0) {
+    const p = track.at(s)
+    const rest = t.rest - t.gravity / (4*t.spring)
+    body.position.set(p.x,p.y+t.radius+rest,p.z)
+    body.quaternion.setFromEuler(Math.atan(p.slope),p.yaw,0,'YXZ')
+    body.velocity.setZero()
+    body.angularVelocity.setZero()
+    body.force.setZero()
+    body.torque.setZero()
+    body.aabbNeedsUpdate = true
+    body.updateInertiaWorld(true)
+    steering = throttle = 0
+    for (const w of car.wheelInfos) {
+      w.steering = w.rotation = w.deltaRotation = w.engineForce = w.brake = 0
+      w.suspensionLength = rest
+      w.raycastResult.reset()
+    }
+    Object.assign(state,{s:p.s,offset:0,grass:false,speed:0,grounded:true,impact:0,landing:0,rescue:''})
+    rescue.clear(p.s)
+    state.safeS = rescue.safeS
+  }
+
+  function recover(reason = '手动复位') {
+    reset(rescue.safeS)
+    state.rescue = reason
+  }
+
+  function step({drive=false,brake=false,reverse=false,steer=0} = {}) {
+    state.rescue = ''
+    state.impact = state.landing = 0
+    const speed = Math.abs(state.speed)
+    const surface = state.grass ? t.grass : t.road
+    const direction = Number(drive) - Number(reverse)
+    const braking = brake || (drive && reverse) || state.speed * direction < -t.stop
+    const target = braking ? 0 : direction
+    if (target * throttle <= 0) throttle = 0
+    throttle += (target-throttle) * (1 - Math.exp(-t.throttleRate*t.dt))
+    const limit = reverse ? t.reverseLimit : t.limit
+    const output = throttle * (reverse ? t.reverseEngine : t.engine) * surface.power
+      * Math.min(1, Math.max(0,(limit-speed)/t.throttleTaper))
+    const maxAngle = t.steering / (1 + t.steeringSpeedScale * speed**2)
+    steering += (maxAngle * Math.max(-1, Math.min(1, steer)) - steering) * (1 - Math.exp(-t.steeringResponse*t.dt))
+    const grip = surface.grip + (surface.highSpeedGrip-surface.grip)*Math.min(1,speed/t.limit)
+    const drag = braking ? t.brake : (target ? 0 : t.coast) + speed * surface.resistance
+    for (let i=0; i<4; i++) {
+      car.wheelInfos[i].frictionSlip = grip
+      if (i<2) car.setSteeringValue(steering,i)
+      else car.applyEngineForce(output,i)
+      car.setBrake(Math.min(drag,speed * t.mass / 8),i)
+    }
+    const vertical = body.velocity.y
+    world.step(t.dt)
+
+    // On slopes the wheels still apply a tiny downhill impulse before the
+    // solver settles. Hold horizontal position only at a complete stop.
+    if (!target && car.numWheelsOnGround === 4 && body.velocity.length() < t.stop) {
+      body.position.x = body.previousPosition.x
+      body.position.z = body.previousPosition.z
+      body.velocity.setZero()
+      body.angularVelocity.setZero()
+    }
+    const road = track.nearest(body.position.x,body.position.z)
+    const grounded = car.numWheelsOnGround > 0
+    if (grounded && !state.grounded) {
+      const roadSpeed = -body.velocity.x * Math.sin(road.yaw) - body.velocity.z * Math.cos(road.yaw)
+      const closing = roadSpeed*road.slope - vertical
+      if (closing > t.landingThreshold) state.landing = closing
+    }
+    // Don't stop the vertical arc when braking mid-jump. Only tires in contact
+    // with the road deliver impulses, including when changing direction.
+    body.vectorToWorldFrame(localForward,forward)
+    const longitudinal = body.velocity.dot(forward)
+    const capped = Math.max(-t.reverseLimit,Math.min(t.limit,longitudinal))
+    if (grounded && capped !== longitudinal) body.velocity.addScaledVector(capped-longitudinal,forward,body.velocity)
+    state.speed = body.velocity.dot(forward)
+    state.s = road.s
+    state.offset = road.offset
+    state.grounded = grounded
+    state.grass = Math.abs(road.offset)>road.halfWidth
+    const reason = rescue.observe(t.dt,road,body,grounded,target !== 0)
+    state.safeS = rescue.safeS
+    if (reason) recover(reason)
+  }
+  reset()
+  return { body, car, state, step, reset, recover }
+}

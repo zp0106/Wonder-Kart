@@ -16,7 +16,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
     page = browser.new_page(viewport={'width':390, 'height':844})
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    page.goto('http://127.0.0.1:%d/' % http.server_port)
+    page.goto('http://127.0.0.1:%d/?lab=1' % http.server_port)
     page.wait_for_function("document.querySelector('#fps').textContent !== '–'")
     print(stamp(), 'Chromium', browser.version, '1 car, auto repeat straight drive, software rendering, shared CPU')
     page.keyboard.down('ArrowUp')
