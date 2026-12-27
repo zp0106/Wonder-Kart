@@ -10,6 +10,7 @@ const css=`
 #familyPanel .roomNumber{font-weight:800;font-size:13px;white-space:nowrap}
 #familyCode{font:900 23px/1.1 ui-monospace,monospace;letter-spacing:2px;color:#ffdd4c;margin-left:6px;user-select:all;-webkit-user-select:all}
 #familyPanel .inside{padding:var(--sp);display:grid;gap:var(--sp)}
+#familyPanel .linkStatus{font-size:12px;color:#19764e;font-weight:850;text-align:center}
 #familyPanel :is(.identity,.actions,.joinForm,.config){display:flex;align-items:end;gap:9px}
 #familyPanel label{display:grid;flex:1;min-width:0;gap:4px;font-size:13px;font-weight:850;color:#32547d}
 #familyPanel :is(input,select,button){width:100%;min-width:0;height:44px;margin:0;border-radius:12px;font:800 16px/1.1 system-ui,sans-serif;touch-action:manipulation}
@@ -93,6 +94,7 @@ const html=`
     <label>AI 难度<select id="familyDifficulty"><option value="mixed">混合</option><option value="0">入门</option><option value="1">简单</option><option value="2">标准</option><option value="3">困难</option><option value="4">大师</option></select></label>
   </div>
   <ul class="roster" aria-label="房间成员" hidden></ul>
+  <div class="linkStatus" id="familyLink" hidden></div>
   <div class="msg" id="familyStatus" role="status"></div>
   <div class="actions">
     <button id="familyLeave">返回</button>
@@ -126,6 +128,7 @@ export function createLobby({create,join,leave,profile,settings,ready,start,gara
   })
   panel.querySelector('.config').after(picture)
   const status=text=>{get('familyStatus').textContent=text || lastHint || tip}
+  const link=text=>{const n=get('familyLink');n.textContent=text||'';n.hidden=!text}
   const valid=()=>/^[\p{Script=Han}a-zA-Z0-9]{1,10}$/u.test(name.value)
   let sent='车手/child',lastRoster='',lastId=null,lastHint=''
   function applyProfile() {
@@ -160,6 +163,7 @@ export function createLobby({create,join,leave,profile,settings,ready,start,gara
   }
   function update({id=null,host=false,code:room='',members=[],settings:options,canStart=false,reason=''}={}) {
     const joined=id!==null
+    if(!joined)link('')
     picture.hidden=!joined || !host
     const mine=members.find(m=>m.id===id)
     const locked=!!mine?.ready
@@ -215,5 +219,5 @@ export function createLobby({create,join,leave,profile,settings,ready,start,gara
     }
   }
   update()
-  return {show(){if(!panel.open){panel.showModal();panel.scrollTop=0}},close(){panel.close()},update,status}
+  return {show(){if(!panel.open){panel.showModal();panel.scrollTop=0}},close(){panel.close()},update,status,link}
 }

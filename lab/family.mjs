@@ -6,7 +6,10 @@ import { createBrowserSocket } from './net/web-transport.mjs'
 const el=id=>document.getElementById(id)
 const errors={room:'房间不存在',racing:'比赛已开始，请等待下一场',removed:'房主已移除你的席位',
   unsupported:'当前浏览器不支持网页直连',invalid:'无效房间号',
-  'signal-failed':'配对服务连接失败，请检查网络后重试', 'host-ended':'房主已离开，房间结束，请重新创建',
+  'signal-failed':'配对服务未响应（S1），请检查网络后重试',
+  'direct-timeout':'配对成功，但设备直连未建立（S2）。请保持两台设备同一网络、房主在前台。',
+  'probe-timeout':'设备已建立连接，但双向通信未通过（S3）。',
+  'join-timeout':'设备通信成功，但游戏房间没有确认加入（S4）。', 'host-ended':'房主已离开，房间结束，请重新创建',
   full:'房间已满',expired:'房间已关闭或座位过期',rate:'请求过于频繁',replaced:'连接已被替换'}
 const local=h=>['127.0.0.1','localhost','[::1]'].includes(h)
 function endpoint() {
@@ -84,7 +87,18 @@ export function createFamily({start,home,getRace,input,garage,feedback,notify}) 
     let socket
     try {socket=browserMode?createBrowserSocket(type,type==='resume'?code:number):new WebSocket(url)} catch {return fail('联机服务不可用，请先玩单机')}
     ws=socket
-    const timeout=setTimeout(()=>offline(''),browserMode?(type==='resume'?15000:30000):8000)
+    const timeout=setTimeout(()=>offline(browserMode?(socket.phase==='connected'?'join-timeout':socket.phase==='probe'?'probe-timeout':socket.phase==='ice'?'direct-timeout':'signal-failed'):''),browserMode?(type==='resume'?32000:80000):8000)
+    const showLink=()=>{if(ws===socket&&online&&!socket.isBrowserHost&&Number.isFinite(socket.rtt))
+      lobby.link((socket.route==='lan'?'局域网直连':'网页直连')+'成功 · 双向延迟约 '+socket.rtt+' ms')}
+    if(browserMode)socket.onlink=showLink
+    if(browserMode) socket.onphase=({phase,detail})=>{
+      if(ws!==socket)return
+      const hints={signal:'正在联系配对服务…（1/4）',ice:'配对成功，正在建立设备直连…（2/4）',
+        probe:'直连建立，正在验证双向通信…（3/4）',connected:'双向通信通过，正在加入游戏…（4/4）',
+        retry:'第一次连接未通过，正在自动重试…', 'host-reconnect':'房间号不变，正在恢复配对服务…',
+        'host-restored':'配对服务已恢复，可以继续邀请', 'host-peer':'设备已连接，正在等待加入房间'}
+      if(hints[phase])lobby.status(hints[phase]+(phase==='ice'&&detail?' '+detail:''))
+    }
     socket.onopen=()=>{
       if(ws!==socket) return
       socket.send(JSON.stringify(type==='resume'?{type,code,token}:{type,code:number,info:info(),settings}))
@@ -102,14 +116,17 @@ export function createFamily({start,home,getRace,input,garage,feedback,notify}) 
           retrying=0
           if(resumed) notify('已重新连接')
           lobby.status('')
+          if(browserMode)showLink()
           publish()
         } else if(msg.type==='lobby') {
+          const oldCount=members.length
           members=msg.roster
+          if(browserMode && socket.isBrowserHost && oldCount!==members.length)lobby.status('')
           version=msg.version
           settings=msg.settings
           host=members.some(m=>m.id===id && m.host)
           if(match) {match=null;home();show()}
-          else refresh()
+          else {refresh();if(browserMode)showLink()}
         } else if(msg.type==='race') receive(msg)
         else if(msg.type==='busy') lobby.status('请稍后再发车')
       } catch {fail('同步数据无效，请重新进入房间')}
@@ -121,7 +138,7 @@ export function createFamily({start,home,getRace,input,garage,feedback,notify}) 
       ws=null
       online=false
       socket.close()
-      if(errors[reason] || !token || socket.isBrowserHost || retrying>=(browserMode?2:9))
+      if((errors[reason] && !['signal-failed','direct-timeout','probe-timeout','join-timeout'].includes(reason)) || !token || socket.isBrowserHost || retrying>=(browserMode?2:9))
         return fail(errors[reason]||(browserMode?'网页联机连接失败或超时；请确认同一 Wi-Fi、房主页面仍在前台，可返回重试。':'暂时无法联机，可返回单机驾驶'))
       notify('连接中断，正在重连…')
       lobby.status('连接中断，正在重连…')
@@ -147,6 +164,7 @@ export function createFamily({start,home,getRace,input,garage,feedback,notify}) 
     ws=null
     old?.close()
     online=host=false
+    lobby.link('')
     id=null
     token=code=''
     members=[]
@@ -210,7 +228,7 @@ export function createFamily({start,home,getRace,input,garage,feedback,notify}) 
     if(performance.now()-lastSeen>1800) notify('等待联机服务恢复…',500)
   }
   function resume() {
-    if(online) {if(ws?.isBrowserHost)lastSeen=performance.now();publish()}
+    if(online) {if(ws?.isBrowserHost){lastSeen=performance.now();ws.foreground?.()}publish()}
     else if(token && !ws) connect('resume',code)
   }
   document.addEventListener('visibilitychange',resume)
