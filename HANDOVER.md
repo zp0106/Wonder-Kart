@@ -1,6 +1,7 @@
 # 交接
 
 ## V0.0.8 赛道机关与互动竞速版 · 独立研发候选
+[交付报告与候选包](docs/v0.0.8/README.md) · [PR #8](https://github.com/zp0106/Wonder-Kart/pull/8) · 源码 16a3599。模拟换车与转屏通过，Pages 子路径及 ZIP 校验通过，真机与沙漠专曲待验。
 
 负责人确认[任务与实施计划](docs/tasks/V0.0.8.md)。基线 development/v0.0.7 的 f0bee4e，正式 gh-pages 已为 V0.0.7 的 7cd15ab。历史记录按当时状态保留。
 

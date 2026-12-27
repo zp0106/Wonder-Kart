@@ -168,7 +168,7 @@ accelerator km/h after .75s 139.2796224545638
 ℹ skipped 0
 ℹ todo 0
 ℹ duration_ms 12654.546357
-node --test --test-name-pattern="two human seats" devices.test.mjs
+node --test --test-name-pattern="two human seats" devices.test.mjs sound.test.mjs
 ✔ two human seats, defensive shield and reciprocal hits on canyon (638.963741ms)
 ✔ sound.test.mjs (70.820046ms)
 ℹ tests 2
