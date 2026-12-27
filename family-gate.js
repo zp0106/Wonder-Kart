@@ -23,7 +23,7 @@ function launch(){
  set('✅ 双向通信通过，正在进入游戏…')
  frame=document.createElement('iframe');frame.id='raceFrame';frame.title='奇趣飞车家庭比赛'
  frame.allow='autoplay; fullscreen';frame.setAttribute('allowfullscreen','')
- frame.src='./index.html?localFamily=1&v=0065'
+ frame.src='./index.html?localFamily=1&v=0070'
  document.body.append(frame)
 }
 function linkReady(p){
