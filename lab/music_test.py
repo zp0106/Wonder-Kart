@@ -1,4 +1,4 @@
-"""Isolated browser verification of the three real MP3s and in-game audio controls.
+"""Isolated browser verification of the four real MP3s and in-game audio controls.
 Run python3 -Bu music_test.py in lab. No network, gameplay or physical microphone.
 """
 from datetime import datetime, timezone
@@ -102,8 +102,16 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.evaluate("audit.ui.scene('coast')")
     assert page.evaluate("audit.heard.length") == 3
     print("PASS coast loop 25.6s and same theme does not restart")
-    page.evaluate("audit.ui.scene('menu')")
+    page.evaluate("audit.ui.scene('desert')")
     page.wait_for_function("audit.heard.length===4 && audit.heard[3].peak()>.01")
+    assert abs(page.evaluate("audit.heard[3].loop")-64.0)<.0001
+    assert page.evaluate("audit.heard[3].duration")>64.12
+    page.evaluate("audit.ui.scene('desert')")
+    assert page.evaluate("audit.heard.length") == 4
+    page.wait_for_function("audit.heard[2].ended")
+    print("PASS distinct desert loop 64s and same theme does not restart")
+    page.evaluate("audit.ui.scene('menu')")
+    page.wait_for_function("audit.heard.length===5 && audit.heard[4].peak()>.01")
     assert not errors,errors
     print('PASS gesture, menu/race switch, independent sliders and mute gain, five feedback states, pause, return to menu')
     browser.close()
