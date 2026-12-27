@@ -10,10 +10,52 @@
 <meta name="apple-mobile-web-app-title" content="奇趣飞车">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./kart-icon-192.png">
-<title>奇趣飞车 · 极光冰川 V1.0.1</title>
+<title>奇趣飞车 · 冰瀑雪谷 V1.1</title>
 <link rel="license" href="./NOTICES.txt">
 <link rel="icon" href="./kart-icon-192.png">
 <link rel="stylesheet" href="./style.css">
+<script>
+(function(){
+  var ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)
+  var solo=navigator.standalone||matchMedia('(display-mode: standalone)').matches
+  var mode=solo?'standalone':ios&&!/Safari\//.test(ua)?'possible-webview':top!==self?'embedded':'browser'
+  var retry=false
+  try{retry=sessionStorage.getItem('wk.safe11')==='1'}catch(e){}
+  var b=window.wkBoot={phase:'入口脚本',low:retry||ios||navigator.deviceMemory<=4,gl:'未请求'}
+  if(!Object.hasOwn)Object.hasOwn=function(o,k){return Object.prototype.hasOwnProperty.call(o,k)}
+  b.fail=function(err){
+    if(b.failed)return
+    b.failed=true
+    var stage=b.phase,reason=String(err&&err.message||'')
+    if(stage==='动态模块'&&/fetch|load|import/i.test(reason))stage='模块下载'
+    if(/is not a function|undefined is not|is not defined/.test(reason))stage='浏览器接口'
+    if(!retry&&/渲染器|着色器|场景|首帧|上下文|资源/.test(stage)){
+      try{sessionStorage.setItem('wk.safe11','1');location.reload();return}catch(e){}
+    }
+    var kind=err&&/^(Type|Syntax|Range|Reference|Security|Network)?Error$/.test(err.name)?err.name:'Error'
+    var info=['WK 1.1',stage,kind,mode,ios?'iOS '+((ua.match(/OS (\d+_?\d*)/)||[])[1]||'?'):/Android/.test(ua)?'Android':'other',
+      'WebKit '+((ua.match(/AppleWebKit\/(\d+)/)||[])[1]||'-'),'GL2 API '+!!window.WebGL2RenderingContext,b.gl,b.low?'精简':'标准',navigator.onLine?'在线':'离线',innerWidth+'×'+innerHeight].join(' | ')
+    var box=document.createElement('section')
+    box.id='bootError'
+    box.style.cssText='position:fixed;inset:0;z-index:99999;background:#102949;color:white;padding:10vh 9vw;overflow:auto;touch-action:pan-y;font:16px/1.6 system-ui'
+    box.innerHTML='<h2></h2><p></p><textarea readonly style="width:100%;height:80px;user-select:text"></textarea><br><button>复制诊断</button> <button>重试</button>'
+    box.children[0].textContent=stage==='缺少 WebGL 2'?'当前环境未提供 WebGL 2':'启动中断 · '+stage
+    box.children[1].textContent='请检查网络；如果在应用内打开，请改用系统 Safari 或主屏幕图标。无需清除存档。'
+    var field=box.querySelector('textarea'),buttons=box.querySelectorAll('button')
+    field.value=info
+    buttons[0].onclick=function(){field.select();if(navigator.clipboard)navigator.clipboard.writeText(info).then(function(){buttons[0].textContent='已复制'},function(){field.select()})}
+    buttons[1].onclick=function(){location.reload()}
+    document.body.appendChild(box)
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    if(b.scriptError)b.fail()
+    setTimeout(function(){if(!b.ready)b.fail()},30000)
+  })
+  window.addEventListener('error',function(e){
+    if(e.target&&e.target.tagName==='SCRIPT'){b.scriptError=true;if(document.body)b.fail()}
+  },true)
+})()
+</script>
 <script type="module" src="./app.js"></script>
 </head>
 <body class="game">
@@ -43,7 +85,7 @@
       </div>
     </div>
   </section>
-  <span class="version">V1.0.1 试玩</span>
+  <span class="version">V1.1 试玩</span>
   <button class="course" id="route" aria-label="切换赛道"><i></i><span id="routeName">欢乐草原</span> ⇄</button>
   <p id="loading" role="status">正在载入赛道…</p>
 </main>
@@ -57,6 +99,7 @@
     <div id="characters" role="group" aria-label="角色"></div>
     <div id="bodies" role="group" aria-label="赛车"></div>
     <div id="outfits" role="group" aria-label="角色皮肤" hidden></div>
+    <div id="plates" role="group" aria-label="车牌" hidden></div>
     <div id="skins" role="group" aria-label="赛车涂装" hidden></div>
     <div id="colors" role="group" aria-label="车身颜色"></div>
   </div>
@@ -73,6 +116,7 @@
       <div id="departments" role="group" aria-label="分类">
         <button data-tab="body"><svg viewBox="0 0 32 32"><path d="M4 21V15L9 7H23L28 15V21M4 14H28M4 21H28M8 21v4m16-4v4"/><circle cx="9" cy="18" r="1"/><circle cx="23" cy="18" r="1"/></svg>赛车</button>
         <button data-tab="character"><svg viewBox="0 0 32 32"><path d="M4 17a12 12 0 0 1 24 0v8H10L4 21Z"/><path d="M28 14H13Q12 21 21 21H28Z"/></svg>车手</button>
+        <button data-tab="plate"><svg viewBox="0 0 32 32"><rect x="2" y="7" width="28" height="18" rx="3"/><path d="M10 12v8m6-8v8m6-8v8"/></svg>车牌</button>
         <button data-tab="skin"><svg viewBox="0 0 40 40"><use href="#palette"/></svg>皮肤</button>
       </div>
       <div id="products"></div>
@@ -165,7 +209,7 @@
       <option value="4">大师</option><option value="mixed">混合</option>
     </select></label>
   </div>
-  <p id="raceTip">转弯时按住漂移键或 Shift，蓄能后松开触发小喷。</p>
+  <p id="raceTip">绿灯前轻点油门起步。漂移蓄能后松开，再点油门小喷。儿童自动喷射。</p>
   <div class="raceActions">
     <button id="cancelSetup">返回</button>
     <button id="setupGarage"><svg viewBox="0 0 40 40"><use href="#palette"/></svg>装扮</button>
@@ -208,7 +252,7 @@
   <input type="range" min="0" max="100" id="volume" value="45">
   <label class="toggle"><input type="checkbox" id="mute"> 静音</label>
   <p>推荐横屏双手操作，左手转向，右手加速与刹车。停车后按住倒车键脱困。</p>
-  <p>转弯时按住漂移键或 Shift，蓄能后松开触发小喷。</p>
+  <p>绿灯前轻点油门起步。漂移蓄能后松开，再点油门小喷。儿童自动喷射。</p>
   <p>纯竞速漂移可以积攒氮气，蓄满后点闪电或按 N。主菜单右下角可切换自由驾驶赛道。</p>
   <p>道具赛按 C 切换、E 使用。手机点双箭头切换，点亮框图标使用。团队赛红菱形与蓝圆形分队，水炸弹和香蕉皮也会影响队友。</p>
   <p>电脑使用 WASD 或方向键，空格刹车，X 倒车，R 复位，Esc 暂停。</p>

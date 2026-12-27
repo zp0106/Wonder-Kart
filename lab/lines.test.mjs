@@ -30,7 +30,7 @@ test('technical line, miss and main over identical sector',()=>{
  const slow=trial(oasis,670,770,4,9)
  console.log('oasis',JSON.stringify({fast,main,miss,slow}))
  assert.ok(fast.won&&!slow.won&&!miss.won&&!main.won&&fast.time<main.time&&main.time<miss.time)
- const gate=[0,1,2,3].map(time=>trial(glacier,640,751,4,29,time)),safe=trial(glacier,640,751,-4,29)
+ const gate=[0,1,2,3].map(time=>trial(glacier,529,640,4,29,time)),safe=trial(glacier,529,640,-4,29)
  console.log('glacier',JSON.stringify({gate,safe}))
  assert.ok(!safe.hit&&gate.some(g=>g.hit&&g.time>safe.time)&&gate.some(g=>!g.hit&&g.time<safe.time))
 })
@@ -38,7 +38,7 @@ test('same speed, brake and steering input on ice and dry road',()=>{
  const dry=buildTrack({...glacierConfig,strips:[]})
  function run(t,id){
   const d=createDriver(t)
-  d.setBody(id);d.reset(635,3);d.body.velocity.x=25
+  d.setBody(id);d.reset(524,3);d.body.velocity.x=25
   for(let i=0;i<21;i++)d.step({brake:true,steer:.55})
   return [+d.state.speed.toFixed(3),+d.state.offset.toFixed(3)]
  }

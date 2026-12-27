@@ -1,0 +1,10 @@
+844 390 []
+1024 768 []
+390 844 []
+{'character': 1, 'body': 3, 'color': 2, 'skin': 0, 'outfit': 0}
+{'coins': 3500, 'owned': ['body:3', 'body:14'], 'paid': ['old'], 'look': {'character': 1, 'body': 14, 'color': 2, 'skin': 0, 'outfit': 0}}
+393 852 []
+852 393 []
+768 1024 []
+1180 820 []
+PASS ['canyon', 4.066666666666666]

@@ -23,8 +23,8 @@ export function controls({ active, unlock, reset, toggle, use, swap }) {
     button.onpointerdown = e => {
       if (!active() || e.button !== 0) return
       e.preventDefault()
-      unlock()
-      button.setPointerCapture(e.pointerId)
+      try { unlock() } catch {}
+      try { button.setPointerCapture(e.pointerId) } catch {}
       held.set(e.pointerId, button.dataset.act)
       sync()
     }
@@ -33,6 +33,10 @@ export function controls({ active, unlock, reset, toggle, use, swap }) {
     }
     button.oncontextmenu = e => e.preventDefault()
   }
+  // A WebView may reject pointer capture or send up outside the button.
+  for(const name of ['pointerup','pointercancel']) window.addEventListener(name,e=>{
+    if(held.delete(e.pointerId)) sync()
+  },true)
   window.addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey) return
     if (e.repeat) {
@@ -54,7 +58,7 @@ export function controls({ active, unlock, reset, toggle, use, swap }) {
     if (e.code === 'KeyR') return reset()
     if (bindings[e.code]) {
       e.preventDefault()
-      unlock()
+      try { unlock() } catch {}
       held.set(e.code,bindings[e.code])
       sync()
     }

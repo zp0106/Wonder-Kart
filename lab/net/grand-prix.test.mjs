@@ -202,7 +202,7 @@ test('harbor: three human WS seats earn distinct boxes, consume actions once, an
   draw.mock.restore()
   assert.deepEqual(host.match.humans.map(p=>p.name),['A·🧑🏽‍🚀 1','车手2','海港-7！'])
   assert.deepEqual(host.match.humans[2].look,look)
-  await wait(()=>peers.every(p=>p.frame.cars.every(c=>c.slots[0]==='rocket')),'three pickups')
+  await wait(()=>peers.every(p=>p.frame.cars.filter(c=>c.slots[0]==='rocket').length===2&&p.frame.cars.some(c=>c.slots[0]==='banana')),'three pickups')
   assert.equal(host.frame.boxes.filter(n=>n>0).length,3)
   const [front,middle,rear]=host.frame.order
   for(const i of [middle,rear]){

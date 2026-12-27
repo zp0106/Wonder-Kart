@@ -7,7 +7,7 @@ import { createKarts } from './kart-view.mjs'
 import { createDriver } from './driving.mjs'
 import { track } from './track.mjs'
 
-test('936 base looks carry from menu to moving kart without moving the physics body',()=>{
+test('1260 base looks carry from menu to moving kart without moving the physics body',()=>{
   const scene=new Scene()
   globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})}
   let pose
@@ -36,22 +36,22 @@ test('936 base looks carry from menu to moving kart without moving the physics b
     const count=[enamel,trim,head].reduce((n,m)=>n+m.geometry.attributes.position.count/3,0)
     peak=Math.max(peak,count)
   }
-  assert.deepEqual([characters.length,bodies.length,colors.length,looks.size],[12,13,6,936])
+  assert.deepEqual([characters.length,bodies.length,colors.length,looks.size],[14,15,6,1260])
   // Different meshes must actually change the silhouettes, not just paint.
   const distinct=geos=>new Set(geos.map(geo=>{
     geo.computeBoundingBox()
     const {min,max}=geo.boundingBox
     return [...min.toArray(),...max.toArray()].map(x=>x.toFixed(3)).join(',')
   })).size
-  assert.equal(distinct([...faces.values()]),12)
-  assert.equal(distinct([...shells.values()].map(parts=>parts[0])),13)
-  console.log('936 looks, peak triangles for body + trim + character',peak)
+  assert.equal(distinct([...faces.values()]),14)
+  assert.equal(distinct([...shells.values()].map(parts=>parts[0])),15)
+  console.log('1260 looks, peak triangles for body + trim + character',peak)
 })
 
-test('eight exclusive suits, eight shared wraps, six free paints and no geometry mutation',()=>{
+test('ten exclusive suits, ten shared wraps, six free paints and no geometry mutation',()=>{
   const model=customKart(),other=customKart()
   const [enamel,trim,head]=model.children
-  assert.deepEqual([outfits.length,skins.length],[9,9])
+  assert.deepEqual([outfits.length,skins.length],[11,11])
   const tiles=new Set(),suits=new Set()
   for(const body of bodies.keys()) for(const color of colors.keys()) {
     model.customize({body,color})
@@ -75,21 +75,21 @@ test('eight exclusive suits, eight shared wraps, six free paints and no geometry
       }
     }
   }
-  assert.equal(suits.size,8)
-  assert.equal(tiles.size,48,'one small cached tile for each wrap + paint')
-  assert.equal(new Set([...tiles].map(t=>Buffer.from(t.image.data).toString('base64'))).size,48)
+  assert.equal(suits.size,10)
+  assert.equal(tiles.size,60,'one small cached tile for each wrap + paint')
+  assert.equal(new Set([...tiles].map(t=>Buffer.from(t.image.data).toString('base64'))).size,60)
 })
 
 test('new drivers have distinct poses and switching back to a classic clears motion',()=>{
   const model=customKart(),pilot=model.children[2],poses=new Set()
-  for(let character=4;character<=7;character++) {
+  for(const character of [4,5,6,7,12,13]) {
     model.customize({character})
     model.act(.37,{thrust:1})
     poses.add([...pilot.position.toArray(),...pilot.quaternion.toArray()].join())
     assert.deepEqual(model.position.toArray(),[0,0,0])
     assert.deepEqual(model.quaternion.toArray(),[0,0,0,1])
   }
-  assert.equal(poses.size,4)
+  assert.equal(poses.size,6)
   model.customize({character:0})
   assert.deepEqual(pilot.position.toArray(),[0,0,0])
   assert.deepEqual(pilot.quaternion.toArray(),[0,0,0,1])

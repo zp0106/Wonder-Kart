@@ -21,7 +21,11 @@ const ids=Object.keys(itemRules).filter(k=>itemRules[k].weights)
 export function rollItem(fraction,team,random=Math.random) {
   const weights=ids.map(id=>{
     const {weights:[front,back],teamOnly}=itemRules[id]
-    return teamOnly && !team ? 0 : front+(back-front)*fraction
+    if(teamOnly&&!team)return 0
+    if(!fraction)return ['shield','banana','team'].includes(id)?front:0
+    if(id==='boost'||id==='super')return 2+back*3.4*fraction**4
+    const attack=['rocket','water','cloud','ice','tornado'].includes(id)
+    return front+(back-front)*fraction+(attack?20*4*fraction*(1-fraction):0)
   })
   let n=random()*weights.reduce((a,b)=>a+b,0)
   for(let i=0;i<ids.length;i++) if((n-=weights[i])<0) return ids[i]
@@ -165,7 +169,7 @@ export function createItems(track,race,{random=Math.random,onEvent=()=>{}}={}) {
     }
     if(!best) return
     const slot=loaded(r)?1-r.selected:r.selected
-    const type=rollItem(order.indexOf(r)/(rows.length-1),!!r.team,random)
+    const type=rollItem(order.indexOf(r)/Math.max(1,rows.length-1),!!r.team,random)
     r.slots[slot]=type
     r.source=best.s
     best.cooldown=itemRules.boxes.respawn

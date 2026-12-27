@@ -1,0 +1,5 @@
+530-687 lane -3 m 161.92 s 5.100 exit km/h 114.70 []
+530-687 lane 4.5 m 150.93 s 4.417 exit km/h 120.62 [ 'pad' ]
+530-687 lane 2 m 154.92 s 5.083 exit km/h 114.57 [ 'crate' ]
+oasis {"fast":{"time":3.367,"hit":false,"won":true,"speed":39.16},"main":{"time":4.05,"hit":false,"won":false,"speed":31.81},"miss":{"time":4.217,"hit":false,"won":false,"speed":26.57},"slow":{"time":4.483,"hit":false,"won":false,"speed":31.75}}
+glacier {"gate":[{"time":5.017,"hit":true,"won":false,"speed":31.09},{"time":3.4,"hit":false,"won":false,"speed":38.97},{"time":7.733,"hit":true,"won":false,"speed":20.08},{"time":3.4,"hit":false,"won":false,"speed":38.97}],"safe":{"time":3.6,"hit":false,"won":false,"speed":31.66}}

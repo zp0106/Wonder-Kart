@@ -55,7 +55,7 @@ function launch(r) {
     (r.settings.kind==='team' && count%2)) return
   const humans=seats.map(p=>p.info)
   const track=courses[r.settings.track]
-  r.match={...r.settings,humans,round:crypto.randomUUID(),opponents:count-1}
+  r.match={...r.settings,aiSeed:Math.floor(Math.random()*4294967296),humans,round:crypto.randomUUID(),opponents:count-1}
   r.sounds=[]
   r.seq=0
   r.race=createRace(track,createDriver(track),{...r.match,onEvent:(...args)=>{

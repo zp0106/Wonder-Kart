@@ -1,0 +1,11 @@
+PASS normal game entry navigates to lightweight gate and retains six-digit room
+PASS verified channel handed to both game frames, no additional connection / room negotiation (fixture)
+PASS driving hotkeys, composing Enter, mixed nickname and literal markup on both seats
+PASS both players start a race using already established bridge
+PASS live pickups {'elapsed': 2.083, 'track': 'harbor', 'boxes': 2, 'attacker': 0}
+PASS live pickups {'elapsed': 2.083, 'track': 'harbor', 'boxes': 2, 'attacker': 0}
+PASS seat 0 rank pickup, rocket hit synced and recovered [['landed', 8.3, [[0, ''], [1.333, 'rocket']]]]
+PASS seat 1 rank pickup, rocket hit synced and recovered [['warning', 6.633, [[0, ''], [0, '']]], ['hit', 8.3, [[0, ''], [1.333, 'rocket']]]]
+Connection state {'channels': 0, 'candidates': 0, 'gathered': True, 'connections': ['closed', 'new'], 'open': 0, 'messages': 0}
+Connection state {'channels': 0, 'candidates': 0, 'gathered': True, 'connections': ['closed', 'new'], 'open': 0, 'messages': 0}
+AssertionError: No ICE candidates on either peer. RTCDataChannel not verified.

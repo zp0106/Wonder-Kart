@@ -11,7 +11,7 @@ import { createRescue } from './rescue.mjs'
 // Engine multipliers and extra m/s for item, nitro and super. Mini-boost uses driftSpec.
 export const thrustSpec={
   2:{power:1.95, extraSpeed:7},
-  3:{power:2.22, extraSpeed:9},
+  3:{power:2.85, extraSpeed:9.3},
   4:{power:2.55, extraSpeed:11}
 }
 
@@ -154,7 +154,7 @@ export function createDriver(track, t = tuning) {
     }
     Object.assign(state,{
       flight:0,approach:false,settle:0,spent:false,pad:0,touch:-1,serial:state.serial??0,s:p.s, offset, surface:p.surface, grass:!p.onShortcut && Math.abs(offset)>p.halfWidth, speed:0, grounded:true,
-      bias:0, drifting:false, slip:0, charge:0, boost:0, thrust:0, burn:0, impact:0, landing:0, rescue:''
+      heldFor:0,turnSign:0,gas:false,jetWindow:0,kick:0,tow:0,wake:0,cool:0,grade:"",bias:0, drifting:false, slip:0, charge:0, boost:0, thrust:0, burn:0, impact:0, landing:0, rescue:''
     })
     rescue.clear(p.s)
     state.safeS = rescue.safeS
@@ -167,7 +167,7 @@ export function createDriver(track, t = tuning) {
     state.rescue = reason
   }
 
-  function step({drive=false,brake=false,reverse=false,steer=0,drift=false,turbo=false,superTurbo=false,slide=false,impaired=false} = {}) {
+  function step({manualJet=false,drive=false,brake=false,reverse=false,steer=0,drift=false,turbo=false,superTurbo=false,slide=false,impaired=false} = {}) {
     state.rescue = ''
     if(field) {contact(track,field,state,body,t.dt);if(state.pad>0) turbo=true}
     const speed = Math.abs(state.speed)
@@ -175,17 +175,17 @@ export function createDriver(track, t = tuning) {
     const direction = Number(drive) - Number(reverse)
     const braking = brake || (drive && reverse) || state.speed * direction < -t.stop
     if (!impaired && state.surface==='launch' && drive && !braking && !reverse) turbo=true
-    const yawAdjust = driftControl(state,steer,drift,braking,t)
+    const yawAdjust = driftControl(state,steer,drift,braking||impaired,t,manualJet,drive)
     state.impact = state.landing = 0
     const thrust = impaired || braking || reverse || state.grass ? 0 :
-      turbo ? (superTurbo ? 4 : state.burn>0 ? 3 : 2) : state.boost>0 ? 1 : 0
+      turbo ? (superTurbo ? 4 : state.burn>0 ? 3 : 2) : state.boost>0 || state.kick>0 || state.tow>0 ? 1 : 0
     state.thrust=thrust
     const boosting=thrust>0
     const boost=thrust>1?thrustSpec[thrust]:t.drift
     const target = braking ? 0 : boosting ? 1 : direction
     if (target * throttle <= 0) throttle = 0
     throttle += (target-throttle) * (1 - Math.exp(-t.throttleRate*t.dt))
-    const limit = reverse ? t.reverseLimit : t.limit + (boosting ? boost.extraSpeed : 0)
+    const limit = reverse ? t.reverseLimit : t.limit + (boosting ? boost.extraSpeed*(thrust===3?t.limit/base.limit:1) : 0)
     // Offset ordinary rolling losses near the upgraded engine's target. The
     // cap is still applied to actual velocity, including on a downward slope.
     const hold=t!==base && !reverse && !boosting ? speed*t.mass*t.linearDamping/(2*t.engine) : 0

@@ -224,7 +224,8 @@ export const canyon=buildTrack({
 })
 
 // Leave the canyon by the beacon and jump the first dune before the lake.
-import {ridge,glacierConfig} from './ridge.mjs'
+import {ridge,glacierConfig,fallsConfig} from './ridge.mjs'
 export const oasisConfig=ridge
 export const oasis=buildTrack(ridge)
+export const falls=buildTrack(fallsConfig)
 export const glacier=buildTrack(glacierConfig)
