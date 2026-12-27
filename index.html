@@ -5,11 +5,16 @@
 <meta name="wk-family" content="">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1885df">
-<title>奇趣飞车 · 极光冰川 V1.0</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="奇趣飞车">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./kart-icon-192.png">
+<title>奇趣飞车 · 极光冰川 V1.0.1</title>
 <link rel="license" href="./NOTICES.txt">
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="./style.css?v=5c689240ccb1">
-<script type="module" src="./app.js?v=0f2737c847de"></script>
+<link rel="icon" href="./kart-icon-192.png">
+<link rel="stylesheet" href="./style.css?v=fa966c7e0d62">
+<script type="module" src="./app.js?v=aff939e0ba21"></script>
 </head>
 <body class="game">
 <canvas aria-label="欢乐草原 3D 赛道"></canvas>
@@ -22,7 +27,7 @@
 </defs></svg>
 <div id="rotateHint" hidden role="status"></div>
 <main id="menu">
-  <div class="topTools"><span class="purse" data-coins>0</span><button id="settings"><svg viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h2m4 0h10"/><circle cx="12" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>设置</button></div>
+  <div class="topTools"><span class="purse" data-coins>0</span><button id="menuFull" hidden aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg><span>全屏</span></button><button id="settings"><svg viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h2m4 0h10"/><circle cx="12" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>设置</button></div>
   <section class="launch">
     <h1 aria-label="奇趣飞车 Wonder Kart">
       <span class="title" aria-hidden="true"><b>奇趣</b><b>飞车</b></span>
@@ -38,7 +43,7 @@
       </div>
     </div>
   </section>
-  <span class="version">V1.0 试玩</span>
+  <span class="version">V1.0.1 试玩</span>
   <button class="course" id="route" aria-label="切换赛道"><i></i><span id="routeName">欢乐草原</span> ⇄</button>
   <p id="loading" role="status">正在载入赛道…</p>
 </main>
@@ -183,6 +188,14 @@
   </div>
 </dialog>
 <dialog id="reviewSave"><h2>📦 确认恢复存档</h2><p id="summary"></p><form method="dialog"><button>取消</button><button type="button" id="confirmSave">确认替换并刷新</button></form></dialog>
+<dialog id="fullHelp" aria-labelledby="fullHelpTitle">
+  <h2 id="fullHelpTitle">📱 全屏游戏</h2>
+  <p>普通网页书签会显示浏览器地址栏。iPhone / iPad 可将游戏添加到主屏幕，像独立应用一样打开，横竖屏都会自动适配。</p>
+  <ol><li>先导出本机存档，保留金币及收藏。</li><li>Safari 分享菜单 → 添加到主屏幕（如有「作为网页 App 打开」，请保持开启） → 添加。</li><li>从主屏幕的「奇趣飞车」图标打开。如果金币或收藏未同步，在设置 → 本机存档导入刚才的文件。</li></ol>
+  <p>浏览器原存档不会被删除。不需要安装其他软件。如果浏览器支持原生全屏，点「全屏」可直接进入。</p>
+  <button id="fullHelpExport">📤 导出当前存档</button>
+  <button id="fullHelpClose" class="primary">完成</button>
+</dialog>
 <dialog id="preferences">
   <h2>设置</h2>
   <label>屏幕方向<select id="orientation"><option value="auto">跟随设备方向</option><option value="portrait">竖屏</option><option value="landscape">横屏</option></select></label>
