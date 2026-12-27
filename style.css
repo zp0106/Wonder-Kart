@@ -749,8 +749,6 @@ dialog{overscroll-behavior:contain;touch-action:pan-y;max-height:88vh;max-height
 @media(max-width:640px) and (orientation:portrait){
  .routes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:5px}
  .routes section,.routes section:last-child{min-width:0;padding-top:19px}
- .routes section:last-child button{max-width:100%;display:grid;grid-template-columns:1fr 1fr;align-items:center}
- .routes section:last-child .postcard{grid-row:1/4;height:82px}
  .routes em i{font-size:22px}
  .routes button{min-height:98px}
 }
@@ -771,3 +769,4 @@ body.game > canvas {position:absolute;inset:0;width:100%;height:100%}
 #fullHelp button{height:auto;min-height:44px;width:100%;margin:5px 0;touch-action:manipulation}
 @media(max-width:420px){.topTools{gap:6px}.topTools .purse{padding:8px 9px}#menuFull,#settings{padding:0 8px;font-size:13px}#menuFull svg,#settings svg{width:18px;height:18px}}
 @media(max-width:360px){.topTools{gap:4px}#menuFull,#settings{padding:0 6px}.topTools .purse{padding:6px}}
+#departments{grid-template-columns:repeat(4,1fr)} #plates img{width:100%;max-height:48px} #plates button{max-width:24%}
