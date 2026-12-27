@@ -57,3 +57,10 @@
 - 静态包用 automation/pages.py 验证本地 HTTPS 项目子路径及 19 个文件。不同阶段的截图并非同一二进制；末次冰面修正保留冰洞直路的完整动力窗口，只对真弯道预判制动。冰刃车复验数据与基础车分列在 ice.txt。
 
 复测时在 lab 中使用 npm ci、npm run build，以本机 HTTP 8141 端口提供 dist。qa/compat11.py 需要 Playwright WebKit；qa/polar.py falls glacier oasis grass 与 qa/desert.py 使用 Chromium；qa/browser-paired-race.py --duel --logic 自建本机夹具。物理对照见 node qa/drive11.mjs、node qa/shelf11.mjs、node qa/field11.mjs falls 7 mixed 和 node qa/crest11.mjs glacier。此前版本未归档个人存档，复测同样只用合成数据。
+
+## 发行候选
+
+- [游戏源码 d6385fd3476da79a88bce58725893be2b0d3d906](https://github.com/zp0106/Wonder-Kart/commit/d6385fd3476da79a88bce58725893be2b0d3d906)
+- [Pages ZIP](Wonder-Kart-V1.1.zip) 共 3,078,794 字节，内含 pages/、SHA256SUMS 与 ROLLBACK.txt。已逐文件解压比对 dist。最大静态文件 1,536,670 字节。
+- ZIP SHA-256 `56f9a783bb1c85d539a348938ea9133f943abf582cce0bc797274301dc550912`。[逐文件校验](SHA256SUMS) · [回退](ROLLBACK.txt)
+- 本地 HTTPS 项目路径验证的站点摘要 `45f41747574a133a8586d6592e3fcd57ca03a059e22ad5d25040785efdd64f93`。
