@@ -1,6 +1,11 @@
 # 当前任务 · V0.9 绿洲飞跃
 
-## V0.9 绿洲飞跃 · 研发候选，未上线
+## 2026-12-27 · V0.9 绿洲飞跃正式上线
+
+负责人已明确授权，正式站现为 V0.9，gh-pages `ba17b7e`。Pages 工作流成功，线上 15 个文件全部逐字节核验；原存档机制保留，V0.0.8.1 可回退。真机验收待进行。详见[发布记录](docs/v0.9/RELEASE.md)。
+
+
+## V0.9 绿洲飞跃 · 上线前研发候选记录
 
 [交付报告及发行包](docs/v0.9/README.md) · [PR #10](https://github.com/zp0106/Wonder-Kart/pull/10) · 源码 61f5544。15 个 Pages 文件、回退说明和 ZIP 指纹已核验。沿用既有许可，真机待验。
 [已批准任务](docs/tasks/V0.9.md)从 development/v0.0.8.1 的 3a082cc 继续。正式 gh-pages 仍为 0cc923d。独立分支 development/v0.9，npm 0.9.0。新增沙漠绿洲、跳台特技、流沙和水花，六图标注，剩余圈与末圈提醒，本地购买目标。复用 Three.js、cannon-es、PeerJS、项目几何与合成音效，沿用 [CC0 Desert Loop](docs/v0.0.8.1/README.md)，未新增依赖。原存档键不变，心愿独立存放。
