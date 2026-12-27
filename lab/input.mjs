@@ -47,9 +47,9 @@ export function controls({ active, unlock, reset, toggle, use, swap }) {
       return
     }
     if (!active()) return
-    if (e.code==='KeyC' || e.code==='KeyE') {
+    if (e.code==='KeyC' || e.code==='KeyE' || e.code==='KeyN') {
       e.preventDefault()
-      return e.code==='KeyC' ? swap() : use()
+      return e.code==='KeyC' ? swap() : use(e.code==='KeyN'?'nitro':'use')
     }
     if (e.code === 'KeyR') return reset()
     if (bindings[e.code]) {

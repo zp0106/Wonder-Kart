@@ -49,12 +49,15 @@ function createField(scene,shell,wheel,shade) {
   const frustum=new Frustum(), vp=new Matrix4(), bounds=new Sphere()
   bounds.radius=2.4
 
+  // Player looks reuse cached geometry. Only active human rivals need custom meshes.
+  const guests=[], hidden=new Matrix4().makeScale(0,0,0)
   function show(driver,track,cars,seconds,rivals,camera,effects) {
     let count=0
     if(camera) {
       camera.updateMatrixWorld()
       frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     }
+    for(const mesh of guests) if(mesh) mesh.visible=false
     const total=rivals ? rivals.length : cars-1
     for(let i=0;i<total;i++) {
       const rival=rivals?.[i]
@@ -80,9 +83,17 @@ function createField(scene,shell,wheel,shade) {
         hull.rotation.set(Math.atan(p.slope),p.yaw,0,'YXZ')
       }
       hull.updateMatrix()
-      paint.setMatrixAt(count,hull.matrix)
+      if (rival?.look) {
+        if(!guests[i]) {guests[i]=customKart();scene.add(guests[i])}
+        const model=guests[i]
+        if(model.look!==rival.look) {model.customize(rival.look);model.look=rival.look}
+        model.position.copy(hull.position)
+        model.quaternion.copy(hull.quaternion)
+        model.visible=true
+      }
+      paint.setMatrixAt(count,rival?.look?hidden:hull.matrix)
       paint.setColorAt(count,colors[i])
-      trim.setMatrixAt(count,hull.matrix)
+      trim.setMatrixAt(count,rival?.look?hidden:hull.matrix)
       for (let j=0;j<4;j++) {
         if (rival) {
           rival.car.updateWheelTransform(j)

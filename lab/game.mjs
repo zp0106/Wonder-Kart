@@ -1,4 +1,7 @@
-import { track } from './track.mjs'
+import { track as grass,bay } from './track.mjs'
+import { createFamily } from './family.mjs'
+import { createAudioUI } from './music.mjs'
+let track=grass
 import { createDriver, tuning } from './driving.mjs'
 import { createRace, laps } from './race.mjs'
 import { createGarage,raceOptions } from './garage.mjs'
@@ -14,51 +17,74 @@ const el = id => document.getElementById(id)
 const canvas = document.querySelector('canvas')
 const view = createView(canvas,track,tuning.limit)
 const garage = createGarage(view)
-const driver = createDriver(track)
+let driver = createDriver(track)
 const sound = createSound()
-const { state } = driver
+const audioUI=createAudioUI(sound)
+let { state } = driver
 let race=null, config=null, command={}
 let menu=true, lost=false, cars=1, snap=true, dirty=true
 let seconds=0, previous=0, accumulator=0, noticeUntil=0
 const active = () => !menu && !lost && !document.hidden &&
   !el('results').open && !el('paused').open && !el('preferences').open && !el('performance').open
 function itemAction(name) {
-  if(!active() || !race?.items || race.phase!=='racing') return
+  if(!active() || race?.phase!=='racing' || driver.finished) return
+  if(name==='nitro' ? race.kind!=='pure' : !race.items) return
   sound.unlock()
-  race.items[name]()
+  if(family.action(name)) return
+  if(name==='nitro') {
+    if(race.nitro()) sound.item('boost')
+  } else race.items[name]()
   itemUI(race)
 }
-const actions={use:()=>itemAction('use'),swap:()=>itemAction('swap')}
+const actions={use:(key='use')=>itemAction(key),swap:()=>itemAction('swap')}
 const itemUI=createItemUI(actions)
+el('nitro').onpointerdown=e=>{e.preventDefault();itemAction('nitro')}
+el('nitro').onclick=e=>{if(!e.detail) itemAction('nitro')}
 const { input, release } = controls({active,unlock:sound.unlock,reset:recover,toggle:pause,...actions})
+const family=createFamily({start,home,getRace:()=>race,input,garage,feedback:itemEvent,notify:message})
 const metrics = createMetrics(canvas, n=>{
   cars=n
   el('mode').textContent=n>1?' · '+n+' 车':' · 单车'
   suspend()
-},'V0.0.4 · 欢乐草原')
+},'V0.0.5')
 
 function message(text,duration=1800) {
   el('notice').textContent=text
   noticeUntil=performance.now()+duration
 }
 function itemEvent(id,event,type,source) {
-  if(driver.finished) return
-  if(id) {
-    if(source===0 && event==='hit') message('命中 '+race.rows[id].name,700)
+  if(driver.finished || !race) return
+  if(id!==race.self) {
+    if(source===race.self && event==='hit') audioUI.event('landed')
+    return
+  }
+  if(event==='hit' || event==='block' || event==='warning') {
+    audioUI.event(event==='hit' && type==='banana' ? 'slip':event)
     return
   }
   if(event==='swap') return sound.item('swap')
-  const name=itemRules[type].name
-  const words={use:name,pickup:'获得 '+name,block:'护盾挡住了'+name,hit:'受到'+name+'干扰',
-    warning:'当心追踪弹！',protect:'队友开启团队护盾'}
-  message(words[event],event==='warning'?1300:850)
-  sound.item(event==='use'?type:event==='protect'?'team':event==='warning'?'rocket':event)
+  const name=itemRules[type]?.name
+  if(!name) return
+  message(event==='pickup'?'获得 '+name:event==='protect'?'队友开启团队护盾':name,850)
+  sound.item(event==='use'?type:event==='protect'?'team':event)
 }
+function selectRoute(id) {
+  const next=id==='bay'?bay:grass
+  if(next===track) return
+  track=next
+  view.select(track)
+  driver=createDriver(track)
+  state=driver.state
+  dirty=snap=true
+  el('track').value=track.id
+  el('routeName').textContent=track.name
+}
+el('route').onclick=()=>selectRoute(track===grass?'bay':'grass')
+el('track').onchange=()=>selectRoute(el('track').value)
 function suspend() {
   release()
   // A browser interruption is not a deliberate drift exit.
-  state.charge=0
-  state.drifting=false
+  if(!family.playing) {state.charge=0; state.drifting=false}
   sound.pause()
   metrics.pause()
   previous=0
@@ -79,28 +105,48 @@ function start(options) {
   suspend()
   sound.unlock()
   menu=false
+  if(options?.track) selectRoute(options.track)
   config=options
   command={}
   driver.finished=false
-  if(options) race=createRace(track,driver,{...options,onEvent:itemEvent})
+  if(options) race=createRace(track,driver,{...options,onEvent:(...args)=>{
+    family.event(...args)
+    itemEvent(...args)
+  }})
   else {race=null;driver.reset()}
+  const net=!!options?.humans
+  el('restart').hidden=net && options.self!==0
+  el('restart').textContent=net?'结束比赛并返回房间':'重新开始'
+  el('retry').hidden=net && options.self!==0
+  el('retry').textContent=net?'返回房间再赛':'再赛一场'
+  el('home').textContent=net?'退出房间':'返回主菜单'
+  el('resultHome').textContent=net?'退出房间':'主菜单'
+  el('paused').querySelector('h2').textContent=net?'联机比赛仍在进行':'已暂停'
   el('menu').hidden=true
   el('hud').hidden=false
   for(const id of ['paused','setup','results']) if(el(id).open) el(id).close()
   el('raceHud').hidden=!race
   el('freeModeRow').hidden=!!race
-  el('mode').textContent=race?' · 竞速':cars>1?' · '+cars+' 车':' · 单车'
+  el('mode').textContent=net?' · 联机':race?' · 竞速':cars>1?' · '+cars+' 车':' · 单车'
   metrics.setField(race?.drivers.length || 0)
   metrics.reset()
   seconds=0
   snap=true
-  message(race?'':innerHeight>innerWidth?'推荐横屏，双手更好控制':'欢乐草原 · 自由驾驶',2500)
+  message(race?'':innerHeight>innerWidth?'推荐横屏，双手更好控制':track.name+' · 自由驾驶',2500)
   updateHud()
 }
 
 function updateHud() {
   itemUI(race)
-  const {boost,drifting,charge}=state
+  const {boost,drifting,charge,burn}=state
+  el('nitro').hidden=race?.kind!=='pure'
+  if(!el('nitro').hidden) {
+    const n=race.me.nitro, btn=el('nitro')
+    btn.classList.toggle('ready',n>=1)
+    btn.classList.toggle('firing',burn>0)
+    btn.style.setProperty('--fill',Math.min(100,n*100)+'%')
+    btn.querySelector('span').textContent=n>=1?'×'+Math.floor(n):burn>0?'喷射':'氮气'
+  }
   el('driftHud').hidden=!drifting && !boost
   if(drifting || boost) {
     const ready=charge>=tuning.drift.ready
@@ -113,8 +159,8 @@ function updateHud() {
   el('reset').disabled=race?.phase==='countdown'
   if(!race) return
   el('rank').textContent=race.rank+'/'+race.rows.length
-  el('lap').textContent=Math.min(laps,race.rows[0].score.completed+1)+'/'+laps
-  el('clock').textContent=clock(race.rows[0].score.time??race.elapsed)
+  el('lap').textContent=Math.min(laps,race.me.score.completed+1)+'/'+laps
+  el('clock').textContent=clock(race.me.score.time??race.elapsed)
   if(!el('countdown').hidden) el('countdown').textContent=race.countdown>0?String(Math.ceil(race.countdown)):'GO!'
 }
 
@@ -127,19 +173,19 @@ let nextBoard=0
 function results() {
   suspend()
   el('resultTitle').textContent=race.rows.length===1?'三圈完成':'第 '+race.rank+' 名'
-  el('resultTime').textContent=clock(race.rows[0].score.time)
-  el('victory').textContent=race.items ? winnerText() : ''
+  el('resultTime').textContent=clock(race.me.score.time)
+  el('victory').textContent=(race.items || family.playing) && race.winner ? winnerText() : ''
   standings()
   el('results').showModal()
   el('results').scrollTop=0
 }
 function standings() {
-  nextBoard=race.elapsed+.4
-  el('standings').replaceChildren(...race.order.map(({name,id,score,team},i)=>{
+  nextBoard=race.phase==='done'?Infinity:race.elapsed+.4
+  el('standings').replaceChildren(...race.order.map(({name,id,score,team,retired,absent},i)=>{
     const item=document.createElement('li')
-    if(!id) item.className='me'
+    if(id===race.self) item.className='me'
     if(team) item.classList.add('team-'+team)
-    const result=score.time===null ? '还差 '+Math.max(1,Math.ceil(track.length*laps-score.distance))+' m'
+    const result=score.time===null && (retired || absent) ? (retired?'已退出':'重连中') : score.time===null ? '还差 '+Math.max(1,Math.ceil(track.length*laps-score.distance))+' m'
       : clock(score.time)
     for(const text of [i+1,name,result]) {
       const span=document.createElement('span')
@@ -152,6 +198,7 @@ function standings() {
 function recover() {
   if (!active() || race?.phase==='countdown') return
   suspend()
+  if(family.action('recover')) return
   if(race) race.recover()
   else driver.recover()
   snap=true
@@ -184,15 +231,18 @@ el('start').onclick=()=>start(null)
 el('race').onclick=()=>el('setup').showModal()
 el('cancelSetup').onclick=()=>el('setup').close()
 el('go').onclick=()=>start(raceOptions())
-el('restart').onclick=el('retry').onclick=()=>start(config)
+el('restart').onclick=el('retry').onclick=()=>family.playing?family.again():start(config)
 el('results').oncancel=e=>e.preventDefault()
 el('pause').onclick=el('resume').onclick=pause
 el('reset').onclick=recover
-el('home').onclick=el('resultHome').onclick=()=>{
+el('home').onclick=el('resultHome').onclick=()=>{family.leave();home()}
+function home() {
+  for(const id of ['preferences','performance']) if(el(id).open) el(id).close()
   suspend()
   if(el('paused').open) el('paused').close()
   if(el('results').open) el('results').close()
-  race=null
+  race=config=null
+  driver.finished=false
   el('freeModeRow').hidden=false
   menu=true
   el('hud').hidden=true
@@ -240,49 +290,57 @@ let lastMenuFrame=-Infinity
 function frame(now) {
   const dt=previous?Math.min(.15,Math.max(0,(now-previous)/1000)):0
   previous=now
-  if (!lost && !document.hidden) {
-    if (active()) {
-      metrics.frame(now)
-      accumulator+=dt
+  const playing=active()
+  audioUI.scene(menu?'menu':playing?'race':'paused')
+  if(!lost && !document.hidden) {
+    const network=family.playing
+    if(network) family.update(dt)
+    if(playing || network || (race?.phase==='finishing' && el('results').open)) {
+      if(playing) metrics.frame(now)
       let impact=0, landing=0
-      while (accumulator>=tuning.dt) {
-        if(race) {
-          const winner=race.winner
-          race.tick(input)
-          if(race.items && !winner && race.winner) message(winnerText(),3000)
-          command=race.rows[0].intent||{}
-        } else {
-          command=assisted(track,driver,input,el('freeAssist').value)
-          driver.step(command)
+      const winner=race?.winner
+      if(!family.guest && (!network || family.connected)) {
+        accumulator+=dt
+        while(accumulator>=tuning.dt) {
+          if(race) {
+            race.tick(input)
+            command=race.me.intent||{}
+          } else {
+            command=assisted(track,driver,input,el('freeAssist').value)
+            driver.step(command)
+          }
+          accumulator-=tuning.dt
+          seconds+=tuning.dt
+          impact=Math.max(impact,state.impact)
+          landing=Math.max(landing,state.landing)
+          if(race?.phase==='done' || (driver.finished && playing)) break
+          if(state.rescue && !driver.finished) {
+            release()
+            snap=true
+            message(state.rescue+' · 已回到赛道')
+            break
+          }
         }
-        accumulator-=tuning.dt
-        seconds+=tuning.dt
-        impact=Math.max(impact,state.impact)
-        landing=Math.max(landing,state.landing)
-        if (driver.finished) break
-        if (state.rescue) {
-          release()
-          snap=true
-          message(state.rescue+' · 已回到赛道')
-          break
-        }
+      } else if(family.guest) {
+        seconds=race.elapsed
+        command=input
       }
-      if (document.hasFocus()) sound.update({...command,...state,impact,landing})
-      render(dt)
-      el('speed').textContent=Math.round(Math.abs(state.speed)*3.6)
-      el('gear').textContent=state.speed<-.2?'R':''
-      document.querySelector('.game .bar i').style.width=Math.min(100,Math.abs(state.speed)*100/tuning.limit)+'%'
-      updateHud()
-      if(now>noticeUntil) el('notice').textContent=state.grass?'草地减速':''
-      if(driver.finished) results()
-    } else if(race?.phase==='finishing' && el('results').open) {
-      // Allow teammates to finish while viewing the results. No second frame loop.
-      accumulator+=dt
-      while(accumulator>=tuning.dt && race.phase==='finishing') {
-        race.tick()
-        accumulator-=tuning.dt
+      if(playing) {
+        if(!winner && race?.winner && (race.items || network)) message(winnerText(),2700)
+        if(document.hasFocus()) sound.update({...command,...state,impact,landing})
+        render(dt)
+        el('speed').textContent=Math.round(Math.abs(state.speed)*3.6)
+        el('gear').textContent=state.speed<-.2?'R':''
+        document.querySelector('.game .bar i').style.width=Math.min(100,Math.abs(state.speed)*100/tuning.limit)+'%'
+        if(family.guest && family.delay!==null) el('mode').textContent=' · '+family.delay+'ms'
+        updateHud()
+        if(now>noticeUntil) el('notice').textContent=state.grass?'草地减速':''
       }
-      if(race.elapsed>=nextBoard || race.phase==='done') standings()
+      if(driver.finished && !el('results').open) {
+        for(const id of ['paused','preferences','performance']) if(el(id).open) el(id).close()
+        results()
+      } else if(el('results').open && (race.elapsed>=nextBoard || (race.phase==='done' && Number.isFinite(nextBoard)))) standings()
+      if(race?.phase==='done') accumulator=0
     } else {
       if(menu && now-lastMenuFrame>65) {
         seconds=now/1000
@@ -299,8 +357,8 @@ window.__WK_TEST__?.(()=>{
   const {position:p,quaternion:q}=driver.body
   return {x:p.x,y:p.y,z:p.z,yaw:Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.x*q.x)),
     ...state,...input,cars,seconds,paused:!active(),
-    choice:garage.choice,
-    race:race && {phase:race.phase,kind:race.kind,rank:race.rank,elapsed:race.elapsed,
+    choice:garage.choice,track:track.id,connected:family.connected,delay:family.delay,
+    race:race && {self:race.self,nitro:race.me.nitro,looks:race.drivers.map(d=>d.look),phase:race.phase,kind:race.kind,rank:race.rank,elapsed:race.elapsed,
       winner:race.winner?.id??null,team:race.winner?.team??null,
       inventory:race.items && race.rows.map(({slots,selected,team,shield,hit,boost})=>({slots,selected,team,shield,hit,boost})),
       boxes:race.items?.boxes.filter(b=>b.cooldown>0).length,
@@ -308,5 +366,5 @@ window.__WK_TEST__?.(()=>{
 })
 render(0)
 el('loading').hidden=true
-el('start').disabled=el('race').disabled=false
+el('family').disabled=el('start').disabled=el('race').disabled=false
 requestAnimationFrame(frame)

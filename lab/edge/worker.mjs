@@ -1,4 +1,6 @@
 // Sites test adapter. Do not count a short relay test as cross-region proof.
+import { family } from '../net/family.mjs'
+import { edgeFamily } from './family.mjs'
 import { relay } from './relay.mjs'
 import gate from './gate.html'
 import page from '../dist/index.html'
@@ -31,11 +33,12 @@ const deny = status => new Response(null, { status, headers })
 const login = (status, message = '') => new Response(gate.replace('<!--MESSAGE-->', message),
   { status, headers:{...headers,'Content-Type':'text/html; charset=utf-8'} })
 
-function upgrade(request, env) {
+function upgrade(request, env, path) {
   if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') return deny(426)
   const [client, server] = Object.values(new WebSocketPair())
   server.accept()
-  relay(server, env.DB, env.WK_PASS)
+  if (path==='/family') family(server,edgeFamily(env.DB))
+  else relay(server, env.DB, env.WK_PASS)
   return new Response(null, {status:101, webSocket:client})
 }
 
@@ -63,7 +66,7 @@ export default {
     if (!cookie || Number(cookie[1]) <= now || cookie[2] !== await signature(pass,cookie[1])) {
       return url.pathname === '/' ? login(200) : deny(403)
     }
-    if (url.pathname === '/room') return sameOrigin ? upgrade(request,env) : deny(403)
+    if (url.pathname === '/room' || url.pathname === '/family') return sameOrigin ? upgrade(request,env,url.pathname) : deny(403)
     const file = files.get(url.pathname)
     if (!file) return deny(404)
     return new Response(request.method === 'HEAD' ? null : file[0], {headers:{...headers,'Content-Type':file[1]+'; charset=utf-8'}})

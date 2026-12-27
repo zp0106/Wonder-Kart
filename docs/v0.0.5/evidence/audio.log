@@ -1,0 +1,18 @@
+✔ sound waits for unlock, reuses the graph and respects mute, pause and volume (5.42424ms)
+✔ engine revs with speed, tire noise requires ground, impact and landing differ (1.26635ms)
+✔ closed or unavailable audio can retry without leaking a partially built context (1.833361ms)
+✔ drift scrub follows charge and grounded state, boost decays and mutes (0.95016ms)
+✔ item sweeps reuse the unlocked graph, stop on pause and respect mute (1.320831ms)
+✔ attacker, victim, skid, defense and warning each produce distinct cues (0.826868ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 90.942644
+2026-12-26T19:39:06.708513+00:00 Chromium 156.0.8078.79 cloud Web Audio fixture
+PASS decoded MP3 with nonzero waveform, loop length 16 buffer seconds 16.239977324263037
+PASS decoded MP3 with nonzero waveform, loop length 21 buffer seconds 21.239977324263037
+PASS gesture, menu/race switch, independent sliders and mute gain, five feedback states, pause, return to menu

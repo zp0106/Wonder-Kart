@@ -33,9 +33,11 @@ export function driftControl(state, steer, drift, braking, t) {
 export function measureSlip(state, sideways, yawRate, t) {
   const spec = t.drift
   state.slip = state.speed > 1 ? Math.atan2(sideways,state.speed) : 0
+  state.charging=false
   // A straight run or simply holding the button earns no energy.
   if (state.drifting && state.grounded && !state.grass && state.speed >= spec.sustain &&
       Math.abs(state.slip)>spec.minimumSlip && Math.abs(yawRate)>spec.minimumYawRate && state.slip*yawRate>0) {
+    state.charging=true
     state.charge = Math.min(1,state.charge + t.dt/spec.chargeTime)
   }
 }

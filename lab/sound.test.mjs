@@ -175,7 +175,7 @@ test('item sweeps reuse the unlocked graph, stop on pause and respect mute', t =
     sounds.add(ctx.motors[2].value)
   }
   assert.equal(sounds.size,10)
-  assert.equal(ctx.motors.length,3)
+  assert.equal(ctx.motors.length,4)
   assert.equal(tone.peaks.length,10)
   sound.setVolume(0)
   sound.item('water')
@@ -184,4 +184,28 @@ test('item sweeps reuse the unlocked graph, stop on pause and respect mute', t =
   sound.item('pickup')
   assert.equal(tone.peaks.length,10)
   assert.equal(tone.value,0)
+})
+
+test('attacker, victim, skid, defense and warning each produce distinct cues', t=>{
+  const contexts=fixture(t), sound=createSound()
+  sound.unlock()
+  sound.update({})
+  const ctx=contexts[0]
+  assert.equal(sound.context(),ctx)
+  const alarm=ctx.gains.at(-1), events=new Set()
+  for(const type of ['landed','hit','slip','block']) {
+    sound.item(type)
+    events.add(ctx.motors[2].value)
+  }
+  assert.equal(events.size,4)
+  sound.item('warning')
+  assert.equal(alarm.peaks.length,3)
+  sound.item('pickup')
+  assert.equal(alarm.peaks.length,3)
+  sound.pause()
+  assert.equal(alarm.value,0)
+  sound.setVolume(0)
+  sound.update({})
+  sound.item('warning')
+  assert.equal(alarm.peaks.length,3)
 })

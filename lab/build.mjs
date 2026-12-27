@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 
 await mkdir('dist', { recursive: true })
 await build({
-  entryPoints: ['entry.mjs'], loader: {'.html': 'text'}, bundle: true, minify: true, outfile: 'dist/app.js',
+  entryPoints: ['entry.mjs'], loader: {'.html': 'text', '.mp3': 'dataurl'}, bundle: true, minify: true, outfile: 'dist/app.js',
   target: 'es2020', legalComments: 'inline',
   banner: { js: '/*! See NOTICES.txt for third-party terms. */' }
 })

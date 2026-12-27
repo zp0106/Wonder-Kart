@@ -15,7 +15,8 @@ export function createEffects(scene) {
 
   function emit(hull,state,t) {
     const sliding=state.drifting && state.grounded && Math.abs(state.slip)>driftSpec.minimumSlip
-    if(!sliding && !state.boost) return
+    const boost=Math.max(state.boost,state.burn||0)
+    if(!sliding && !boost) return
     hull.updateMatrix()
     function shard(x,y,z,r,length,pitch,yaw,color) {
       spark.position.set(x,y,z)
@@ -37,9 +38,9 @@ export function createEffects(scene) {
             r,.08+(1-u)*.19,h*(2*u-1),side*.3,j%3?glow:charged?hot:blue)
         }
       }
-      if(state.boost>0) {
+      if(boost>0) {
         const x=side*.41
-        const size=Math.min(1,state.boost*5)*(.94+.06*Math.sin(45*t+side))
+        const size=Math.min(1,boost*5)*(.94+.06*Math.sin(45*t+side))
         shard(x,-.305,1.67+.54*size,.175*size,.92*size,0,0,blue)
         shard(x,-.265,1.67+.33*size,.16*size,.61*size,0,0,ice)
         shard(x,-.235,1.68+.21*size,.13*size,.39*size,0,0,white)
