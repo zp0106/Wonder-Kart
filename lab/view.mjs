@@ -52,14 +52,12 @@ export function createView(canvas,track,limit) {
       camera.near=.12
       camera.fov=portrait?57:42
       camera.updateProjectionMatrix()
-      if(portrait) {
-        camera.position.set(0,2.29,-32+Math.max(6.65,3.56/camera.aspect))
-        camera.lookAt(0,.87,-32)
-      } else {
-        const gap=Math.max(5.35,9/camera.aspect)
-        camera.position.set(0,2.19,-32+gap)
-        camera.lookAt(0,.97,-32)
-      }
+      // The ground height changes with the selected course. Keep the menu
+      // camera and look target aligned with the road-relative kart preview.
+      const p=track.at(32)
+      const gap=portrait?Math.max(6.65,3.56/camera.aspect):Math.max(5.35,9/camera.aspect)
+      camera.position.set(p.x+Math.sin(p.yaw)*gap,p.y+(portrait?2.29:2.19),p.z+Math.cos(p.yaw)*gap)
+      camera.lookAt(p.x,p.y+(portrait?.87:.97),p.z)
     } else follow(driver,dt,snap)
     pose(driver,track,cars,seconds,menu,portrait,race?.opponents,camera)
     items(race,seconds,camera)

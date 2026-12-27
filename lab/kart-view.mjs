@@ -135,17 +135,21 @@ export function createKarts(scene) {
   function pose(driver,track,cars,seconds,menu,portrait,rivals=null,camera=null) {
     const {body,car,state}=driver
     if (menu) {
-      const yaw=2.44
-      chassis.rotation.set(0,yaw,0)
-      chassis.position.set(portrait?.08:1.92,.549,-32)
+      // Keep the preview above the selected course, including bridge and hill grades.
+      // The menu camera uses this same road anchor (s=32).
+      const p=track.at(32,portrait?.08:1.92)
+      const yaw=p.yaw+2.44, pitch=Math.atan(p.slope)
+      chassis.rotation.set(pitch,yaw,0,'XYZ')
+      chassis.position.set(p.x,p.y+.549,p.z)
       for (let i=0;i<4;i++) {
         const wheel=localWheels[i]
         wheel.position.set(i%2?.87:-.87,-.209,i<2?-.86:.86)
         wheel.position.applyQuaternion(chassis.quaternion).add(chassis.position)
-        wheel.rotation.set(0,yaw+(i<2?-.18:0),0)
+        wheel.quaternion.copy(chassis.quaternion)
+        if(i<2) wheel.rotateY(-.18)
       }
-      shade.position.set(chassis.position.x,.018,-32)
-      shade.rotation.set(0,yaw,0)
+      shade.position.set(p.x,p.y+.018,p.z)
+      shade.rotation.set(pitch,yaw,0,'XYZ')
       shade.material.opacity=.56
     } else {
       chassis.position.copy(body.position)
