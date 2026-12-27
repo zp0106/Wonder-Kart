@@ -1,0 +1,91 @@
+✖ reject damaged, unknown, stale and partial quota writes (2.603229ms)
+✖ Rainbow Bay | driving the pier via regular controls counts three laps without clipping the island (756.960267ms)
+✖ 峡谷两条线路与儿童三圈 (16047.141249ms)
+✔ V0.0.3 | two linked turn exits count measured slip and propel the kart beyond road speed (310.180189ms)
+✖ 车型 | 原地同发，15 种车身两秒加速及普通极速 (6142.969399ms)
+PASS eight seats, shared server race and moderation
+PASS configuration, countdown, deduplicated swap, role transfer, all-background pause/resume
+PASS token rotation, rejoin, host exit without false win, rematch with AI
+✔ harbor: three human WS seats earn distinct boxes, consume actions once, and see the same two hits (9228.586416ms)
+✖ 三圈、主路、近道与特技快照 (83453.945534ms)
+8 karts; player finish (s), rank, completed laps, AI order swaps, player gains/losses, AI braking/contact/rescue steps, drift/boost steps 68.26158851346166 2 3 43 8 3 3709 97 5 1429 618
+nitro uses 3 short boost steps 176 charge during nitro 195 peak km/h 150.1795256748777
+✖ replicas retain official standings, exact clocks and independent slots on all eight tracks (20406.63593ms)
+ℹ tests 144
+ℹ pass 138
+ℹ fail 6
+--- focused ---
+✔ V0.9 raw and V1.0 export restore with confirmation, rollback and receipt union (20.063605ms)
+✔ reject damaged, unknown, stale and partial quota writes (0.6952ms)
+pier traversals 3 three laps (s) 72.54256725466739
+✔ Rainbow Bay | closed graded bridge, opposing turns and a shorter legal pier (304.443593ms)
+✔ Rainbow Bay | driving the pier via regular controls counts three laps without clipping the island (17923.671139ms)
+✔ Rainbow Bay | team items and independent AI finish on the main course (43868.606259ms)
+  rescues: 0,
+✔ 峡谷两条线路与儿童三圈 (75498.471313ms)
+1260 looks, peak triangles for body + trim + character 20248
+✔ 1260 base looks carry from menu to moving kart without moving the physics body (3232.002189ms)
+✔ ten exclusive suits, ten shared wraps, six free paints and no geometry mutation (543.330769ms)
+✔ new drivers have distinct poses and switching back to a classic clears motion (27.501411ms)
+body 0–14 km/h [2 s, 7 s] [[70.97,114.67],[72.39,116.94],[70.97,116.94],[78.77,119.94],[79.48,122.94],[84.45,125.94],[85.16,128.94],[88.71,132.94],[92.26,137.94],[82.32,123.94],[86.58,130.94],[83.74,125.94],[90.13,134.94],[86.58,127.94],[91.55,136.94]]
+✔ 车型 | 原地同发，15 种车身两秒加速及普通极速 (7388.986723ms)
+✔ 车型 | 房间按车身计算，外观与客户端自报数值均不改变动力 (593.556489ms)
+✔ 车型 | 同一手动指令实测抓地、转向、漂移、氮气蓄能和松键小喷 (1772.471819ms)
+✔ 越野与沙暴在相同起点的路面响应 (824.426294ms)
+{
+  mainLength: 1478.2411115438285,
+  passes: 6,
+  lines: [
+    Set(1) { 'main' },
+    Set(2) { 'cut', 'main' },
+    Set(2) { 'main', 'cut' }
+  ],
+  awards: [ 46, 39, 130 ],
+  length: 1482.2825200510272,
+  main: Set(3) { 2, 0, 1 },
+  cut: Set(2) { 1, 2 },
+  pads: Set(3) { 2, 0, 1 },
+  tricks: [ 0, 1, 2 ],
+  surfaces: Set(4) { 'road', 'puddle', 'quicksand', 'target' },
+  resets: 0,
+  flights: 41,
+  times: [ 145.04223789142355, 149.94539703130698, 141.1381518351619 ]
+}
+✔ 三圈、主路、近道与特技快照 (139279.918411ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 141435.864281
+✔ replicas retain official standings, exact clocks and independent slots on all eight tracks (22553.343638ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23309.528022
+✔ actual boxes use pickup order for human and AI, independent of teams and later overtakes (8792.653194ms)
+✔ plate ownership, clear, backup and independent AI performance (9355.753653ms)
+✔ icefall official green timing, wake and manual boost window travel to replica (3143.558108ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22838.458957
+PASS cross-origin, binary, malformed input, extra field, name, bad pass and missing room rejected
+PASS single-client echo, roster, full room rejected
+PASS bidirectional sequence order, state and room isolation
+PASS disconnect, seat reservation, resume, token rotation, replay rejection and echo
+PASS sequence and state range checks, burst limit, leave and empty-room expiry
+2026-12-27T17:38:01.587Z PASS
+PASS unset, empty, too short and whitespace-only passwords disable rooms
+PASS token takeover and stale close cannot remove current session
+PASS handshake timeout and expired reservation, elapsed ms 20505

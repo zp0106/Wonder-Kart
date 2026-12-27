@@ -48,7 +48,7 @@ monitor="""
 observe="""
 () => {
   // Keep normal pickup physics and order. Only the injected test profile
-  // controls randomness during race construction, so both seats roll rockets.
+  // controls randomness during race construction, leader gets a banana, challenger a rocket.
   const original=Math.random
   Math.random=()=>.01+original()*.01
   window.restoreRoll=()=>{Math.random=original}
@@ -58,8 +58,8 @@ observe="""
   // the remote browser. No test code writes inventory or simulation state.
   const scan=setInterval(()=>{
     const {race,track}=snapshot()
-    if (race && race.inventory.every(c=>c.slots[0]==='rocket') && race.boxes>=2) {
-      window.pickup={elapsed:race.elapsed,track,boxes:race.boxes}
+    if (race && ['banana','rocket'].every(id=>race.inventory.some(c=>c.slots[0]===id)) && race.boxes>=2) {
+      window.pickup={elapsed:race.elapsed,track,boxes:race.boxes,attacker:race.inventory.findIndex(c=>c.slots[0]==="rocket")}
       clearInterval(scan)
     }
   },50)
@@ -93,25 +93,17 @@ def combat(a,d):
     frame.evaluate('restoreRoll()')
     frame.wait_for_function("window.pickup?.track==='harbor'",polling=50)
     print('PASS live pickups',frame.evaluate('pickup'),flush=True)
-  a.locator('#useItem').tap()
+  attacker=a.evaluate('pickup.attacker')
+  assert attacker==d.evaluate('pickup.attacker')
+  if attacker==0:a.locator('#useItem').tap()
+  else:d.locator('#useItem').press('e')
   for frame in (a,d):
-    frame.wait_for_function("cues.some(c=>c[2][1][0]>0 && c[2][1][1]==='rocket')",polling=50)
-  d.locator('#useItem').press('e')
-  for frame in (a,d):
-    # The two seats see the same 1.35s hit. Waiting for seat A's recovery
-    # before sampling seat B loses that transient state. Inspect the cue
-    # captured at each seat's UI update, then wait for both to recover.
-    frame.wait_for_function("cues.some(c=>c[2][0][0]>0 && c[2][0][1]==='rocket')",polling=50)
-  for frame in (a,d):
+    frame.wait_for_function("cues.some(c=>c[2][%d][0]>0 && c[2][%d][1]==='rocket')"%(1-attacker,1-attacker),polling=50)
     frame.wait_for_function("snapshot().race.inventory.every(c=>!c.hit)")
     cues=frame.evaluate('cues')
     own=frame.evaluate('snapshot().race.self')
-    assert {'warning','hit','landed'} <= {c[0] for c in cues},cues
-    for cue,elapsed,rows in cues:
-      if cue in ['hit','landed']:
-        amount,kind=rows[own if cue=='hit' else 1-own]
-        assert amount>0 and kind=='rocket',cues
-    print('PASS seat',own,'harbor touch/keyboard duel, both hits synced, effects recovered',cues,flush=True)
+    assert ('landed' if own==attacker else 'hit') in [c[0] for c in cues],cues
+    print('PASS seat',own,'rank pickup, rocket hit synced and recovered',cues,flush=True)
 
 server=subprocess.Popen(['node','qa/actual-peer-local.mjs' if rtc else 'qa/peer-fixture.mjs'],stdout=subprocess.PIPE,text=True)
 if not duel:
@@ -127,6 +119,8 @@ try:
   errors=[];sockets=[0,0]
   ws_url=url.replace('http:', 'ws:')
   def count(ws,i):
+   if duel:
+    ws.on('framesent',lambda raw:print('close at',i,round(time.monotonic(),2),raw.split('game-close')[-1][:64],flush=True) if 'game-close' in str(raw) else None)
    if not ws.url.startswith(ws_url):errors.append('Unexpected external socket')
    else:sockets[i]+=1
   def local(route):
@@ -185,7 +179,13 @@ try:
   if duel:
    for frame in frames:frame.evaluate(observe)
   A.locator('#familyStart').click()
-  for f in (A,D):f.locator('#raceHud').wait_for(state='visible',timeout=30000)
+  try:
+   for f in (A,D):f.locator('#raceHud').wait_for(state='visible',timeout=30000)
+  except Exception:
+   print('page errors',errors)
+   if duel:
+    for frame in frames:print('detached' if frame.is_detached() else frame.evaluate("[document.querySelector('#bootError textarea')?.value,window.snapshot?.().race?.phase]"))
+   raise
   print('PASS both players start a race using already established bridge',flush=True)
   if duel:
    try:combat(*frames)

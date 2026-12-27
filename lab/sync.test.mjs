@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {track,bay,ranch,harbor,canyon,oasis,glacier} from './track.mjs'
+import {track,bay,ranch,harbor,canyon,oasis,glacier,falls} from './track.mjs'
 import {createDriver} from './driving.mjs'
 import {createRace,nitroSpec} from './race.mjs'
 import {snapshot,receiveFrame,smooth} from './sync.mjs'
@@ -30,13 +30,18 @@ test('pure racing banks drift independently of short boosts and allows consecuti
   assert.ok(spent>=2 && short && chargeDuringBurn && peak>118)
 })
 
-test('replicas retain official standings, exact clocks and independent slots on all seven tracks',()=>{
+test('replicas retain official standings, exact clocks and independent slots on all eight tracks',()=>{
   const humans=[{name:'A',mode:'expert'},{name:'B',mode:'child'}]
-  for(const route of [track,bay,ranch,harbor,canyon,oasis,glacier]) for(const kind of ['pure','solo','team']){
+  for(const route of [track,bay,ranch,harbor,canyon,oasis,glacier,falls]) for(const kind of ['pure','solo','team']){
     const options={humans,opponents:1,kind}
     const host=createRace(route,createDriver(route),options)
     const guest=createRace(route,createDriver(route),{...options,self:1})
-    for(let i=0;i<440;i++) host.tick()
+    // Capture active cooldown at pickup. The launch boost can now put
+    // the first row more than one respawn interval behind at tick 440.
+    for(let i=0;i<510;i++){
+      host.tick()
+      if(kind==='pure'?i>=439:host.rows[1].slots.some(Boolean)&&host.rows[1].score.distance>35)break
+    }
     const frame=JSON.parse(JSON.stringify(snapshot(host)))
     assert.ok(receiveFrame(guest,frame,20))
     smooth(guest,35,.015)
@@ -81,10 +86,10 @@ test('eight human grid on the bay fits a family frame, including recent effects'
   assert.deepEqual(guest.rows.map(r=>r.slots),host.rows.map(r=>r.slots))
 })
 
-test('nitro lasts 3.45 s and outpaces ordinary full throttle with the same kart',()=>{
+test('nitro lasts 4 s and outpaces ordinary full throttle with the same kart',()=>{
   const opts={kind:'pure',mode:'child',opponents:0}
   const r=createRace(track,createDriver(track),opts)
-  assert.equal(nitroSpec.duration,3.45)
+  assert.equal(nitroSpec.duration,4)
   while(r.phase==='countdown') r.tick()
   const d=r.me.driver
   r.me.nitro=1
@@ -92,7 +97,7 @@ test('nitro lasts 3.45 s and outpaces ordinary full throttle with the same kart'
   const normal=createDriver(track)
   normal.reset(track.arch-5)
   const samples=[]
-  for(let i=0;i<209;i++) {
+  for(let i=0;i<242;i++) {
     r.tick()
     if(i<60) normal.step({drive:true})
     if(i===59){
@@ -102,6 +107,6 @@ test('nitro lasts 3.45 s and outpaces ordinary full throttle with the same kart'
     if(d.state.thrust===3) samples.push(i)
   }
   console.log('nitro powered frames at 60 Hz',samples.length)
-  assert.ok(Math.abs(samples.length-207)<=1)
+  assert.ok(Math.abs(samples.length-240)<=1)
   assert.equal(d.state.burn,0)
 })

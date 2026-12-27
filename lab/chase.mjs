@@ -26,7 +26,7 @@ export function chase(camera,track,limit) {
     const road=track.nearest(x,z)
     const preview=5+velocity*3
     const ahead=track.nearest(x-preview*dx,z-preview*dz)
-    const gap=portrait?Math.max(7.05,3.14/camera.aspect):6.55
+    const gap=surge*.33+(portrait?Math.max(7.05,3.14/camera.aspect):6.55)
     const back=track.nearest(x+gap*dx,z+gap*dz)
     const ground=road.y
     // Raise the view outside a fence and look over the crest on the landing side.

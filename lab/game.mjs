@@ -22,6 +22,7 @@ import { createMetrics } from './metrics.mjs'
 const el = id => document.getElementById(id)
 const canvas = document.querySelector('canvas')
 const view = createView(canvas,track,tuning.limit)
+window.wkBoot.phase="界面初始化"
 const garage = createGarage(view)
 let driver = createDriver(track)
 const sound = createSound()
@@ -54,7 +55,7 @@ const metrics = createMetrics(canvas, n=>{
   cars=n
   el('mode').textContent=n>1?' · '+n+' 车':' · 单车'
   suspend()
-},'V1.0.1')
+},'V1.1')
 
 function message(text,duration=1800) {
   el('notice').textContent=text
@@ -91,7 +92,7 @@ const markRoute=setupCourses(selectRoute)
 function suspend() {
   release()
   // A browser interruption is not a deliberate drift exit.
-  if(!family.playing) {state.charge=0; state.drifting=false}
+  if(!family.playing) {state.charge=0; state.drifting=false; state.jetWindow=state.turnSign=0}
   sound.pause()
   metrics.pause()
   previous=0
@@ -125,7 +126,7 @@ function start(options) {
   driver.finished=false
   const look=options?.humans?.[options.self]?.look ?? garage.choice
   view.customize(look)
-  if(options) race=createRace(track,driver,{...options,look,onEvent:(...args)=>{
+  if(options) race=createRace(track,driver,{aiSeed:Math.random()*4294967296,...options,look,onEvent:(...args)=>{
     family.event(...args)
     itemEvent(...args)
   }})
@@ -164,11 +165,12 @@ function updateHud() {
     btn.style.setProperty('--fill',Math.min(100,n*100)+'%')
     btn.querySelector('span').textContent=n>=1?'×'+Math.floor(n):burn>0?'喷射':'氮气'
   }
-  el('driftHud').hidden=!drifting && !boost
-  if(drifting || boost) {
+  const tip=state.jetWindow>0?'🔥 点油门小喷':state.kick>0?'🚦 起步喷射':state.tow>0?'💨 尾流冲刺':race?.elapsed<1.15?({early:'起步太早',late:'起步稍晚'})[state.grade]:null
+  el('driftHud').hidden=!drifting && !boost && !tip
+  if(drifting || boost || tip) {
     const ready=charge>=tuning.drift.ready
-    el('driftLabel').textContent=drifting ? ready?'松开小喷':'漂移蓄能' : '小喷加速'
-    const ratio=drifting?charge:boost/(tuning.drift.boostMin+tuning.drift.boostExtra)
+    el('driftLabel').textContent=tip || (drifting ? ready?'松漂移':'漂移蓄能' : '小喷加速')
+    const ratio=tip?1:drifting?charge:boost/(tuning.drift.boostMin+tuning.drift.boostExtra)
     el('driftFill').style.width=ratio*100+'%'
     el('driftFill').style.background=ready||!drifting?'#ffca34':'#61eaff'
   }
@@ -262,6 +264,20 @@ el('results').oncancel=e=>e.preventDefault()
 el('pause').onclick=el('resume').onclick=pause
 el('reset').onclick=recover
 el('home').onclick=el('resultHome').onclick=()=>{family.leave();home()}
+// Handle taps even when iOS suppresses the synthetic click after a gesture.
+for(const id of ['retry','resultHome','pause','resume','home','reset','restart','go']){
+  const button=el(id)
+  let touch
+  button.addEventListener('touchstart',e=>{touch=e.changedTouches[0].identifier},{passive:true})
+  button.addEventListener('touchcancel',()=>{touch=null})
+  button.addEventListener('touchend',e=>{
+    const t=[...e.changedTouches].find(t=>t.identifier===touch)
+    if(!t || !e.cancelable)return
+    touch=null
+    e.preventDefault()
+    if(button.contains(document.elementFromPoint(t.clientX,t.clientY))) button.click()
+  },{passive:false})
+}
 function home() {
   for(const id of ['preferences','performance','fullHelp']) if(el(id).open) el(id).close()
   suspend()
@@ -294,10 +310,13 @@ canvas.addEventListener('webglcontextlost',e=>{
   e.preventDefault()
   lost=true
   suspend()
+  window.wkBoot.gl='lost'
   message('图形中断，等待恢复',Infinity)
+  setTimeout(()=>{if(lost){window.wkBoot.phase='上下文丢失';window.wkBoot.fail()}},8000)
 })
 canvas.addEventListener('webglcontextrestored',()=>{
   lost=false
+  window.wkBoot.gl='restored'
   resize()
   snap=true
   message('已恢复')
@@ -305,7 +324,15 @@ canvas.addEventListener('webglcontextrestored',()=>{
 
 let lastCue=0
 let lastMenuFrame=-Infinity
-function frame(now) {
+function frame(now){
+  try{advance(now)}catch(error){
+    release()
+    window.wkBoot.phase='比赛运行'
+    for(const d of document.querySelectorAll('dialog[open]'))d.close()
+    window.wkBoot.fail(error)
+  }
+}
+function advance(now) {
   const dt=previous?Math.min(.15,Math.max(0,(now-previous)/1000)):0
   previous=now
   const playing=active()
@@ -358,7 +385,7 @@ function frame(now) {
         document.querySelector('.game .bar i').style.width=Math.min(100,Math.abs(state.speed)*100/driver.limit)+'%'
         if(family.guest && family.delay!==null) el('mode').textContent=' · '+family.delay+'ms'
         updateHud()
-        if(now>noticeUntil) el('notice').textContent=state.grass?(track.series==='desert'?'沙丘减速':track.id==='glacier'?'积雪减速':'草地减速'):state.surface==='ice'?'❄ 冰面 · 提前刹车':state.surface==='quicksand'?'⌛ 流沙减速':state.surface==='sand'?'浮沙减速':''
+        if(now>noticeUntil) el('notice').textContent=state.grass?(track.series==='desert'?'沙丘减速':track.series==='polar'?'积雪减速':'草地减速'):state.surface==='ice'?'❄ 冰面 · 提前刹车':state.surface==='quicksand'?'⌛ 流沙减速':state.surface==='sand'?'浮沙减速':''
       }
       if(driver.finished && !el('results').open) {
         for(const id of ['paused','preferences','performance']) if(el(id).open) el(id).close()
@@ -388,6 +415,7 @@ window.__WK_TEST__?.(()=>{
       boxes:race.items?.boxes.filter(b=>b.cooldown>0).length,
       rows:race.rows.map(({score,driver})=>[score.distance,score.completed,score.time,driver.state.offset])}}
 })
+window.wkBoot.phase="首帧"
 render(0)
 el('loading').hidden=true
 el('family').disabled=el('start').disabled=el('race').disabled=false

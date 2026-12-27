@@ -23,7 +23,7 @@ export function createGarage(view) {
         const b=document.createElement('button')
         b.dataset[key]=i
         b.setAttribute('aria-label',key==='color'?'车漆 '+(i+1):label)
-        b.setAttribute('aria-pressed',look[key]===i)
+        b.setAttribute('aria-pressed',(look[key]??0)===i)
         if(key==='color') b.style.backgroundColor=label
         else if(!i && (key==='outfit' || key==='skin')) b.textContent=label
         else {

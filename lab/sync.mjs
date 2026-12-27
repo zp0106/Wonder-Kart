@@ -2,7 +2,7 @@
 // All browsers render snapshots. Extrapolation is capped so a stalled socket cannot
 // send a kart through the next corner. No client-supplied poses or inventory.
 const q=n=>Math.round(n*1000)/1000
-const fields=['s','offset','speed','grounded','grass','charge','slip','drifting','boost','burn','impact','landing','thrust','surface']
+const fields=['s','offset','speed','grounded','grass','charge','slip','drifting','boost','burn','impact','landing','thrust','surface','kick','tow','grade','jetWindow']
 const packed=v=>typeof v==='number'?q(v):v
 const xyz=p=>[q(p.x),q(p.y),q(p.z)]
 export function snapshot(race) {

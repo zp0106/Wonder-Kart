@@ -45,8 +45,9 @@ test('item pools interpolate by rank and exclude team shields outside teams',()=
     assert.equal(!!first.team,team)
     assert.equal(!!last.team,team)
     assert.ok(first.shield>last.shield && first.banana>last.banana)
-    assert.ok(last.rocket>first.rocket && last.water>first.water && last.boost>first.boost)
-    assert.ok(first.rocket && last.shield)
+    const middle=sample(.5,team)
+    assert.ok(Object.keys(first).every(k=>["shield","banana","team"].includes(k)))
+    assert.ok(middle.rocket>last.rocket && middle.cloud>last.cloud && last.boost>middle.boost && last.super>middle.super)
   }
 })
 test('equal grids 1v1 through 4v4, isolated pure mode, no pre-start items',()=>{

@@ -9,9 +9,9 @@ with sync_playwright() as pw:
  const real=requestAnimationFrame
  window.requestAnimationFrame=fn=>{if(!window.kart)return real(fn);window.step=fn}
  """)
- p.goto('http://127.0.0.1:8130/')
+ p.goto('http://127.0.0.1:8141/')
  p.wait_for_function('!!window.kart')
- for i,t in enumerate(['grass','ranch','bay','harbor','canyon','oasis','glacier']):
+ for i,t in enumerate(['grass','ranch','bay','harbor','canyon','oasis','glacier','falls']):
   kind=['pure','solo','team'][i%3]
   mode=['child','expert','casual'][i%3]
   data=p.evaluate("""([t,kind,mode])=>{

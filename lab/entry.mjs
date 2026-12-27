@@ -13,8 +13,7 @@ if (new URLSearchParams(location.search).get('lab') === '1') {
     }
   })
 } else {
-  import('./game.mjs').catch(() => {
-    document.getElementById('loading').textContent = '无法启动 3D 场景，请使用支持 WebGL 2 的浏览器并刷新。'
-    document.getElementById('loading').hidden = false
-  })
+  const boot=window.wkBoot
+  boot.phase='动态模块'
+  import('./game.mjs').then(()=>{boot.ready=true}).catch(boot.fail)
 }

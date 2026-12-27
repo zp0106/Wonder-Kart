@@ -50,7 +50,7 @@ export function deviceView(root,track){
       const time=field?.time??0
       const q=track.at(d.s,lateral(d,time))
       g.position.set(q.x,q.y,q.z)
-      if(kind==='gate') g.children.at(-1).visible=Math.sin(time*12)>0
+      if(kind==='gate') g.children[g.children.length-1].visible=Math.sin(time*12)>0
       if(kind!=='crate')return
       const left=(field?.broken[track.devices.indexOf(d)]??0)-time
       g.visible=left<=0||left>8.35

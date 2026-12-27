@@ -13,8 +13,8 @@ const gas={drive:true}
 const hz=Math.round(1/tuning.dt)
 const round=n=>Number(n.toFixed(2))
 
-test('车型 | 原地同发，13 种车身两秒加速及普通极速',()=>{
-  const targets=[117,117,117,120,123,126,129,133,138,124,131,126,135]
+test('车型 | 原地同发，15 种车身两秒加速及普通极速',()=>{
+  const targets=[117,117,117,120,123,126,129,133,138,124,131,126,135,128,137]
   assert.deepEqual(motors.map(m=>m.speed),targets)
   const runs=[]
   for(const body of motors.keys()) {
@@ -33,10 +33,10 @@ test('车型 | 原地同发，13 种车身两秒加速及普通极速',()=>{
     assert.ok(Math.abs(top-targets[body])<(body<3 ? 3 : .5))
     const result=[round(launch),round(top)]
     if(body===1 || body===2) assert.ok(result[0]>=runs[0][0])
-    if(body>=3 && body!==9 && body!==11) assert.ok(result.every((speed,j)=>speed>runs[body-1][j]))
+    if(body>=3) {const prior=({9:4,11:4,13:11})[body]??body-1;assert.ok(result.every((speed,j)=>speed>runs[prior][j]))}
     runs.push(result)
   }
-  console.log('body 0–12 km/h [2 s, 7 s]',JSON.stringify(runs))
+  console.log('body 0–14 km/h [2 s, 7 s]',JSON.stringify(runs))
 })
 
 test('车型 | 房间按车身计算，外观与客户端自报数值均不改变动力',()=>{
@@ -69,7 +69,7 @@ test('车型 | 同一手动指令实测抓地、转向、漂移、氮气蓄能�
     for(let i=0;i<41;i++) race.tick({drive:true,steer:.6,drift:true})
     const {charge,speed}=d.state
     assert.ok(charge>=tuning.drift.ready)
-    for(let i=0;i<12;i++) race.tick(gas)
+    race.tick({drive:false});assert.ok(d.state.jetWindow>0);for(let i=0;i<11;i++) race.tick(gas)
     assert.equal(d.state.thrust,1)
     return [frictionSlip,steering,charge,race.me.nitro,d.state.speed-speed]
   }

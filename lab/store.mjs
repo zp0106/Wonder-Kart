@@ -1,11 +1,11 @@
-import {characters,bodies,colors,outfits,skins} from './models.mjs'
+import {characters,bodies,colors,outfits,skins,plates} from './models.mjs'
 import {prices,owns} from './collection.mjs'
 import {wishList} from './wish.mjs'
 import {motors} from './motors.mjs'
 
 const el=id=>document.getElementById(id)
-export const catalog={body:bodies,character:characters,skin:skins,outfit:outfits,color:colors}
-export const gallery={body:'bodies',character:'characters',skin:'skins',outfit:'outfits',color:'colors'}
+export const catalog={plate:plates,body:bodies,character:characters,skin:skins,outfit:outfits,color:colors}
+export const gallery={plate:'plates',body:'bodies',character:'characters',skin:'skins',outfit:'outfits',color:'colors'}
 const attributes={speed:'极速',power:'加速',grip:'抓地',turn:'转向',charge:'蓄能',jet:'小喷'}
 
 function comparison(key,i,current) {
@@ -13,10 +13,11 @@ function comparison(key,i,current) {
   panel.replaceChildren()
   if(key!=='body') {
     const label=document.createElement('b')
-    label.textContent=key==='skin'?'全车型通用':key==='outfit'?'需拥有对应车手':'专属造型与动作'
+    label.textContent=key==='plate'||key==='skin'?'全车型通用':key==='outfit'?'需拥有对应车手':'专属造型与动作'
     panel.append(label,document.createElement('br'),'只改变外观')
     return
   }
+  if(i===13||i===14)panel.append(i===13?'雪橇防滑 · 冰上转向98%':'高速连漂 · 冰上转向85%')
   if(i===11) panel.append("冰面防滑 · 冰上转向保留93%")
   if(i===9) panel.append('沙地与土路强化')
   const now=motors[current],next=motors[i]

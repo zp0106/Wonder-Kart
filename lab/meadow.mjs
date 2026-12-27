@@ -56,7 +56,7 @@ function pavement(scene, track) {
   const coastal=track.series==='coast'
   const docks=track.id==='harbor'
   const ranch=track.id==='ranch'
-  const grass = track.id==="glacier"?[0xe4faff,0xd3f2ff,0xa9e8ff,0xbfeeff]:track.devices?[0xffcc71,0xf5bd5e,0xf2a448,0xf9b057]:[0xa9dd45, 0xa1d642, 0x90cf3a, 0x8dcc37]
+  const grass = track.series==="polar"?[0xe4faff,0xd3f2ff,0xa9e8ff,0xbfeeff]:track.devices?[0xffcc71,0xf5bd5e,0xf2a448,0xf9b057]:[0xa9dd45, 0xa1d642, 0x90cf3a, 0x8dcc37]
   for (let i = 0; i < slices.length; i++) {
     const a = slices[i], b = slices[(i+1) % slices.length]
     const tile = Math.floor((a.s + .0001)/step)
@@ -64,7 +64,7 @@ function pavement(scene, track) {
     // Subtle colour falloff towards the tarmac edges.
     const band = (l,r,u,t,color) => floor.quad(color,point(a,l),point(a,r),point(b,t),point(b,u))
     const bridge=track.bridge && a.s>track.bridge.start && a.s<track.bridge.end
-    const tarmac=track.id==="glacier"?0x596897:track.devices?0x966357:coastal ? bridge ? 0x465776 : 0x516b82 : ranch ? 0x756976 : 0x61697b
+    const tarmac=track.series==="polar"?0x596897:track.devices?0x966357:coastal ? bridge ? 0x465776 : 0x516b82 : ranch ? 0x756976 : 0x61697b
     const timber=docks && bridge
     band(-w+.72,w-.72,-v+.72,v-.72,timber ? tile%2 ? 0xbe7040 : 0xd48850 : tarmac)
     if (a.pier!==null && b.pier!==null) {
@@ -286,7 +286,7 @@ export function meadow(scene, track) {
   const {add,finish} = instances(scene)
   const coastal=track.series==='coast'
   const docks=track.id==='harbor'
-  if(!coastal) add(box,track.id==="glacier"?0xb4deff:track.devices?0xeaa25a:0x96d73f,0,-1,0,1100,1,1100)
+  if(!coastal) add(box,track.series==="polar"?0xb4deff:track.devices?0xeaa25a:0x96d73f,0,-1,0,1100,1,1100)
   const plinth = track.rail + .7
   const start = track.at(track.arch)
   banner(scene,start)
@@ -360,7 +360,7 @@ export function meadow(scene, track) {
 
   const kit={box,tube,cone,ball,shrub,dome,add,local,rand}
   const ranch=track.id==='ranch'
-  if(track.id==='glacier'){
+  if(track.series==='polar'){
     lighthouse(kit,track.at(44,-41))
     for(let s=0;s<track.length;s+=11)for(const side of [-1,1]){
       const p=track.at(s,side*(21+rand()*6))
@@ -369,7 +369,21 @@ export function meadow(scene, track) {
       make(cone,side>0?0x5fb9eb:0x5574b5,0,h*.45-3,0,6,h+6,6)
       make(cone,0xe8ffff,0,h*.8,0,3,h*.5,3)
     }
-    for(let s=625;s<744;s+=7){
+    if(track.id==='falls'){
+      for(let s=394;s<477;s+=4){
+        const ledge=local(track.at(s,-23))
+        ledge(box,0x36638f,0,-7,0,9,56,4.5)
+        ledge(box,s%8===2?0x65dafa:0xb5fcff,4.7,-10,0,1.1,60,4.1)
+        ledge(cone,0xd8ffff,5,15,0,1.65,11+s%7,1.65,Math.PI)
+        ledge(ball,0xe5ffff,6,-2,0,2.3,1.2,2.6)
+      }
+      for(let s=379;s<498;s+=7)for(const side of [-1,1]){
+        const bridge=local(track.at(s,side*11))
+        bridge(box,0x4076ac,0,-14,0,1.5,32,1)
+        bridge(box,0x96ffff,0,2,0,.55,.5,7.2)
+      }
+    }
+    for(let s=track.cave?.[0];s<track.cave?.[1];s+=7){
       const arch=local(track.at(s,0))
       for(const side of [-1,1])arch(box,0x4e8abc,side*15,4,0,2,10,7.2)
       arch(box,0x8acfea,0,9,0,32,2,7.2)
@@ -404,7 +418,7 @@ export function meadow(scene, track) {
   // just the section used to place a hill, so the S-bend remains clear.
   const hills = [0x31aa78,0x81c846,0x70bd44,0x38b260]
   if(!coastal && !track.devices) for (const side of [-1,1]) {
-    for (let s = 0; s < track.length; s += side < 0 ? 12 : 32) {
+    for (let s = 0; s < track.length; s += globalThis.wkBoot?.low?42:side < 0 ? 12 : 32) {
       const p = track.at(s,side*(43+17*rand()))
       const space = track.nearest(p.x,p.z)
       const centre = track.at(space.s)
@@ -416,7 +430,7 @@ export function meadow(scene, track) {
         add(dome,s%24 ? 0x358faa : 0x2a969b,q.x,-6,q.z,34,24+rand()*20,33)
       }
     }
-    for (let s = 0; s < track.length; s += ranch ? 13+rand()*8 : 5+rand()*4) {
+    for (let s = 0; s < track.length; s += globalThis.wkBoot?.low?24:ranch ? 13+rand()*8 : 5+rand()*4) {
       const p = track.at(s,side*((ranch ? 26 : 14)+rand()*2.6))
       if(ranch) p.y*=Math.max(0,(31-Math.abs(p.offset))/14)
       const w = 1.5+rand()*1.3

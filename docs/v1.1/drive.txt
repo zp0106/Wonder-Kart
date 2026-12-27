@@ -1,0 +1,30 @@
+4s / initial 30 m/s: distance along centre, peak km/h, powered, braking, impact/rescue frames
+flat 0 [ 126.497, 114.666, 0, 0, 0 ] [ 162.368, 149.413, 240, 0, 0 ]
+flat 13 [ 139.705, 127.942, 0, 0, 0 ] [ 176.788, 163.669, 240, 0, 0 ]
+flat 14 [ 148.124, 136.941, 0, 0, 0 ] [ 188.035, 175.233, 240, 0, 0 ]
+oasis 28 [ 121.871, 112.189, 0, 0, 0 ] [ 159.157, 148.818, 240, 0, 0 ]
+oasis 1090 [ 126.744, 116.104, 0, 0, 0 ] [ 160.231, 150.152, 240, 0, 0 ]
+glacier 478 [ 123.995, 113.352, 0, 0, 0 ] [ 159.657, 148.754, 227, 13, 0 ]
+glacier 1094 [ 126.497, 114.666, 0, 0, 0 ] [ 162.368, 149.413, 240, 0, 0 ]
+falls 699 [ 127.382, 117, 0, 0, 0 ] [ 161.457, 150.48, 240, 0, 0 ]
+falls 1031 [ 126.497, 114.666, 0, 0, 0 ] [ 162.368, 149.413, 240, 0, 0 ]
+turn 0.1 raw release / 1s m / center s / impact frames -0.079 -3.3 0.367 0
+turn 0.1 ramp release / 1s m / center s / impact frames -0.004 -0.176 0.1 0
+turn 0.2 raw release / 1s m / center s / impact frames -0.398 -6.185 0.383 0
+turn 0.2 ramp release / 1s m / center s / impact frames -0.025 -0.554 0.2 0
+start early 9.417 -0.687
+start go 19.177 4.217
+start late 9.417 -0.687
+point casual 1 0.62 0.265 1.474 0.111
+point casual -1 0.62 0.255 1.488 0.204
+point expert 1 0.62 0.265 1.486 0.111
+point expert -1 0.62 0.255 1.491 0.204
+point child 1 0 0.243 3.334 0.102
+point child -1 0 0.253 0.949 0.222
+pool false 0 {"banana":4839,"shield":5161}
+pool false 0.5 {"rocket":1669,"water":1645,"banana":810,"shield":1049,"boost":338,"tornado":1430,"cloud":1287,"ice":1454,"super":318}
+pool false 1 {"rocket":984,"water":681,"banana":151,"shield":454,"boost":3162,"tornado":567,"cloud":454,"ice":643,"super":2904}
+pool true 0 {"banana":3750,"shield":4000,"team":2250}
+pool true 0.5 {"rocket":1551,"water":1528,"banana":753,"shield":974,"boost":315,"team":708,"tornado":1329,"cloud":1196,"ice":1351,"super":295}
+pool true 1 {"rocket":934,"water":647,"banana":144,"shield":431,"boost":3003,"team":502,"tornado":539,"cloud":431,"ice":611,"super":2758}
+tow active frames / distance gain 58 4.371

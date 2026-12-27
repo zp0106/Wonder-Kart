@@ -102,7 +102,7 @@ function createField(scene,shell,wheel,shade) {
         if (rival) {
           rival.car.updateWheelTransform(j)
           const w=rival.car.getWheelTransformWorld(j)
-          part.scale.x=[9,11].includes(rival.look?.body)?1.37:1
+          part.scale.x=[9,11,13].includes(rival.look?.body)?1.37:1
           part.position.copy(w.position)
           part.quaternion.copy(w.quaternion)
           animateImpact(hit,part)

@@ -8,7 +8,25 @@ import { createItemView } from './item-view.mjs'
 import { chase } from './chase.mjs'
 
 export function createView(canvas,track,limit) {
-  const renderer=new WebGLRenderer({canvas,antialias:true,alpha:false})
+  const boot=window.wkBoot
+  boot.phase='上下文创建'
+  let gl
+  for(const antialias of boot.low?[false]:[true,false]){
+    try{gl=canvas.getContext('webgl2',{antialias,alpha:false,powerPreference:'low-power'})}catch{}
+    if(gl)break
+    boot.low=true
+  }
+  if(!gl){
+    boot.gl='null'
+    if(!window.WebGL2RenderingContext)boot.phase='缺少 WebGL 2'
+    throw Error()
+  }
+  boot.gl='created'
+  boot.low ||= gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096
+  boot.phase='渲染器初始化'
+  const renderer=new WebGLRenderer({canvas,context:gl,antialias:!boot.low,alpha:false})
+  renderer.debug.onShaderError=()=>{boot.phase='着色器编译';throw Error()}
+  boot.phase='场景资源'
   const storm=document.createElement('div')
   storm.id='wkStorm'
   storm.hidden=true
@@ -33,7 +51,7 @@ export function createView(canvas,track,limit) {
   function select(route) {
     track=route
     const sunset=track.series==='desert'
-    if(track.id==='glacier'){
+    if(track.series==='polar'){
       const night=ctx.createLinearGradient(0,0,0,160)
       for(const [u,c] of [[0,'#121542'],[.48,'#513ca0'],[.64,'#18d8ba'],[.76,'#2877a5'],[1,'#bceeff']])night.addColorStop(u,c)
       ctx.fillStyle=night
@@ -49,6 +67,15 @@ export function createView(canvas,track,limit) {
     scene.fog.color.set(sunset?0xffc786:0xc4eff9)
     let world=worlds.get(track)
     if(!world) {
+      if(boot.low)for(const [key,old] of worlds){
+        scene.remove(old.group)
+        old.group.traverse(m=>{
+          m.geometry?.dispose()
+          if(m.material&&!Array.isArray(m.material)){m.material.map?.dispose();m.material.dispose()}
+          if(m.isInstancedMesh)m.dispose()
+        })
+        worlds.delete(key)
+      }
       const group=new Group()
       scene.add(group)
       world={group,devices:deviceView(group,track),animate:meadow(group,track),items:createItemView(group,track)}
@@ -64,7 +91,7 @@ export function createView(canvas,track,limit) {
     const {width,height}=viewportSize()
     camera.aspect=width/height
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,1500/Math.max(width,height)))
+    renderer.setPixelRatio(Math.min(devicePixelRatio,boot.low?1:1.5,(boot.low?900:1500)/Math.max(width,height)))
     renderer.setSize(width,height,false)
   }
   resize()
@@ -88,6 +115,11 @@ export function createView(canvas,track,limit) {
     items(race,seconds,camera)
     if(typeof animate==='function') animate(seconds)
     renderer.render(scene,camera)
+    if(!boot.ready && (gl.isContextLost()||gl.getError()===gl.OUT_OF_MEMORY)){
+      boot.gl=gl.isContextLost()?'lost':'oom'
+      boot.phase='首帧资源'
+      throw Error()
+    }
   }
   return {draw,resize,select,customize:pose.customize,previews:()=>previews(renderer)}
 }

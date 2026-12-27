@@ -6,7 +6,7 @@ import { createPilot, assisted } from './pilot.mjs'
 export const laps=3
 const names=['你','蓝鲸','紫电','青竹','柠檬','桃子','星河','薄荷']
 const dt=tuning.dt
-export const nitroSpec={chargeSeconds:1.8,duration:3.45}
+export const nitroSpec={chargeSeconds:1.8,duration:4}
 const wrap=(n,len)=>n-len*Math.round(n/len)
 
 // Measure signed progress from the painted stripe, independently of the geometry seam.
@@ -75,6 +75,8 @@ export function createRace(track,player,options={}) {
   if(!Number.isInteger(opponents)||opponents<0||opponents>7) throw Error('Invalid grid size')
   const {humans=[],self=0}=options
   const drivers=Array.from({length:opponents+1},(_,i)=>i===self?player:createDriver(track))
+  let seed=options.aiSeed??37
+  function pick(n){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return Math.floor(seed/4294967296*n)}
   const rows=drivers.map((driver,i)=>{
     const slot=i===0?opponents:i-1
     const start=track.arch-5-5.6*Math.floor(slot/2)-(slot%2)*1.2
@@ -83,7 +85,7 @@ export function createRace(track,player,options={}) {
     const skill=difficulty==='mixed' ? (i*3+2)%5 : Number(difficulty)
     const team=kind==='team' ? (i%2?'blue':'red') : null
     const human=humans[i]
-    driver.look=human?.look ?? (i===self ? options.look : track.id==="glacier"?{body:0,character:10+i%2,color:i%6,skin:7+i%2,outfit:7+i%2}:undefined)
+    driver.look=human?.look ?? (i===self ? options.look : {body:pick(15),character:pick(14),color:pick(6),skin:pick(11),outfit:0})
     driver.setBody(driver.look?.body)
     driver.state.burn=0
     return {id:i,name:human?.name??names[i],driver,team,skill,
@@ -149,6 +151,16 @@ export function createRace(track,player,options={}) {
   function tick(raw={}) {
     if(race.phase==='done') return
     if(remaining>0) {
+      for(const r of rows){
+        const pressed=r.pilot?remaining<=Math.round((.51-r.skill*.09)/dt):r.mode==='child'||(r===me?raw:r.controls).drive
+        if(pressed&&!r.held)r.launchAt=remaining*dt
+        r.held=pressed
+        if(remaining===1){
+          const k=r.driver.state
+          k.grade=!pressed?'late':r.launchAt>.32&&!(r.mode==='child'&&!r.pilot)?'early':'go'
+          if(k.grade==='go')k.kick=.93
+        }
+      }
       race.countdown=(--remaining)*dt
       if(!remaining) race.phase='racing'
       return
@@ -160,8 +172,20 @@ export function createRace(track,player,options={}) {
       const {driver,pilot}=row
       if(driver.finished) continue
       const {state}=driver
+      for(const key of ['kick','tow','cool'])state[key]=Math.max(0,state[key]-dt)
+      const clean=state.grounded&&!state.grass&&!row.hit&&!state.impact
+      if((state.grass||row.hit||state.impact) && steps>6)state.kick=state.tow=0
+      const behind=clean && !state.cool && state.speed>14 && drivers.some(d=>{
+        if(d===driver||d.finished||d.state.speed<13||!d.state.grounded)return false
+        const gap=(d.state.s-state.s+track.length)%track.length
+        if(gap<5||gap>17||Math.abs(d.state.offset-state.offset)>1.8)return false
+        const a=driver.body.velocity,b=d.body.velocity
+        return driver.body.position.distanceTo(d.body.position)<18 && a.dot(b)>.93*a.length()*b.length()
+      })
+      state.wake=behind?state.wake+dt:0
+      if(state.wake>.56){state.tow=.96;state.cool=3;state.wake=0}
       state.burn=Math.max(0,state.burn-dt)
-      if(pilot && !state.burn && !state.grass && !state.drifting && state.speed>15) nitro(row.id)
+      if(pilot && ((!track.runs && [0,25,50,75].every(x=>Math.abs(track.at(state.s+x).curvature)<.016)) || track.runs?.some(([a,b])=>state.s>=a&&state.s<b-92)) && !state.burn && !state.grass && !state.drifting && state.speed>15) nitro(row.id)
       row.intent=row.absent ? {brake:true} : pilot ? pilot(driver,drivers) :
         assisted(track,driver,row===me?raw:row.controls,row.mode,race.items && humans.length>1 ? row.id : -1)
     }

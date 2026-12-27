@@ -186,8 +186,8 @@ export function raceDisplay(sound) {
     }
     const s=driver.state.s
     if(track.profile && race?.phase==="racing"){
-      const hairpin=track.legs.find(l=>Math.abs(l.k)>.04 && l.s-s>3 && l.s-s<58)
-      el("routeTip").textContent=hairpin?(hairpin.k<0?"↷":"↶")+" 发卡弯 · 提前刹车":track.id==="glacier" && s>547 && s<625?"⬅ 安全  ⏱ 右闸":track.id==="oasis" && s>565 && s<644?"⬅ 安全  🎯 右跳":""
+      const hairpin=track.legs.find(l=>Math.abs(l.k)>.021 && l.s-s>3 && l.s-s<58)
+      el("routeTip").textContent=hairpin?(hairpin.k<0?"↷":"↶")+" 急弯 · 收油漂移":track.id==="glacier" && s>443 && s<518?"⬅ 安全  ⏱ 右闸":track.id==="falls" && s>477 && s<546?"⬅ 外线  ❄ 右切":track.id==="oasis" && s>565 && s<644?"⬅ 安全  🎯 右跳":""
     }else el("routeTip").textContent=""
     if(lap?.crossing && lap.left){
       show(lap.alert?'🚨 最后一圈！':'🏁 🏁 还剩2圈',lap.alert)

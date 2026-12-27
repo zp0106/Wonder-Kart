@@ -153,11 +153,15 @@ export function createFamily({start,home,getRace,input,garage,feedback,notify}) 
     }
     socket.onclose=e=>offline(e.reason)
     clearInterval(clock)
-    let lastTick=0
+    let lastTick=0, lastPoll=performance.now()
     clock=setInterval(()=>{
       if(!online) return
       const now=performance.now()
-      if(!socket.isBrowserHost && now-lastSeen>5500) return offline('')
+      // A suspended tab or a long first scene build may have queued frames.
+      // Give the event loop a turn to deliver them before declaring link loss.
+      const paused=now-lastPoll>1500
+      lastPoll=now
+      if(!socket.isBrowserHost && !paused && now-lastSeen>5500) return offline('')
       if((!match || document.hidden) && now-lastTick<900) return
       lastTick=now
       publish()
@@ -194,6 +198,7 @@ export function createFamily({start,home,getRace,input,garage,feedback,notify}) 
     lobby.close()
     if(el('workshop').open) el('workshop').close()
     start({...match,self,mode:match.humans[self].mode})
+    lastSeen=performance.now()
     publish()
   }
   function again() {

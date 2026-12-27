@@ -147,7 +147,7 @@ function buildGraph(ctx) {
     const t = ctx.currentTime
     const pace = clamp(Math.abs(speed) / 32)
     const power = (drive || reverse) && !brake
-    boost=Math.max(boost,thrust>1?.12+.05*thrust:0)
+    boost=Math.max(boost,thrust>1?.12+.05*thrust:thrust===1?.18:0)
     const rev = 43 + 108 * pace + (boost>0 ? 24+thrust*7 : 0) + (power ? (grounded ? 14 : 30) : 0)
     motor.frequency.setTargetAtTime(rev, t, .085)
     engine.setTargetAtTime(.035 + .055 * pace + (power ? .075 : 0), t, .065)

@@ -1,0 +1,6 @@
+normal [False, 'created', True]
+expert capture denied, acceleration, rotation, reset, resume, menu True
+retry [True, 'created', True]
+api WK 1.1 | 缺少 WebGL 2 | Error | browser | other | WebKit 605 | GL2 API false | null | 精简 | 在线 | 844×390
+module WK 1.1 | 模块下载 | TypeError | browser | other | WebKit 605 | GL2 API true | 未请求 | 标准 | 在线 | 844×390
+shader WK 1.1 | 着色器编译 | Error | browser | other | WebKit 605 | GL2 API true | created | 精简 | 在线 | 844×390

@@ -16,7 +16,7 @@ export function createEffects(scene) {
 
   function emit(hull,state,t) {
     const sliding=state.drifting && state.grounded && Math.abs(state.slip)>driftSpec.minimumSlip
-    const boost=Math.max(state.boost,state.thrust>1?.25:0)
+    const boost=state.thrust?Math.max(state.boost,state.kick||0,state.tow||0,state.thrust>1?.25:0):0
     const wet=state.surface==='puddle'
     const spray=state.grounded && state.speed>4 && (wet || state.surface==='ice' || state.surface==='quicksand' || state.landing>1)
     if(!sliding && !boost && !spray) return
@@ -30,14 +30,14 @@ export function createEffects(scene) {
       dots.setColorAt(count++,color)
     }
     for(const side of [-1,1]) {
-      if(spray) for(let j=0;j<5;j++){
+      if(spray) for(let j=0;j<(globalThis.wkBoot?.low?3:5);j++){
         const u=(j*.21+t*2.8)%1,r=(wet?.085:.14)*(1-.65*u)
         shard(side*(.91+u*.85),-.31+(wet?2.6:1.7)*u*(1-u),.87+u*1.92,
           r,r*1.58,u*2,side*.4,wet?(j%2?foam:white):state.surface==="ice"?ice:dust)
       }
       if(sliding) {
         const charged=state.charge>=driftSpec.ready
-        for(let j=0;j<8;j++) {
+        for(let j=0;j<(globalThis.wkBoot?.low?4:8);j++) {
           const u=(j*.377+t*(4+j*.23))%1
           const h=.1+(j%4)*.145
           const glow=j%2 ? white : charged ? gold : ice
