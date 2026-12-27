@@ -15,7 +15,9 @@ const cues = {
   shatter:[2010,245,.25,.18,.41], splash:[895,110,.28,.16,.45],
   count:[480,440,.13,.15,0], start:[910,1550,.33,.19,.07],
   flag:[550,1600,.46,.17,.14],
-  landed:[625,1870,.22,.2,.05], slip:[1250,145,.47,.14,.33]
+  boom:[152,38,.54,.26,.65], gust:[1040,121,.82,.12,.54],
+  deflected:[1420,387,.25,.13,.18],
+  landed:[620,2080,.32,.22,.06], slip:[1250,145,.47,.14,.33]
 }
 
 function buildGraph(ctx) {
@@ -103,7 +105,7 @@ function buildGraph(ctx) {
       }
       return
     }
-    if (type==='block') {
+    if (type==='block' || type==='shatter') {
       alert.cancelScheduledValues(ctx.currentTime)
       alert.setTargetAtTime(0,ctx.currentTime,.012)
     }
@@ -113,6 +115,10 @@ function buildGraph(ctx) {
     for (const [source,k] of [[chirp,1],[puff,2]]) {
       source.frequency.cancelScheduledValues(t)
       source.frequency.setValueAtTime(k*from,t)
+      if(type==='gust' || type==='slip' || type==='splash') {
+        source.frequency.exponentialRampToValueAtTime(k*from*.31,t+length*.32)
+        source.frequency.exponentialRampToValueAtTime(k*from*1.08,t+length*.61)
+      }
       source.frequency.exponentialRampToValueAtTime(k*to,t+length)
     }
     pulse(tone,level,t,length)

@@ -1,0 +1,208 @@
+V0.0.7  •  2026-12-27  •  Node 24.22.3 / Chromium 156.0.8078.79 / SwiftShader
+定向测试分批执行，物理模拟和浏览器模拟。未用软件渲染数据评定手机 GPU 性能。
+Node 去重后通过 72 项，包括同一组菜单测试只计一次。
+
+lab/  node --test collection.test.mjs
+✔ All five rates, mixed, human-only, team victory and non-finishes (1.523322ms)
+✔ Persistent receipt across reload, concurrent tabs, no free coins on rematch (9.760772ms)
+✔ Migration, ownership, prices, equipment, all cosmetics, double buy and insufficient funds (123.485593ms)
+✔ Write error or unreadable wallet does not commit a debit or replace the save (0.63339ms)
+
+lab/  node --test motors.test.mjs
+body 0–8 km/h [2 s, 7 s] [[70.97,114.67],[70.97,114.67],[70.97,114.67],[78.77,119.94],[79.48,122.94],[84.45,125.94],[85.16,128.94],[88.71,132.94],[92.26,137.94]]
+body 0/6/7/8 [grip, steer rad, charge, nitro, jet delta m/s] [[6.2,0.0519,0.5152,0.3148,4.6687],[7.006,0.0571,0.6258,0.3824,5.9665],[7.192,0.0582,0.6417,0.3921,6.6917],[7.44,0.0597,0.6682,0.4083,7.2089]]
+✔ 车型 | 原地同发，9 种车身两秒加速及普通极速 (1693.691446ms)
+✔ 车型 | 房间按车身计算，外观与客户端自报数值均不改变动力 (348.015243ms)
+✔ 车型 | 同一手动指令实测抓地、转向、漂移、氮气蓄能和松键小喷 (295.636079ms)
+
+lab/  node --test impacts.test.mjs
+rocket seconds, impact/end/after m/s, peak offset m [ 1.35, 5.886, 3.39, 11.037, 0 ]
+water seconds, impact/end/after m/s, peak offset m [ 1.517, 7.033, 0.021, 7.826, 0 ]
+banana seconds, impact/end/after m/s, peak offset m [ 1.15, 13.154, 10.344, 17.676, 2.72 ]
+tornado seconds, impact/end/after m/s, peak offset m [ 1.817, 7.28, 3.823, 11.449, 0.033 ]
+cloud seconds, impact/end/after m/s, peak offset m [ 2.817, 11.997, 17.026, 24.298, 0.425 ]
+ice seconds, impact/end/after m/s, peak offset m [ 1.567, 3.435, 0.021, 7.826, 0 ]
+✔ rocket | actual impact and recovery match for pilot and human seats (1012.02041ms)
+✔ water | actual impact and recovery match for pilot and human seats (548.982427ms)
+✔ banana | actual impact and recovery match for pilot and human seats (488.042622ms)
+✔ tornado | actual impact and recovery match for pilot and human seats (478.003626ms)
+✔ cloud | actual impact and recovery match for pilot and human seats (556.513111ms)
+✔ ice | actual impact and recovery match for pilot and human seats (847.307651ms)
+
+lab/  node --test harbor.test.mjs
+bay { main: 767.49, pass: 751.97, narrow: 11.8, wide: 13.3, turns: 3 }
+harbor { main: 912.54, pass: 891.63, narrow: 8.7, wide: 17.6, turns: 3 }
+harbor three laps s 83.33 main / inside / main s [ 5.82, 5.37, 5.83 ]
+harbor solo finish s [ 83.76, 91.75 ] ai cut true
+harbor team finish s [ 83.76, 91.75 ] ai cut true
+harbor flagship child s 70.62 peak km/h with mini boost 160.96 { recoveries: 0, contacts: 1 }
+✔ 海港码头 | 同一海岸，独立宽窄变化、连续弯和回头弯近道 (170.941539ms)
+✔ 海港码头 | 儿童自由驾驶、三圈纯竞速，点右转抄近道可正常通过计时门 (6981.952439ms)
+✔ 海港码头 | 个人、团队道具赛，房间赛制中 AI 与儿童驾驶均能拾取并完赛 (17922.412598ms)
+✔ 海港码头 | 星辰王座儿童辅助穿过窄栈桥及内线，三圈无卡死 (5405.847612ms)
+
+lab/  node --test items.test.mjs race.test.mjs
+impact duration enemy, ally 1.5 0.75
+accelerator km/h after .75s 139.2796224545638
+winner 0 red player at 59.88333333333333 then remaining 7 all finished at 106.89999999999999 uses by car [
+  13, 11, 14, 14,
+  10, 10, 15, 12
+] hits 17 blocks 4
+AI used from collected boxes [
+  'banana',  'boost',
+  'cloud',   'ice',
+  'rocket',  'shield',
+  'super',   'team',
+  'tornado', 'water'
+]
+solo finish order [ [ '蓝鲸', 90.47466069815803 ], [ '你', 114.94877456786871 ] ]
+1v1, blue AI and red player finish times 90.53918592297194 106.17832710577667
+normal / super km/h after .75s 139.2796224545638 153.90224239708348
+✔ item pools interpolate by rank and exclude team shields outside teams (42.01797ms)
+✔ equal grids 1v1 through 4v4, isolated pure mode, no pre-start items (617.064544ms)
+✔ two slots, independent consumption and refresh, full slots spare boxes for rivals (144.262045ms)
+✔ tracking follows an enemy across the seam, skips allies, shield absorbs exactly one hit (154.979555ms)
+✔ water is an area hit with partial friendly fire. Banana hits an ally and induces a skid (57.734102ms)
+✔ team protection includes allies only, personal protection expires, booster changes speed temporarily (97.016928ms)
+✔ three-lap 4v4: independent inventories, attacks, teammates, locked winner and all eight finishes (18088.477731ms)
+✔ solo three laps: an AI can lock the win before the player and no team-only drop appears (4933.638002ms)
+✔ blue AI wins 1v1, the red player keeps racing and cannot change the winner (4755.665373ms)
+✔ the six offensive items respect warning, shield and team rules (381.879061ms)
+✔ tornado splash spins neighbours at half strength for allies; team shield breaks once (77.938993ms)
+✔ cloud blocks drift of leading opponent, ice briefly limits steering of a closer opponent (46.051275ms)
+✔ stationary water landing can be escaped, absent and retired cars neither collect nor attract attacks (53.846858ms)
+✔ super reserves longer thrust, then resumes remaining normal boost without erasing it (94.858551ms)
+8 karts; player finish (s), rank, completed laps, AI order swaps, player gains/losses, AI braking/contact/rescue steps, drift/boost steps 66.39058541477817 2 3 18 6 0 2630 45 4 1580 510
+finished times in order (s) [ 62.31354425009253, 66.39058541477817 ]
+player rank, seconds, lateral gap (m) [ [ 1, 2.917, 3.25 ], [ 2, 3.717, 3.55 ], [ 1, 4.983, 3.62 ] ]
+✔ start stripe, ordered gates, reversing, repeated crossings and recovery (1.75833ms)
+✔ assistance changes command inputs, never chassis settings; manual brake and reverse prevail (69.527762ms)
+✔ solo countdown locks controls; manual reset cannot advance or duplicate progress (129.374106ms)
+✔ eight karts, AI overtaking, valid three-lap finish and frozen classification (19871.526159ms)
+✔ side-by-side passes: take the lead, brake, lose it and pass again (136.064923ms)
+
+lab/  node --test sync.test.mjs
+nitro uses 3 short boost steps 169 charge during nitro 205 peak km/h 149.0078732079505
+8 seats, 20 recent cues, sample bytes 5221
+matched launch after 1s m/s normal vs nitro 9.416513584880162 20.8964468269164
+nitro powered frames at 60 Hz 207
+✔ pure racing banks drift independently of short boosts and allows consecutive releases (1138.095432ms)
+✔ replicas retain official standings, exact clocks and independent slots on all four tracks (5587.142664ms)
+✔ eight human grid on the bay fits a family frame, including recent effects (2114.702044ms)
+✔ nitro lasts 3.45 s and outpaces ordinary full throttle with the same kart (158.94557ms)
+
+lab/  node --test net/profile.test.mjs net/paired-transport.test.mjs net/grand-prix.test.mjs
+PASS eight seats, shared server race and moderation
+✔ standalone accepts only exact web origin, six digits, host moderation and eight seats (594.475213ms)
+PASS configuration, countdown, deduplicated swap, role transfer, all-background pause/resume
+PASS token rotation, rejoin, host exit without false win, rematch with AI
+✔ server authority, hidden/return, disconnect recovery, retirement and rematch (5097.825448ms)
+✔ harbor: three human WS seats earn distinct boxes, consume actions once, and see the same two hits (9185.873352ms)
+✔ verified live channel is reused even if guest game loads first (38.204872ms)
+✔ unverified or wrong-room bridge cannot be accepted (0.676734ms)
+✔ bridge preserves the connection and queues messages only until game attaches (22.049494ms)
+✔ later verified guest joins and leaves while original match lobby stays open (30.182907ms)
+✔ room aliases preserve text, punctuation and emoji, fallback instead of blocking a seat (9.369087ms)
+✔ room appearance handles legacy saves, cross-body wraps, bound outfits and no tuning input (2.076994ms)
+
+lab/  node --test hit-view.test.mjs item-view.test.mjs menu-preview.test.mjs sound.test.mjs
+✔ 卡丁车和轮胎同步翻转、旋转与打滑，友伤按实际时长播放，物理与镜头锚点不移动 (4.742027ms)
+✔ 本人和对手的六种受击特效可见，受击结束后清除 (125.726241ms)
+✔ all ten usable items have distinct pictograms shared by slots and warnings (1.340543ms)
+✔ item prop batches handle occlusion, independent respawn, team signs and exit (81.969584ms)
+✔ item animations pause with race time and clear when the effect expires (97.376325ms)
+✔ ice, storm, tornado, shield shards, landing telegraph and super effects use finite instances (32.345488ms)
+✔ menu kart and wheels clear the road: 欢乐草原 portrait (302.948903ms)
+✔ menu kart and wheels clear the road: 欢乐草原 landscape (25.123329ms)
+✔ menu kart and wheels clear the road: 风车牧场 portrait (58.225557ms)
+✔ menu kart and wheels clear the road: 风车牧场 landscape (13.261509ms)
+✔ menu kart and wheels clear the road: 彩虹海湾 portrait (10.573144ms)
+✔ menu kart and wheels clear the road: 彩虹海湾 landscape (9.323527ms)
+✔ menu kart and wheels clear the road: 海港码头 portrait (12.897339ms)
+✔ menu kart and wheels clear the road: 海港码头 landscape (9.252002ms)
+✔ sound waits for unlock, reuses the graph and respects mute, pause and volume (15.111181ms)
+✔ engine revs with speed, tire noise requires ground, impact and landing differ (2.728796ms)
+✔ closed or unavailable audio can retry without leaking a partially built context (1.780457ms)
+✔ drift scrub follows charge and grounded state, boost decays and mutes (1.111892ms)
+✔ item sweeps reuse the unlocked graph, stop on pause and respect mute (34.99816ms)
+✔ attacker, victim, skid, defense and warning each produce distinct cues (1.324359ms)
+
+lab/  node --test models.test.mjs
+432 looks, peak triangles for body + trim + character 20248
+✔ 432 base looks carry from menu to moving kart without moving the physics body (615.494288ms)
+✔ four exclusive suits, four shared wraps, six free paints and no geometry mutation (97.595636ms)
+✔ new drivers have distinct poses and switching back to a classic clears motion (0.927576ms)
+
+lab/  python3 -Bu music_test.py
+2026-12-27T05:07:42.800760+00:00 Chromium 156.0.8078.79 cloud Web Audio fixture
+PASS decoded MP3 with nonzero waveform, loop length 16 buffer seconds 16.239977324263037
+PASS decoded MP3 with nonzero waveform, loop length 21 buffer seconds 21.239977324263037
+PASS six distinct hit labels, attack and deflection with literal nickname
+PASS coast loop 25.6s and same theme does not restart
+PASS gesture, menu/race switch, independent sliders and mute gain, five feedback states, pause, return to menu
+
+lab/  python3 -Bu qa/browser-paired-race.py --duel  (loopback transport fixture, two browser contexts, forced rocket roll only)
+PASS normal game entry navigates to lightweight gate and retains six-digit room
+PASS verified channel handed to both game frames, no additional connection / room negotiation (fixture)
+PASS driving hotkeys, composing Enter, mixed nickname and literal markup on both seats
+PASS both players start a race using already established bridge
+PASS live pickups {'elapsed': 2.667, 'track': 'harbor', 'boxes': 2}
+PASS live pickups {'elapsed': 2.667, 'track': 'harbor', 'boxes': 2}
+PASS seat 0 harbor touch/keyboard duel, both hits synced, effects recovered [['landed', 7.65, [[0, ''], [1.3, 'rocket']]], ['warning', 7.933, [[0, ''], [1.017, 'rocket']]], ['hit', 9.633, [[1.35, 'rocket'], [0, '']]]]
+PASS seat 1 harbor touch/keyboard duel, both hits synced, effects recovered [['warning', 5.917, [[0, ''], [0, '']]], ['hit', 7.65, [[0, ''], [1.3, 'rocket']]], ['landed', 9.633, [[1.35, 'rocket'], [0, '']]]]
+
+lab/  python3 -Bu qa/browser-paired-race.py --duel --rtc  (local signaling, native RTC unavailable)
+PASS normal game entry navigates to lightweight gate and retains six-digit room
+Connection state {'channels': 0, 'candidates': 0, 'gathered': True, 'connections': ['closed', 'new'], 'open': 0, 'messages': 0}
+Connection state {'channels': 0, 'candidates': 0, 'gathered': True, 'connections': ['closed', 'new'], 'open': 0, 'messages': 0}
+AssertionError: No ICE candidates on either peer. RTCDataChannel not verified.
+
+lab/  python3 -Bu drive_test.py shop  (WK_SHOP_FINISH=1, isolated QA balance)
+Chromium 156.0.8078.79 SwiftShader, cloud CPU, CSS viewport and touch emulation
+2026-12-27T07:12:40.004235+00:00 shop viewport 844 390 touch True
+PASS shop hit targets x4, insufficient funds, cancel, four purchases, suit, wrap, re-equip + refresh
+PASS actual harbor race uses purchased look, exit without a reward
+PASS three laps paid once, persisted after reload 70
+PASS /Wonder-Kart/ static, no errors, no sockets, no external resources
+
+lab/  python3 -Bu drive_test.py stocked  (final package, ad hoc test preserved as stocked)
+PASS final packaged build · 568x320 touch, fully stocked garage, paging to 9th kart/8th driver, six colors, shop-to-garage suit + matching character, wrap retained
+
+lab/  python3 -Bu standalone_test.py Wonder-Kart-v0.0.7.html
+PASS 156.0.8078.79 offline set_content menu ready, no login
+PASS harbor 3 karts solo, assisted acceleration, costume, slots, no requests to any host, no sockets
+
+python3 -B automation/test_release.py
+test_changed_artifacts_block_switch (__main__.ReleaseTests.test_changed_artifacts_block_switch) ... ok
+test_damaged_history_cannot_replace_working_snapshot (__main__.ReleaseTests.test_damaged_history_cannot_replace_working_snapshot) ... ok
+test_failed_http_check_restores_old_snapshot (__main__.ReleaseTests.test_failed_http_check_restores_old_snapshot) ... ok
+test_filter_rejects_size_and_credentials (__main__.ReleaseTests.test_filter_rejects_size_and_credentials) ... ok
+test_filter_rejects_unexpected_files_and_symlinks (__main__.ReleaseTests.test_filter_rejects_unexpected_files_and_symlinks) ... ok
+test_initial_failure_leaves_no_live_link (__main__.ReleaseTests.test_initial_failure_leaves_no_live_link) ... ok
+test_packaged_chunks_are_reachable_and_complete (__main__.ReleaseTests.test_packaged_chunks_are_reachable_and_complete) ... ok
+test_pairing_bootstrap_and_assets_are_versioned (__main__.ReleaseTests.test_pairing_bootstrap_and_assets_are_versioned) ... ok
+test_redeploy_and_manual_rollback (__main__.ReleaseTests.test_redeploy_and_manual_rollback) ... ok
+Ran 9 tests in 10.038s
+OK
+
+python3 -B automation/pages.py --output <unused-path>
+2026-12-27T07:14:58.469761+00:00 loopback HTTPS with temporary test CA
+200 /Wonder-Kart/ 13046 B b43b61a5336f531cccedee22e007004206472762f0a15ff7a2f485b4e4a3480e
+200 /Wonder-Kart/NOTICES.txt 5646 B 9995e3de29e5e3c3390eeb6bd892ab0238ba418f37d345211f5034d3b63ce3ab
+200 /Wonder-Kart/app.js?v=2502229e76a7 2491 B 2502229e76a7b6a53878723a3c91f4347e95365de2274d45e737472d82befcb7
+200 /Wonder-Kart/style.css?v=ff840ad3a953 45558 B ff840ad3a95329ba634fb7d24244cb6de50a85d0d37105978c436101535344f3
+200 /Wonder-Kart/?lab=1 13046 B b43b61a5336f531cccedee22e007004206472762f0a15ff7a2f485b4e4a3480e
+200 /Wonder-Kart/family-connect.html 2318 B 6ba0dee5c9dbb08d468dbc40a48bfba3957fec97db615773771d74ba160a4214
+200 /Wonder-Kart/family-gate.js 6729 B 4cbeba67ce32ec397a7ec7f5696a72ae2cbaa89ac0757e84d73faefd7b3281d0
+200 /Wonder-Kart/family-peer.js 86909 B 95f57b9e94e1b96c829145b3f3ef0d04b332c9bda0567e144bed70d13712e3d0
+200 /Wonder-Kart/verified-link.js 1523 B eae3e349d7e774c0dfd4abd58bcd091bf2f40992dc868e2adde6c254c4f7feee
+200 /Wonder-Kart/wk-H4NK32VE.js 14425 B 1d9970c02121d9186300e15f9fe71d4f3da6d9aba51818b0874f9ea63031312c
+200 /Wonder-Kart/wk-SO3HLKUZ.mp3 207350 B 2e478a88563da75eab92c87c9d034c5355910a0cc496081929e12f4d354925db
+200 /Wonder-Kart/wk-TIIAKX2D.mp3 149252 B 93e9e956114f984fd0881d76097bacff9e675f7289ee0e5e39fff07a656d5341
+200 /Wonder-Kart/wk-W2XZNVQV.js 637748 B a6d8833b3446d3857a82fefc9a201585f8e48eb5d39ba22ab85a803190b64e5f
+200 /Wonder-Kart/wk-XCQ7MO3U.js 162493 B dc18f98bfac8a0fd4a12e7a14b4b120450ef6da5cb16803ba06ed11925643640
+200 /Wonder-Kart/wk-XKZBB24M.mp3 114308 B a0413cc90aa8dfd4887823fbddeda7aa4fee945d3209d2020763ed511805eefd
+Verified packaged files 14
+PASS project subpath, snapshot 3315d95a641f530bdd90f9f66c9d2074a6484e5b627088589e3dbd02db2dc1c8
+Wonder-Kart-v0.0.7.html  1512988 B  SHA-256 059da195df17797fd4d9ce0b57d0be058fb238cc710a40789f7919e7328e42b3
+Wonder-Kart-v0.0.7.zip  1491976 B  SHA-256 58df4c53d42f3f7a05359ce9da6184e72ec080a210555491246288d0f428bf94

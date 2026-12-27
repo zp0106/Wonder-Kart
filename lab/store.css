@@ -1,0 +1,110 @@
+/* Keep the road and the play buttons clear. The wallet is also the shop entrance. */
+#shop,.shopHeading,.purse,.garageActions{display:flex;align-items:center}
+#shop{position:absolute;right:var(--right);top:var(--top);gap:6px;background:#113263;color:white;padding:0 8px;border:2px solid white;box-shadow:0 4px #082047;font-size:16px;height:47px}
+#shop svg{width:30px;height:30px;stroke:#122956}
+.purse{background:#061f48;border:1px solid #ffffff33;border-radius:18px;color:#ffe273;padding:4px 10px;gap:6px;font:bold 17px/1.2 system-ui;font-variant-numeric:tabular-nums}
+.purse::before,.price::before{content:"★";display:inline-grid;place-items:center;border-radius:50%;border:2px solid #ffb113;background:#ffdf3c;box-shadow:inset 0 0 0 1px #fff297,0 2px #bb6812;width:1.25em;height:1.25em;color:#d0770c;font-size:.87em;line-height:1}
+.game #store{width:min(840px,95vw);padding:0;background:#113365;border:3px solid white;color:white;overflow:auto;box-shadow:0 6px #0a2551;--sp:clamp(8px,2vmin,16px);--tile:clamp(60px,19.2vh,120px)}
+#store button,#confirmOrder button,#garageShop{touch-action:manipulation;margin:0}
+.shopHeading{padding:9px var(--sp);gap:10px;background:linear-gradient(115deg,#126ebe,#173c74);border-bottom:3px solid #ffc632}
+.shopHeading h2{margin:0 auto 0 0;font-size:clamp(18px,3.8vh,25px);letter-spacing:.05em;font-style:italic}
+#closeStore{font-size:27px;width:40px;height:40px;border-radius:50%;padding:0;background:#0e2d5c;line-height:1}
+.shopBody{display:grid;grid-template-columns:1.36fr 1fr;gap:var(--sp);padding:var(--sp)}
+.shelves{display:grid;grid-template-rows:auto 1fr;gap:var(--sp);min-width:0}
+#departments,#products{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp)}
+#departments button{background:#1f548d;border-radius:12px;padding:0 3px;font-size:clamp(13px,2.2vw,17px);gap:4px;height:clamp(38px,9.6vh,49px);white-space:nowrap}
+#departments svg{width:1.45em;height:1.45em}
+#departments [aria-pressed=true],#purchase{background:linear-gradient(#ffe363,#ffb721);color:#152c53;box-shadow:0 3px #ba6608}
+#products{grid-template-rows:repeat(3,var(--tile))}
+#products button{position:relative;min-width:0;overflow:hidden;height:100%;background:radial-gradient(white,#a7e6fc);border:2px solid #e6f7ff;border-radius:15px;padding:0 0 20px;box-shadow:0 3px #0a2351}
+#products button[aria-pressed=true]{border-color:#fff799;background:radial-gradient(white,#ffcf37);outline:3px solid #ffb915}
+#products img{object-fit:contain;width:100%;height:110%;max-width:100%}
+#products span{position:absolute;inset:auto 0 0;height:20px;font-size:clamp(12px,1.8vh,14px);background:#102c59;display:flex;gap:5px;align-items:center;justify-content:center;color:#ffe074}
+#products .stock{background:#087366;color:white}
+#products [data-product^="skin-"] img{height:78%;width:77%;border-radius:12px;object-fit:cover;box-shadow:0 4px #0e2e5480}
+#offer{border-radius:17px;background:#eef9ff;color:#102e5a;padding:var(--sp);display:flex;flex-direction:column;align-items:stretch;justify-content:space-evenly;text-align:center;min-width:0}
+.productHero{display:flex;align-items:center;flex-direction:column;gap:3px}
+#sample{height:clamp(62px,17vh,145px);max-width:100%;object-fit:contain;border-radius:14px}
+#productName{font-size:clamp(16px,2.8vh,24px);font-weight:950;line-height:1.15}
+#comparison{font-size:clamp(13px,2vh,16px);line-height:1.5}
+#comparison div{display:flex;gap:6px;align-items:center;font-size:clamp(11px,1.85vh,15px);white-space:nowrap}
+#comparison i{position:relative;flex:auto;border-radius:6px;height:.66em;background:linear-gradient(90deg,#00b390,var(--amount),#cee5ef var(--amount))}
+#comparison i:after{content:"";position:absolute;inset:-2px auto -2px var(--now);background:#0e4896;width:2px}
+#comparison strong{min-width:8.8em;text-align:right;font-variant-numeric:tabular-nums}
+#shopStatus{font-size:clamp(12px,1.8vh,15px);color:#405c79}
+#purchase{padding:0 2px;height:clamp(38px,8vh,50px);font-size:clamp(14px,2.5vh,18px);border-radius:12px}
+#purchase:disabled{background:#c5dfed;color:#405a77;box-shadow:0 3px #9ebfd1;cursor:auto}
+#confirmOrder{padding:14px;text-align:center;box-shadow:0 5px #124782}
+#orderPhoto{display:block;margin:6px auto;width:clamp(56px,18vh,140px);border-radius:13px}
+#confirmOrder p{margin:8px 0 12px}
+#confirmOrder::backdrop{background:#031b40b3}
+#standings li{grid-template-columns:1.7em minmax(0,1fr) auto}
+#standings li span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext}
+#victory{overflow-wrap:anywhere}
+#reward{background:#ffe16a;color:#153462;padding:3px 7px;border-radius:10px}
+#reward:empty{display:none}
+#workshop{touch-action:manipulation}
+#workshop .pickers{gap:4px;margin:4px auto}
+#workshop .pickers>div{gap:8px;padding:5px 5px 7px;overflow:auto;scrollbar-width:thin;touch-action:pan-x pan-y}
+#workshop .pickers button{flex:1 0 0;height:clamp(44px,11vh,84px);color:var(--blue);font-size:13px}
+#workshop #colors button{flex-basis:0;height:clamp(38px,8vh,56px)}
+#skins img{border-radius:8px}
+.garageActions{gap:10px}
+#garageShop{padding:0 14px;height:clamp(40px,9vh,55px);background:#1c6098}
+#workshop #garageDone{margin:0;flex:1}
+@media(max-height:490px){
+ .game #store{--tile:clamp(51px,19.2vh,86px);--sp:8px}
+ .shopHeading{padding:4px 10px}
+ #closeStore{width:36px;height:36px}
+ .productHero{flex-direction:row;justify-content:center;gap:8px}
+ #sample{height:clamp(42px,14vh,71px);max-width:47%}
+ #comparison div{line-height:1.45}
+ #offer{padding:5px 9px}
+ #workshop h2{display:none}
+ #workshop{width:min(46vw,430px);padding:7px}
+ #workshop .pickers{gap:0;margin:0}
+ #workshop .pickers button{height:clamp(40px,10.9vh,53px)}
+ #workshop #colors button{height:37px}
+ #workshop .pickers>div{scrollbar-width:none}
+ #shop{height:42px}
+}
+@media(max-height:355px){
+ .game #store{--tile:clamp(48px,18vh,62px);--sp:6px}
+ #workshop .pickers>div{padding-block:3px 4px}
+ #workshop .pickers button{height:38px}
+ #workshop #colors button{height:35px}
+ #workshop .pickers{margin-bottom:4px}
+ #products button{padding-bottom:16px}
+ #products span{height:16px}
+ #store .shopHeading{padding-block:2px}
+ #departments button{height:35px}
+ #comparison div{line-height:1.35}
+}
+@media(max-aspect-ratio:93/100){
+ #shop{height:40px;top:max(env(safe-area-inset-top),7px);right:var(--right);font-size:14px}
+ #menu .launch h1{top:calc(var(--top) + max(45px,6vh))}
+ .shopBody{grid-template-columns:1fr}
+ .game #store{--tile:clamp(54px,11vh,116px);width:min(95vw,570px)}
+ #offer{gap:7px}
+ .productHero{flex-direction:row;justify-content:center;gap:10px}
+ #sample{height:clamp(42px,7vh,74px);max-width:45%}
+ #comparison{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+ #comparison b{grid-column:1/-1}
+ #comparison div{font-size:11px;gap:3px}
+ #comparison strong{min-width:auto}
+ #workshop .pickers button{height:clamp(44px,7vh,81px)}
+ #workshop .pickers{gap:0}
+}
+@media(max-width:640px) and (orientation:landscape){
+ #setup .routes button{flex-direction:column;gap:0}
+ #setup .routes svg.postcard{height:24px}
+ #setup .routes b{padding:1px;font-size:12px}
+}
+
+#workshop .pickers .pickerNext{flex:0 0 clamp(41px,6vw,57px);color:white;background:#1366a7;border-color:#89d9fe;padding:0;white-space:nowrap}
+#workshop :is(#bodies,#characters) button{max-width:32%}
+#workshop :is(#outfits,#skins) button{max-width:25%}
+@media(max-width:650px) and (orientation:landscape){
+ #workshop .pickers>div{gap:5px}
+ #workshop .pickers button[aria-pressed=true]::after{right:-4px}
+}

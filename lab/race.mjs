@@ -82,7 +82,8 @@ export function createRace(track,player,options={}) {
     const skill=difficulty==='mixed' ? (i*3+2)%5 : Number(difficulty)
     const team=kind==='team' ? (i%2?'blue':'red') : null
     const human=humans[i]
-    driver.look=human?.look
+    driver.look=human?.look ?? (i===self ? options.look : undefined)
+    driver.setBody(driver.look?.body)
     driver.state.burn=0
     return {id:i,name:human?.name??names[i],driver,team,skill,
       nitro:0,mode:human?.mode??mode,controls:{},lastS:driver.state.s,score:progress(track,driver.state.s),
@@ -137,6 +138,7 @@ export function createRace(track,player,options={}) {
     order.sort(compare)
     race.rank=order.indexOf(me)+1
   }
+  const airborne=r=>r.hitType==='tornado' && r.hit>0
   function tick(raw={}) {
     if(race.phase==='done') return
     if(remaining>0) {
@@ -153,14 +155,14 @@ export function createRace(track,player,options={}) {
       state.burn=Math.max(0,state.burn-dt)
       if(pilot && !state.burn && !state.grass && !state.drifting && state.speed>15) nitro(row.id)
       row.intent=row.absent ? {brake:true} : pilot ? pilot(driver,drivers) :
-        assisted(track,driver,row===me?raw:row.controls,row.mode)
+        assisted(track,driver,row===me?raw:row.controls,row.mode,race.items && humans.length>1 ? row.id : -1)
     }
     for(const row of rows) {
       const {driver,score}=row
       if(driver.finished) continue
       driver.step(race.items ? race.items.apply(row,row.intent)
         : driver.state.burn>0 ? {...row.intent,turbo:true} : row.intent)
-      if(kind==='pure' && driver.state.charging && !driver.state.rescue) row.nitro+=dt/nitroSpec.chargeSeconds
+      if(kind==='pure' && driver.state.charging && !driver.state.rescue) row.nitro+=dt*driver.chargeRate/nitroSpec.chargeSeconds
       // Reversing can free an AI from a wall, but alternating drive and reverse
       // must not bypass recovery forever. Only AI with no forward progress qualify.
       if(row.pilot) {
@@ -178,8 +180,8 @@ export function createRace(track,player,options={}) {
       driver.finished=score.time!==null
     }
     for(let i=0;i<rows.length;i++) {
-      if(rows[i].driver.finished || rows[i].ghost || rows[i].absent) continue
-      for(let j=0;j<i;j++) if(!drivers[j].finished && !rows[j].ghost && !rows[j].absent) bump(drivers[i],drivers[j])
+      if(rows[i].driver.finished || rows[i].ghost || rows[i].absent || airborne(rows[i])) continue
+      for(let j=0;j<i;j++) if(!drivers[j].finished && !rows[j].ghost && !rows[j].absent && !airborne(rows[j])) bump(drivers[i],drivers[j])
     }
     order.sort(compare)
     race.rank=order.indexOf(me)+1

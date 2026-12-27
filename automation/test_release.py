@@ -74,6 +74,16 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.stage()
 
+    def test_pairing_bootstrap_and_assets_are_versioned(self):
+        link = self.source / "verified-link.js"
+        with link.open("ab") as f:
+            f.write(b"\n/* invalid cache key */")
+        with self.assertRaisesRegex(ValueError, "Stale or missing"):
+            release.manifest(self.source)
+        link.unlink()
+        with self.assertRaisesRegex(ValueError, "Missing pairing"):
+            release.manifest(self.source)
+
     def test_packaged_chunks_are_reachable_and_complete(self):
         extra=self.source / "wk-AAAAAAAA.mp3"
         self.assertFalse(extra.exists())

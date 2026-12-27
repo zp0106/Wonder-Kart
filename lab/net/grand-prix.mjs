@@ -4,16 +4,16 @@ import { validCode, freshToken, newCode, bucket } from './core.mjs'
 import { createDriver, tuning } from '../driving.mjs'
 import { createRace } from '../race.mjs'
 import { courses } from '../courses.mjs'
+import { nickname, sanitizeLook } from './profile.mjs'
 import { snapshot } from '../sync.mjs'
 
 const frameMs=1000*tuning.dt
 const visible=p=>p?.ws && !p.hidden
 const index=(v,count)=>Number.isInteger(v) && v>=0 && v<count ? v : 0
 function profile(p,id) {
-  const look=p?.look
-  return {id, name:typeof p?.name==='string' && /^[\p{L}\p{N}]{1,10}$/u.test(p.name)?p.name:'车手'+(id+1),
+  return {id, name:nickname(p?.name,'车手'+(id+1)),
     mode:['child','casual','expert'].includes(p?.mode)?p.mode:'child',
-    look:{character:index(look?.character,4),body:index(look?.body,3),color:index(look?.color,6)}}
+    look:sanitizeLook(p?.look)}
 }
 function settings(o) {
   if(typeof o?.track!=='string' || !Object.hasOwn(courses,o.track) ||

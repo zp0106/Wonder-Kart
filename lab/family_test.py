@@ -144,7 +144,7 @@ def exercise(host,guest,args):
         assert len(r['rows'])==2+args.ai and r['kind']==args.kind
         assert page.evaluate('snapshot().track')==args.track
         if args.full:
-            assert r['looks'][1]=={'character':1,'body':2,'color':4}
+            assert r['looks'][1]=={'character':1,'body':2,'color':4,'skin':0,'outfit':0}
         if args.kind=='team':
             teams=[s['team'] for s in r['inventory']]
             assert teams.count('red')==teams.count('blue')==1+args.ai//2
@@ -259,7 +259,7 @@ def main():
     parser.add_argument('--hosted',action='store_true')
     parser.add_argument('--independent',action='store_true')
     parser.add_argument('--handover',action='store_true')
-    parser.add_argument('--track',choices=['grass','bay','ranch'],default='bay')
+    parser.add_argument('--track',choices=['grass','bay','ranch','harbor'],default='bay')
     parser.add_argument('--kind',choices=['pure','solo','team'],default='team')
     parser.add_argument('--ai',type=int,choices=range(7),default=0)
     parser.add_argument('--full',action='store_true')

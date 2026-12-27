@@ -7,6 +7,7 @@ import {
 } from 'three'
 import { batch, customKart, finishRival } from './models.mjs'
 import { kart } from './scene.mjs'
+import { animateImpact } from './hit-view.mjs'
 import { createEffects } from './kart-effects.mjs'
 
 function badge() {
@@ -51,7 +52,7 @@ function createField(scene,shell,wheel,shade) {
 
   // Player looks reuse cached geometry. Only active human rivals need custom meshes.
   const guests=[], hidden=new Matrix4().makeScale(0,0,0)
-  function show(driver,track,cars,seconds,rivals,camera,effects) {
+  function show(driver,track,cars,seconds,rivals,camera,effects,rows) {
     let count=0
     if(camera) {
       camera.updateMatrixWorld()
@@ -82,6 +83,8 @@ function createField(scene,shell,wheel,shade) {
         hull.position.set(p.x,p.y+.548,p.z)
         hull.rotation.set(Math.atan(p.slope),p.yaw,0,'YXZ')
       }
+      const hit=rival && rows?.find(row=>row.driver===rival)
+      animateImpact(hit,hull)
       hull.updateMatrix()
       if (rival?.look) {
         if(!guests[i]) {guests[i]=customKart();scene.add(guests[i])}
@@ -90,6 +93,7 @@ function createField(scene,shell,wheel,shade) {
         model.position.copy(hull.position)
         model.quaternion.copy(hull.quaternion)
         model.visible=true
+        model.act(seconds,rival.state)
       }
       paint.setMatrixAt(count,rival?.look?hidden:hull.matrix)
       paint.setColorAt(count,colors[i])
@@ -100,6 +104,7 @@ function createField(scene,shell,wheel,shade) {
           const w=rival.car.getWheelTransformWorld(j)
           part.position.copy(w.position)
           part.quaternion.copy(w.quaternion)
+          animateImpact(hit,part)
           part.updateMatrix()
         } else {
           part.matrix.makeTranslation(j%2?.87:-.87,-.208,j<2?-.86:.86).premultiply(hull.matrix)
@@ -132,8 +137,9 @@ export function createKarts(scene) {
   scene.add(chassis,...localWheels,contact(shade))
   const effects=createEffects(scene)
   let field
-  function pose(driver,track,cars,seconds,menu,portrait,rivals=null,camera=null) {
+  function pose(driver,track,cars,seconds,menu,portrait,rivals=null,camera=null,rows=null) {
     const {body,car,state}=driver
+    chassis.act(seconds,state)
     if (menu) {
       // Keep the preview above the selected course, including bridge and hill grades.
       // The menu camera uses this same road anchor (s=32).
@@ -154,20 +160,23 @@ export function createKarts(scene) {
     } else {
       chassis.position.copy(body.position)
       chassis.quaternion.copy(body.quaternion)
+      const hit=rows?.find(row=>row.driver===driver)
+      animateImpact(hit,chassis)
       localWheels.forEach((mesh,i)=>{
         car.updateWheelTransform(i)
         const w=car.getWheelTransformWorld(i)
         mesh.position.copy(w.position)
         mesh.quaternion.copy(w.quaternion)
+        animateImpact(hit,mesh)
       })
       const p=track.at(state.s)
       shade.position.set(body.position.x,p.y+.022,body.position.z)
       shade.rotation.set(Math.atan(p.slope),p.yaw,0,'YXZ')
-      shade.material.opacity=Math.max(.08,.43-(body.position.y-p.y-.56)*.28)
+      shade.material.opacity=Math.max(.08,.43-(chassis.position.y-p.y-.56)*.28)
     }
     if(!menu) effects.emit(chassis,state,seconds)
     if(!field && !menu && (rivals ? rivals.length : cars>1)) field=createField(scene,shell,wheels[0],shade)
-    if(field) field(driver,track,menu?1:cars,seconds,menu?null:rivals,camera,effects)
+    if(field) field(driver,track,menu?1:cars,seconds,menu?null:rivals,camera,effects,rows)
     effects.flush()
   }
   pose.customize=chassis.customize

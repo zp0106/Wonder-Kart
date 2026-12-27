@@ -1,63 +1,76 @@
-import {characters,bodies,colors} from './models.mjs'
+import {collection,owns,saveKey} from './collection.mjs'
+import {createStore,catalog,gallery} from './store.mjs'
 
 const el=id=>document.getElementById(id)
-const storageKey='wonder-kart.garage'
-const catalog={character:characters,body:bodies,color:colors}
-
-function readChoice() {
-  let saved
-  try {saved=JSON.parse(localStorage.getItem(storageKey))} catch {}
-  const choice={}
-  for(const [key,options] of Object.entries(catalog)) {
-    const i=saved?.[key]
-    choice[key]=Number.isInteger(i) && i>=0 && i<options.length ? i : 0
-  }
-  return choice
-}
-
 export function createGarage(view) {
-  const choice=readChoice()
+  let storage,locks
+  try {storage=window.localStorage;locks=navigator.locks} catch {}
+  const wallet=collection(storage,locks)
   const dialog=el('workshop'),setup=el('setup')
-  let initialized=false,returnToSetup=false
-  view.customize(choice)
-
-  function fill(key,id,images) {
-    const row=el(id)
-    catalog[key].forEach((label,index)=>{
-      const button=document.createElement('button')
-      button.dataset[key]=index
-      button.setAttribute('aria-label',images?label:'车漆 '+(index+1))
-      button.setAttribute('aria-pressed',choice[key]===index)
-      if(images){
-        const img=new Image()
-        img.alt=''
-        img.src=images[index]
-        button.append(img)
-      } else button.style.backgroundColor=label
-      button.onclick=()=>{
-        row.children[choice[key]].setAttribute('aria-pressed','false')
-        choice[key]=index
-        button.setAttribute('aria-pressed','true')
-        view.customize(choice)
-        try {localStorage.setItem(storageKey,JSON.stringify(choice))} catch {}
+  let returnToSetup=false
+  const store=createStore(wallet,view.previews,refresh)
+  function refresh() {
+    const {look,coins}=wallet.state
+    for(const balance of document.querySelectorAll('[data-coins]')) balance.textContent=coins.toLocaleString('en-US')
+    view.customize(look)
+    if(!dialog.open) return
+    const images=view.previews()
+    for(const [key,id] of Object.entries(gallery)) {
+      const row=el(id)
+      row.replaceChildren()
+      catalog[key].forEach((label,i)=>{
+        if(!owns(wallet.state,key,i)) return
+        const b=document.createElement('button')
+        b.dataset[key]=i
+        b.setAttribute('aria-label',key==='color'?'车漆 '+(i+1):label)
+        b.setAttribute('aria-pressed',look[key]===i)
+        if(key==='color') b.style.backgroundColor=label
+        else if(!i && (key==='outfit' || key==='skin')) b.textContent=label
+        else {
+          const img=new Image()
+          img.alt=''
+          img.src=images[id][i]
+          b.append(img)
+        }
+        b.onclick=async()=>{
+          const result=await wallet.select(key,i)
+          if(result.error) el('garageTitle').textContent=result.error
+          refresh()
+          row.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
+        }
+        row.append(b)
+      })
+      row.hidden=row.children.length<=1
+      // Four wide targets per page. Keep a visible next button on mobile and
+      // desktop instead of requiring an unexplained horizontal swipe.
+      if((key==='body' || key==='character') && row.children.length>4) {
+        const entries=[...row.children], pages=Math.ceil(entries.length/4)
+        const more=document.createElement('button')
+        more.className='pickerNext'
+        more.setAttribute('aria-label',key==='body'?'下一组赛车':'下一组车手')
+        function page(n) {
+          entries.forEach((entry,j)=>entry.hidden=Math.floor(j/4)!==n)
+          more.textContent=(n+1)+'/'+pages+' ›'
+          more.onclick=()=>page((n+1)%pages)
+        }
+        row.append(more)
+        page(Math.floor(entries.findIndex(b=>b.getAttribute('aria-pressed')==='true')/4))
       }
-      row.append(button)
-    })
-  }
-  el('garage').onclick=el('setupGarage').onclick=()=>{
-    if(!initialized) {
-      const previews=view.previews()
-      fill('character','characters',previews.characters)
-      fill('body','bodies',previews.bodies)
-      fill('color','colors')
-      initialized=true
     }
+  }
+  refresh()
+  window.addEventListener('storage',e=>{
+    if(e.key===saveKey && !el('menu').hidden && !el('store').open) {wallet.refresh();refresh()}
+  })
+  el('garage').onclick=el('setupGarage').onclick=()=>{
     returnToSetup=setup.open
     if(returnToSetup) setup.close()
     el('menu').hidden=true
     document.body.classList.add('garaging')
     dialog.showModal()
-    el('characters').children[choice.character].focus({preventScroll:true})
+    wallet.refresh()
+    refresh()
+    dialog.scrollTop=0
   }
   el('garageDone').onclick=()=>dialog.close()
   dialog.onclose=()=>{
@@ -67,7 +80,12 @@ export function createGarage(view) {
     else el('garage').focus({preventScroll:true})
   }
   configureModes()
-  return {get choice(){return {...choice}}}
+  return {get choice(){return {...wallet.state.look}},closeStore:store.close,
+    async settle(round,race,options) {
+      const result=await wallet.settle(round,race,options)
+      refresh()
+      return result.error || (result.amount?'金币 +'+result.amount+(wallet.warning?' · 临时':''):result.duplicate?'已结算':'')
+    }}
 }
 
 function configureModes() {

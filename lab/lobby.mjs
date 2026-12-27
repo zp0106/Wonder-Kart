@@ -1,4 +1,5 @@
 import { populate,chooseCourse } from './course-ui.mjs'
+import { nickname } from './net/profile.mjs'
 import { colors } from './models.mjs'
 
 // The lobby only projects session state. No credentials or room data are persisted here.
@@ -28,11 +29,11 @@ const css=`
 #familyPanel .config label{flex:1 0 20%}
 #familyPanel .entry{display:grid;gap:15px}
 #familyPanel .roster{padding:0;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;list-style:none}
-#familyPanel li{padding:6px 9px;display:grid;gap:2px;background:#dceaf9;border-radius:12px;border:2px solid transparent}
+#familyPanel li{padding:6px 9px;display:grid;grid-template-columns:minmax(0,1fr);gap:2px;background:#dceaf9;border-radius:12px;border:2px solid transparent}
 #familyPanel li.me{border-color:#2786ee}
 #familyPanel li.set{background:#cbf9e9}
 #familyPanel li.off{background:#e5e8ec;color:#586b86}
-#familyPanel .who{display:flex;gap:6px;align-items:center}
+#familyPanel .who{display:flex;min-width:0;gap:6px;align-items:center}
 #familyPanel .who b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #familyPanel .who i{flex:none;width:14px;height:14px;border:2px solid white;border-radius:50%;box-shadow:0 1px 2px #112b5166}
 #familyPanel li span{font-size:12px;font-weight:750;line-height:1.25}
@@ -75,7 +76,7 @@ const html=`
 </div>
 <div class="inside">
   <div class="identity">
-    <label>临时昵称<input id="familyName" maxlength="10" value="车手" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label>临时昵称<input id="familyName" aria-describedby="familyStatus" dir="auto" enterkeyhint="done" value="车手" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <label>驾驶模式<select id="familyMode"><option value="child">儿童</option><option value="casual">休闲</option><option value="expert">高手</option></select></label>
     <button id="familyGarage"><svg aria-hidden="true"><use href="#palette"/></svg>装扮</button>
   </div>
@@ -129,34 +130,35 @@ export function createLobby({create,join,leave,profile,settings,ready,start,gara
   panel.querySelector('.config').after(picture)
   const status=text=>{get('familyStatus').textContent=text || lastHint || tip}
   const link=text=>{const n=get('familyLink');n.textContent=text||'';n.hidden=!text}
-  const valid=()=>/^[\p{Script=Han}a-zA-Z0-9]{1,10}$/u.test(name.value)
   let sent='车手/child',lastRoster='',lastId=null,lastHint=''
   function applyProfile() {
-    if(!valid()) {
-      status('昵称可用 1–10 个汉字、字母或数字')
-      return false
-    }
-    const key=name.value+'/'+mode.value
+    const text=nickname(name.value)
+    if(name.value!==text) status('本场昵称 · '+text)
+    name.value=text
+    const key=text+'/'+mode.value
     if(sent!==key) {
       sent=key
-      status(lastHint)
-      profile({name:name.value,mode:mode.value})
+      profile({name:text,mode:mode.value})
     }
-    return true
   }
   name.onchange=mode.onchange=applyProfile
-  name.onkeydown=e=>{if(e.key==='Enter' && !e.isComposing) name.blur()}
+  name.onkeydown=e=>{
+    // Text editing, IME and common gaming keys belong to this input.
+    e.stopPropagation()
+    if(e.key==='Enter' && !e.isComposing && e.keyCode!==229) name.blur()
+  }
   code.oninput=()=>{code.value=code.value.replace(/[^0-9]/g,'').slice(0,6)}
   panel.querySelector('form').onsubmit=e=>{
     e.preventDefault()
-    if(applyProfile() && /^[0-9]{6}$/.test(code.value)) join(code.value)
+    applyProfile()
+    if(/^[0-9]{6}$/.test(code.value)) join(code.value)
   }
-  get('createFamily').onclick=()=>{if(applyProfile()) create()}
+  get('createFamily').onclick=()=>{applyProfile();create()}
   get('familyGarage').onclick=()=>garage()
   get('familyInvite').onclick=()=>invite?.()
   get('familyLeave').onclick=()=>{panel.close();leave()}
   panel.oncancel=e=>{e.preventDefault();get('familyLeave').click()}
-  readyBtn.onclick=()=>{if(applyProfile()) ready()}
+  readyBtn.onclick=()=>{applyProfile();ready()}
   startBtn.onclick=()=>start()
   for(const control of Object.values(config)) control.onchange=()=>{
     settings({track:config.track.value,kind:config.kind.value,ai:Number(config.ai.value),difficulty:config.difficulty.value})
@@ -196,6 +198,7 @@ export function createLobby({create,join,leave,profile,settings,ready,start,gara
         const title=document.createElement('b'),detail=document.createElement('span')
         who.className='who'
         dot.style.background=colors[m.look?.color]||'#a7bbdb'
+        title.dir='auto'
         title.textContent=(m.name||'车手')+(m.id===id?' · 我':'')
         who.append(dot,title)
         detail.textContent=(m.host?'房主 · ':'')+(!m.online?'重连中':m.ready?'✓ 已准备':'未准备')

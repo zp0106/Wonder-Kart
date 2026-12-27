@@ -1,15 +1,19 @@
-// Visual choices never touch the driver's rigid body, tire positions or tune.
+// Only a body ID selects handling elsewhere. This renderer never mutates physics.
 import {
-  Group, Mesh, TorusGeometry, MeshLambertMaterial, CylinderGeometry, SphereGeometry,
+  Box3, Vector3, Group, Mesh, TorusGeometry, MeshLambertMaterial, CylinderGeometry, SphereGeometry,
   Color, BoxGeometry, Float32BufferAttribute, HemisphereLight, DirectionalLight,
   Scene, OrthographicCamera, WebGLRenderTarget, SRGBColorSpace
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { kart } from './scene.mjs'
+import { skins, projectWrap, livery } from './wraps.mjs'
+import { sanitizeLook, outfitFor } from './net/profile.mjs'
+export { skins }
 
-export const characters=['桃桃兔','橘子虎','豆苗龙','团子熊']
-export const bodies=['闪电','泡泡','飞翼']
+export const characters=['桃桃兔','橘子虎','豆苗龙','团子熊','泡泡海豹','闪电犬','航海企鹅','赤焰狐']
+export const outfits=['原装','桃桃兔·星星睡衣','橘子虎·冠军赛车服','团子熊·海盗船长','豆苗龙·星空骑士']
+export const bodies=['闪电','泡泡','飞翼','小旋风','海湾巡航','烈风','极光飞翼','疾影','星辰王座']
 export const colors=['#ff381b','#ffab05','#11bf76','#00a3f3','#8c44eb','#ff4199']
 
 // Keep the dimensions and silhouette, reducing subdivisions for the field.
@@ -69,12 +73,100 @@ function tools(group) {
 }
 
 const pink=0xff93b6, coral=0xfb3968, orange=0xff8c11, mint=0x26d49d
-const fur=[pink,orange,mint,cream]
-function makeHead(id) {
+const sky=0x50c9ff, chestnut=0xe45327, navy=0x18285d, biscuit=0xe69c53
+const fur=[pink,orange,mint,cream,sky,biscuit,ink,chestnut]
+function star(group,x,y,z,r,c=lemon) {
+  const {put,orb}=tools(group)
+  for(let i=0;i<5;i++) {
+    const a=i*2*Math.PI/5
+    put(cone,c,x+r*.55*Math.sin(a),y+r*.55*Math.cos(a),z,r*.33,r*.93,r*.191).rotation.z=-a
+  }
+  orb(c,x,y,z,r*.43,r*.43,r*.192)
+}
+function costume(group,id) {
+  const {put,orb,box}=tools(group)
+  const [coat,trim]=[[0x8656ec,0xffed93],[0xe52633,cream],[0x502782,lemon],[navy,0x67eafe]][id-1]
+  // A visible collar, sleeves and cap give a consistent look from both ends.
+  orb(coat,0,.691,0,.481,.176,.415)
+  orb(coat,0,.493,-.236,.406,.237,.226)
+  for(const s of [-1,1]){
+    orb(coat,s*.36,.41,-.401,.164,.157,.318).rotation.x=.22
+    orb(trim,s*.331,.458,-.555,.157,.144,.083).rotation.x=.22
+  }
+  if(id===1) {
+    orb(coat,0,1.153,.125,.609,.533,.487)
+    put(cone,coat,0,1.611,.122,.373,.571,.335).rotation.z=.754
+    orb(cream,-.241,1.81,.128,.087)
+    star(group,0,1.497,-.318,.118)
+    star(group,0,1.271,.609,.188)
+    for(const s of [-1,1]) star(group,s*.328,1.107,.558,.086)
+  } else if(id===2) {
+    orb(coat,0,1.475,.008,.475,.217,.408)
+    orb(coat,0,1.477,-.289,.469,.05,.317)
+    orb(cream,0,1.524,-.357,.148,.136,.06)
+    star(group,0,1.534,-.419,.118)
+    orb(coat,0,1.25,.402,.46,.174,.178)
+    for(const s of [-1,1]) for(let i=-2;i<=2;i++)
+      box((i+(s>0?0:1))%2?cream:ink,i*.103,1.24+s*.047,.578-.005*i*i,.101,.091,.052,.01)
+    orb(lemon,0,.653,-.43,.131)
+  } else if(id===3) {
+    orb(ink,0,1.544,0,.496,.302,.398)
+    for(const s of [-1,1]) {
+      orb(trim,s*.408,1.522,.007,.334,.127,.381).rotation.z=s*.413
+      orb(ink,s*.408,1.563,.007,.334,.127,.381).rotation.z=s*.413
+      star(group,0,1.616,s*.386,.17)
+    }
+    orb(coat,.453,1.776,.083,.087,.311,.091).rotation.z=-.689
+    box(coat,.205,1.178,-.542,.511,.052,.077).rotation.z=.413
+    orb(ink,.232,1.111,-.589,.145,.137,.063)
+    orb(lemon,.239,1.106,-.644,.052)
+  } else {
+    orb(coat,0,1.247,.126,.595,.456,.469)
+    orb(trim,0,1.438,-.245,.523,.067,.217)
+    for(const s of [-1,1]) {
+      orb(trim,s*.55,1.203,-.039,.081,.156,.15)
+      orb(trim,s*.232,1.197,.53,.162,.044,.055).rotation.z=s*.545
+      orb(coat,s*.404,1.083,-.34,.109,.184,.092).rotation.z=-s*.422
+    }
+    star(group,0,1.461,-.444,.162)
+    star(group,0,1.326,.612,.142,0x65fdea)
+  }
+}
+function makeHead(id,outfit=0) {
   const group=new Group(), {put,orb}=tools(group)
   put(head,fur[id],0,1.095,0,.58,.495,.526)
   const rabbit=id===0, tiger=id===1, dragon=id===2, panda=id===3
+  const seal=id===4, dog=id===5, penguin=id===6, fox=id===7
   for(const s of [-1,1]) {
+    if(seal) {
+      orb(0xb1ebff,s*.447,1.079,.22,.072,.069,.109)
+      orb(white,s*.298,.962,-.309,.189,.126,.168)
+      orb(sky,s*.459,.632,-.011,.208,.135,.132).rotation.z=s*.42
+      for(const j of [-1,1]) orb(ink,s*.37,.966+j*.038,-.459,.102,.009,.014).rotation.z=s*j*.216
+    }
+    if(dog) {
+      orb(0x683216,s*.519,1.259,.101,.158,.307,.134).rotation.z=.358*s
+      orb(0x683216,s*.224,1.139,-.42,.147,.198,.084)
+      orb(cream,s*.099,.937,-.435,.165,.136,.154)
+      orb(ink,s*.489,1.312,.011,.071,.073,.29)
+      orb(lemon,s*.181,1.438,-.324,.203,.137,.113)
+      orb(navy,s*.181,1.44,-.366,.146,.094,.1)
+      orb(0x54ebff,s*.181,1.46,-.408,.117,.061,.072)
+      orb(white,s*.131,1.479,-.473,.031)
+    }
+    if(penguin) {
+      orb(white,s*.156,1.066,-.281,.294,.334,.264)
+      orb(0x224997,s*.326,.624,.044,.184,.151,.16)
+      orb(ink,s*.313,1.544,-.319,.152,.044,.16)
+    }
+    if(fox) {
+      put(cone,0x73312b,s*.389,1.573,.028,.23,.533,.142).rotation.z=-s*.29
+      put(cone,chestnut,s*.376,1.521,.03,.227,.434,.166).rotation.z=-s*.29
+      put(cone,0xffada2,s*.393,1.526,-.05,.132,.314,.136).rotation.z=-s*.29
+      orb(cream,s*.347,.924,-.303,.235,.125,.132).rotation.z=s*.33
+      orb(0xff9e47,s*.187,1.297,-.441,.067,.03,.034).rotation.z=s*.26
+      orb(cream,s*.314,1.176,.419,.076,.109,.058).rotation.z=s*.32
+    }
     if(rabbit) {
       const angle=s===1?-.52:.23
       const y=s===1?1.684:1.721
@@ -94,15 +186,15 @@ function makeHead(id) {
       orb(0x078873,.495*s,1.311,.01,.12,.22,.095).rotation.z=-s*.78
       for(const y of [1.05,1.18]) orb(0x069d89,s*.549,y,.117,.036,.047,.057)
     }
-    if(!dragon) {
+    if(!dragon && !penguin) {
       const cheek=tiger?.137:.105
       orb(cream,s*.085,.976,-.461,cheek,.11,.103)
     }
-    const z=panda?-.526:-.484
+    const z=panda || dog || penguin?-.526:-.484
     orb(ink,.232*s,1.13,z,.071,.109,.053)
     orb(white,.232*s-.018,1.175,z-.041,.029)
     orb(0xff8182,.354*s,1.014,-.418,.084,.047,.028).rotation.y=-.66*s
-    if(!dragon) put(ring,ink,s*.042,.98,-.56).rotation.z=Math.PI
+    if(!dragon && !penguin) put(ring,ink,s*.042,.98,-.56).rotation.z=Math.PI
   }
   if(rabbit) {
     for(const s of [-1,1]) {
@@ -125,11 +217,50 @@ function makeHead(id) {
     orb(0xbdff9a,0,.964,-.468,.298,.176,.194)
     for(const s of [-1,1]) orb(0x075c57,s*.098,1.018,-.646,.022,.031,.014)
     put(ring,ink,0,.952,-.66,1.3,1,1).rotation.z=Math.PI
-  } else orb(tiger || panda?ink:coral,0,1.012,-.569,.053,.038,.031)
+  } else if(penguin) {
+    orb(orange,0,.992,-.551,.147,.077,.127)
+    put(tube,white,0,1.572,.025,.427,.151,.413)
+    put(tube,navy,0,1.526,.025,.434,.074,.415)
+    orb(white,0,1.649,.037,.487,.097,.453)
+    orb(ink,0,1.478,-.289,.396,.051,.273)
+    for(const s of [-1,1]) star(group,0,1.584,s*.43,.101)
+    orb(navy,0,.673,0,.5,.138,.428)
+    orb(0x1147a7,-.316,.613,.387,.157,.101,.325).rotation.y=.672
+    orb(cream,-.429,.6,.551,.139,.103,.043).rotation.y=.672
+  } else orb(tiger || panda || fox || seal || dog?ink:coral,0,1.012,-.569,.053,.038,.031)
+  if(seal) {
+    orb(white,0,.905,-.141,.523,.267,.312)
+    orb(white,0,.657,-.024,.383,.196,.29)
+    orb(0x1175df,0,1.508,-.019,.438,.159,.284)
+    orb(0x0e6eea,0,1.459,-.142,.514,.064,.298)
+    orb(lemon,0,1.669,-.028,.046)
+    for(const s of [-1,1]) {
+      orb(white,.197*s,1.218,.461,.071)
+      orb(white,.301*s,1.134,.423,.044)
+    }
+  }
+  if(dog) {
+    orb(lemon,0,1.382,.301,.447,.063,.116)
+    orb(0x2350dd,0,.682,.019,.432,.133,.391)
+    star(group,0,.723,-.399,.107)
+  }
+  if(fox) {
+    orb(coral,0,.698,.01,.481,.119,.418)
+    orb(0xec2d22,0,.49,-.22,.411,.24,.258)
+    for(const s of [-1,1]) {
+      orb(0xec2d22,s*.358,.41,-.41,.161,.164,.314).rotation.x=.23
+      orb(cream,s*.344,.449,-.53,.164,.154,.045)
+      orb(lemon,s*.201,.693,-.352,.104,.049,.065).rotation.z=s*.418
+    }
+    // A curved two-tone brush peeks above the rear deck.
+    orb(chestnut,.439,.822,.591,.184,.38,.156).rotation.z=-.692
+    orb(cream,.638,1.064,.592,.131,.191,.121).rotation.z=-.312
+  }
   if(panda) {
     orb(mint,0,1.568,.01,.051,.128,.05)
     for(const s of [-1,1]) orb(s>0?0x87db29:0x1db06d,s*.116,1.701,.021,.169,.072,.11).rotation.z=s*.49
   }
+  if(outfit) costume(group,outfit)
   return batch(group)
 }
 
@@ -184,7 +315,7 @@ function decorate(shell,id) {
       orb(0xff2e2f,s*.59,.327,1.437,.1,.1,.05)
       orb(cream,s*1.078,.014,0,.063,.151,.158)
     }
-  } else {
+  } else if(id===2) {
     // Swept split wings and a long centre fairing.
     box(ink,0,-.185,-1.298,2.21,.119,.477)
     box(paint,0,-.079,-1.346,2.205,.111,.428)
@@ -202,6 +333,114 @@ function decorate(shell,id) {
       orb(0x20e6ff,s*.565,.305,1.362,.139,.139,.072)
       orb(white,s*.565,.305,1.402,.072,.072,.058)
     }
+  } else if(id===3) {
+    // Spiral vanes on a protective ring for the friendly starter.
+    const ring=new TorusGeometry(.831,.302,10,32)
+    for(const [c,y,w,h] of [[ink,.103,.855,.93],[paint,.235,.895,.845]]) {
+      put(ring,c,0,y,0,w,1.322,h).rotation.x=Math.PI/2
+    }
+    for(let i=0;i<8;i++) {
+      const a=i*Math.PI/4
+      const vane=orb(i%2?cream:lemon,.739*Math.cos(a),.474,1.09*Math.sin(a),.09,.043,.303)
+      vane.rotation.y=.578-a
+    }
+    for(const s of [-1,1]) {
+      orb(cream,s*.435,.191,-1.293,.174,.168,.13)
+      orb(lemon,s*.435,.209,-1.374,.116,.11,.091)
+      orb(coral,s*.435,.198,1.293,.16,.129,.132)
+    }
+  } else if(id===4) {
+    // Raised bow, brass portholes, split gunwales and a life ring on the stern.
+    orb(paint,0,.097,-.89,.776,.331,.772).rotation.x=.217
+    box(paint,0,.183,1.031,1.744,.541,.81,.145)
+    box(cream,0,.453,1.016,1.751,.085,.85)
+    const buoy=new TorusGeometry(.194,.069,7,22)
+    put(buoy,cream,0,.311,1.446)
+    for(let i=0;i<4;i++) put(new TorusGeometry(.194,.071,7,4,Math.PI/4),coral,0,.311,1.446).rotation.z=i*Math.PI/2
+    for(const s of [-1,1]) {
+      for(const [y,h,c] of [[.182,.305,paint],[.321,.095,cream]]) {
+        const rail=box(c,.407*s,y,-1.09,.181,h,1.303)
+        rail.rotation.set(.195,s*.676,0)
+      }
+      box(paint,s*.734,.124,0,.293,.402,1.886,.119)
+      box(cream,s*.742,.337,.031,.302,.086,1.915)
+      for(const z of [-.296,0,.296]) {
+        orb(lemon,s*1.098,.03,z,.043,.103,.103)
+        orb(ink,s*1.121,.03,z,.038,.073,.073)
+      }
+      box(ink,s*.625,.514,1.098,.059,.193,.059)
+      orb(s===1?mint:coral,s*.625,.648,1.098,.086)
+    }
+  } else if(id===5) {
+    // Long nose with twin ram intakes and an arched speed bar.
+    box(paint,0,.144,-.934,1.491,.361,1.212,.071).rotation.x=-.184
+    box(ink,0,-.101,-1.451,1.993,.172,.233)
+    box(paint,0,.197,1.031,1.718,.496,.774)
+    put(new TorusGeometry(.72,.081,7,20,Math.PI),ink,0,.113,.782,1,.871,1)
+    for(const s of [-1,1]) {
+      box(cream,s*.531,.013,-1.556,.528,.074,.093)
+      box(ink,s*.513,.272,-.994,.375,.308,.584)
+      box(lemon,s*.513,.334,-1.293,.258,.104,.053)
+      for(const z of [-.847,.854]) {
+        box(ink,s*.934,.146,z,.453,.177,.85)
+        box(paint,s*.915,.261,z,.492,.092,.855)
+      }
+      for(const x of [.191,.389,.587]) box(ink,s*x,.199,1.436,.104,.224,.063).rotation.z=s*.413
+      box(coral,s*.424,.372,1.432,.535,.05,.068)
+    }
+  } else if(id===6) {
+    // Swept hummingbird wings and a fan of iridescent tail feathers.
+    orb(paint,0,.199,-.911,.627,.313,.543)
+    put(cone,lemon,0,.198,-1.419,.242,.575,.167).rotation.x=-Math.PI/2
+    for(let i=-2;i<=2;i++) {
+      const tail=orb(i%2?mint:paint,.281*i,.397-.049*Math.abs(i),1.047,.171,.096,.567)
+      tail.rotation.set(-.61,.287*i,0)
+    }
+    for(const s of [-1,1]) {
+      for(let j=0;j<3;j++) {
+        const feather=orb(j===1?cream:paint,s*(.786+.086*j),.201+.104*j,-.163+.239*j,.244,.102,.557-.071*j)
+        feather.rotation.set(-.468,.462*s,.438*s)
+      }
+      orb(cream,s*.513,.239,-1.117,.17)
+      orb(ink,s*.541,.24,-1.189,.122)
+      orb(white,s*.55,.29,-1.258,.052)
+    }
+  } else if(id===7) {
+    // Wide jaw, paired jets and a tall fin separate this silhouette from the split wing.
+    orb(paint,0,.131,-.974,.869,.33,.661)
+    orb(cream,0,-.059,-1.052,.921,.206,.619)
+    orb(ink,0,.031,-1.526,.609,.129,.167)
+    for(let i=-2;i<=2;i++) put(cone,cream,i*.153,.081,-1.688+i*i*.008,.074,.124,.039).rotation.x=Math.PI
+    box(paint,0,.24,1.038,1.531,.449,.864,.16)
+    put(cone,paint,0,.658,1.075,.122,1.016,.442).rotation.x=.421
+    for(const s of [-1,1]) {
+      orb(ink,s*.564,.285,-1.34,.149,.058,.071).rotation.z=.399*s
+      orb(0x72fafa,s*.566,.289,-1.376,.111,.028,.052).rotation.z=.399*s
+      put(cone,paint,s*.961,.137,.064,.166,.649,.455).rotation.set(.489,0,-s*.892)
+      for(const [c,r,z] of [[ink,.283,1.242],[0x36eaff,.211,1.352],[cream,.118,1.394]])
+        put(tube,c,s*.575,.307,z,r,.344,r).rotation.x=Math.PI/2
+    }
+  } else if(id===8) {
+    // Crown-shaped gold wing, a star crest and side pontoons around a raised nose.
+    box(paint,0,.094,-.975,1.527,.424,1.132,.14)
+    box(ink,0,.034,-1.502,1.289,.282,.145)
+    box(lemon,0,-.123,-1.472,1.807,.108,.242)
+    box(paint,0,.254,1.041,1.719,.589,.876,.122)
+    box(lemon,0,.493,1.133,1.887,.13,.728)
+    for(const s of [-1,1]) {
+      const rail=box(paint,s*.871,.206,.049,.382,.235,2.337,.11)
+      rail.rotation.x=-.12
+      box(lemon,s*.932,.341,.122,.093,.052,2.088).rotation.x=-.12
+      box(cream,s*.498,.099,-1.571,.281,.115,.082).rotation.z=s*.313
+      for(const [x,h] of [[.437,.365],[.809,.628]]) {
+        put(cone,lemon,x*s,.514+h/2,1.172,.177,h,.254).rotation.z=-s*.191
+        orb(0x5fefff,(x+h*.095)*s,.506+h,1.171,.072)
+      }
+      box(ink,s*.493,.236,1.444,.49,.251,.124)
+      box(0x69ecff,s*.493,.233,1.494,.361,.119,.068)
+    }
+    star(shell,0,.183,-1.573,.256)
+    star(shell,0,.749,1.327,.367)
   }
 }
 
@@ -228,25 +467,54 @@ function makeBody(id) {
   decorate(shell,id)
   const body=new Group()
   body.add(batch(shell,'paint',false),batch(shell,'trim',false))
+  projectWrap(body.children[0].geometry)
   return body
 }
 
-// Bounded lazy caches. Paint varies with one material uniform, no mesh rebuilds.
+// Bounded lazy caches. Switch colours and decals without rebuilding meshes.
 const heads=[], shells=[]
-const face=id=>heads[id] ??= makeHead(id)
+const face=(id,outfit=0)=>heads[outfit?characters.length+outfit-1:id] ??= makeHead(id,outfit)
 const shape=id=>shells[id] ??= makeBody(id)
 export function customKart() {
   const chassis=new Group()
-  const skin=face(0).clone()
+  const driver=face(0).clone()
   const [enamel,trim]=shape(0).children.map(part=>part.clone())
   enamel.material=enamel.material.clone()
-  chassis.add(enamel,trim,skin)
-  chassis.customize=({character,body,color})=>{
-    skin.geometry=face(character).geometry
+  chassis.add(enamel,trim,driver)
+  let pilot=0
+  chassis.act=(seconds=0,state={})=>{
+    // Small poses are visual only. Neither the input state nor the body is moved.
+    const t=seconds,fast=state.thrust>0
+    if(pilot===4) {
+      driver.position.y=.048*(1+Math.sin(t*4.5))
+      driver.rotation.z=.085*Math.sin(t*2.25)
+    } else if(pilot===5) {
+      driver.rotation.x=fast?-.172:-.049*Math.cos(t*3)
+      driver.rotation.y=(state.drifting ? .189 : .068)*Math.sin(t*5)
+    } else if(pilot===6) {
+      driver.rotation.z=.112*Math.sin(t*3)
+      driver.rotation.x=-.14*Math.max(0,Math.cos(t*3))**6
+    } else if(pilot===7) {
+      driver.rotation.y=.163*Math.sin(t*(fast?7:4))
+      driver.rotation.z=-.038*Math.sin(t*4)
+    }
+  }
+  chassis.customize=look=>{
+    const {character,body,color,skin,outfit}=sanitizeLook(look)
+    if(pilot!==character) {
+      pilot=character
+      driver.rotation.set(0,0,0)
+      driver.position.set(0,0,0)
+    }
+    driver.geometry=face(character,outfit).geometry
     const components=shape(body).children
     enamel.geometry=components[0].geometry
     trim.geometry=components[1].geometry
-    enamel.material.color.set(colors[color])
+    const basePaint=colors[color]
+    const tile=livery(skin,basePaint)
+    if(!!enamel.material.map!==!!tile) enamel.material.needsUpdate=true
+    enamel.material.color.set(tile?white:basePaint)
+    enamel.material.map=tile
   }
   chassis.customize({character:0,body:0,color:0})
   return chassis
@@ -258,37 +526,48 @@ let icons
 export function previews(renderer) {
   if(icons) return icons
   const scene=new Scene()
-  const camera=new OrthographicCamera(0,4,2,0,.01,20)
+  const cols=Math.max(characters.length,bodies.length)
+  const camera=new OrthographicCamera(0,cols,3,0,.01,20)
   camera.position.z=5
   const key=new DirectionalLight(0xfff8f0,2.3)
   key.position.set(-4,7,6)
   scene.add(new HemisphereLight(white,0xb8cefe,2.28),key)
-  for(let i=0;i<4;i++) {
+  const box=new Box3(),size3=new Vector3(),center=new Vector3()
+  function frame(object,i,row) {
+    box.setFromObject(object,true).getSize(size3)
+    box.getCenter(center)
+    const scale=.94/Math.max(size3.x,size3.y)
+    object.scale.setScalar(scale)
+    object.position.set(i+.5-center.x*scale,row+.5-center.y*scale,0)
+    scene.add(object)
+  }
+  for(let i=0;i<characters.length;i++) {
     const actor=face(i).clone()
     actor.rotation.y=Math.PI
-    actor.scale.setScalar(i===0?.635:.69)
-    actor.position.set(i+.5,1.5-(i===0?1.33:1.18)*actor.scale.y,0)
-    scene.add(actor)
+    frame(actor,i,1)
+  }
+  for(const [i,id] of outfitFor.entries()) {
+    const actor=face(id,i+1).clone()
+    actor.rotation.y=Math.PI
+    frame(actor,i,2)
   }
   const tire=batch(base().wheels[0])
-  for(let i=0;i<3;i++) {
+  for(let i=0;i<bodies.length;i++) {
     const car=shape(i).clone()
     const enamel=car.children[0]
     enamel.material=enamel.material.clone()
-    enamel.material.color.set(colors[[0,3,4][i]])
+    enamel.material.color.set(colors[[0,3,4,3,5,2,1,0,4][i]])
     for(let j=0;j<4;j++) {
       const wheel=tire.clone()
       wheel.position.set(j%2?.87:-.87,-.209,j<2?-.86:.86)
       car.add(wheel)
     }
     car.rotation.set(.48,2.29,0)
-    car.scale.setScalar(.246)
-    car.position.set(i+.5,.493,0)
-    scene.add(car)
+    frame(car,i,0)
   }
 
-  const size=156,w=4*size,h=2*size
-  const target=new WebGLRenderTarget(w,h)
+  const size=120,w=cols*size,h=3*size
+  const target=new WebGLRenderTarget(w,h,{samples:Math.min(renderer.capabilities.maxSamples,4)})
   target.texture.colorSpace=SRGBColorSpace
   const pixels=new Uint8Array(w*h*4)
   const old=renderer.getRenderTarget()
@@ -317,5 +596,18 @@ export function previews(renderer) {
     ctx.putImageData(image,0,0)
     return tile.toDataURL()
   }
-  return icons={characters:characters.map((_,i)=>icon(i,1)),bodies:bodies.map((_,i)=>icon(i,0))}
+  const portraits=characters.map((_,i)=>icon(i,1))
+  const karts=bodies.map((_,i)=>icon(i,0))
+  const suits=[portraits[0],...outfitFor.map((_,i)=>icon(i,2))]
+  const chips=skins.map((_,i)=>{
+    const tileData=livery(i,colors[3])?.image
+    if(!tileData) return karts[0]
+    tile.width=tileData.width
+    tile.height=tileData.height
+    const swatch=ctx.createImageData(tile.width,tile.height)
+    swatch.data.set(tileData.data)
+    ctx.putImageData(swatch,0,0)
+    return tile.toDataURL()
+  })
+  return icons={characters:portraits,bodies:karts,outfits:suits,skins:chips}
 }

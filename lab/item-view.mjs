@@ -6,6 +6,7 @@ import {
   MeshLambertMaterial, Object3D, OctahedronGeometry, Quaternion, RingGeometry,
   Shape, ShapeGeometry, Sphere, SphereGeometry, TorusGeometry, Vector3
 } from 'three'
+import { hitProgress } from './hit-view.mjs'
 import { itemRules } from './items.mjs'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -112,7 +113,7 @@ function props(scene) {
       add(new ConeGeometry(.15,.62,5),i%2?cream:0x77adff,0,.5,0).rotateZ(i*pi/3)
     }
     add(new OctahedronGeometry(.32),cream,0,0,.45)
-  }),16)
+  }),72)
   const cloud=batch('cloud',model(add=>{
     add(ball,0x505898,0,0,0,1,.54,.56)
     add(ball,0x9296cd,-.12,.27,0,.57,.58,.48)
@@ -129,14 +130,15 @@ function props(scene) {
       swirl.rotateX(-pi/2)
       add(swirl,i%2?0xb573ff:0xe8d3ff,0,.44*i,0).rotateZ(.11).rotateY(i*.9)
     }
-  }),16)
+  }),24)
+  const fire=batch('fire',ball,72,glow)
   const shadow=batch('shadow',new CircleGeometry(1,12).rotateX(-pi/2),96,
     new MeshBasicMaterial({color:ink,transparent:true,opacity:.31,depthWrite:false}))
   const particle=batch('particle',new OctahedronGeometry(1),320,glow)
   const ring=batch('ring',new TorusGeometry(1,.026,4,32).rotateX(-pi/2),80,glow)
   const wave=batch('splash',new RingGeometry(.903,1,32).rotateX(-pi/2),16,
     new MeshBasicMaterial({color:0x3bdffd,transparent:true,opacity:.59,depthWrite:false}))
-  const bubble=batch('bubble',new SphereGeometry(1,16,9),8,
+  const bubble=batch('bubble',new SphereGeometry(1,16,9),16,
     new MeshBasicMaterial({transparent:true,opacity:.19,depthWrite:false}))
   const part=new Object3D(), center=new Vector3(), q=new Quaternion()
   const vp=new Matrix4(), frustum=new Frustum(), bounds=new Sphere()
@@ -250,7 +252,8 @@ function props(scene) {
         }
       }
     }
-    for(const {driver,team,shield,teamShield,hit,hitType,boost,superBoost} of race.rows) {
+    for(const row of race.rows) {
+      const {driver,team,shield,teamShield,hit,hitType,boost,superBoost}=row
       const body=driver.body, p=body.position
       const rival=body!==player
       if(driver.finished || !visible(p,80,3) || rival && behind(p)) continue
@@ -268,17 +271,48 @@ function props(scene) {
         part.rotation.set(.085*Math.sin(t*4),0,.13*Math.cos(t*4))
         stamp(ring,p.x,p.y+.93,p.z,1.94,1.94,1.94,part.quaternion,tint)
       }
-      if(hit>0 && hitType==='cloud') rain(p.x,p.y+2.55,p.z,1)
+      const u=hit>0 ? hitProgress(row) : 1
+      if(hit>0 && hitType==='rocket') {
+        const flash=Math.min(1,u*2.65)
+        const burst=1.12*(1-flash)
+        if(burst>0) for(let i=0;i<9;i++){
+          const a=i*2*pi/9, r=.82+2.1*flash, h=.47+.38*Math.sin(i*36)+flash
+          stamp(fire,p.x+r*Math.cos(a),p.y+h,p.z+r*Math.sin(a),burst,burst*1.3,burst,null,[orange,red,yellow][i%3])
+        }
+        for(let i=0;i<18;i++) {
+          const a=i*2*pi/18, r=1.05+2.8*u, h=(3.7+1.7*Math.sin(i*47))*4*u*(1-u)
+          const w=.16*(1-u)
+          stamp(particle,p.x+r*Math.cos(a),p.y+h,p.z+r*Math.sin(a),w,w*3,w,null,i%2?yellow:orange)
+        }
+      } else if(hit>0 && hitType==='water') {
+        const w=2.01+.085*Math.sin(t*9)
+        const h=p.y+.63+.18*Math.sin(pi*u)
+        stamp(bubble,p.x,h,p.z,w,4-w,w,body.quaternion,0x0080ff)
+        stamp(ring,p.x,h,p.z,w,1,w,null,aqua)
+        for(let i=0;i<11;i++){
+          const a=i*2*pi/11+t*3, k=(i*.34+u)%1, r=1.4+.55*Math.sin(k*pi)
+          stamp(particle,p.x+r*Math.cos(a),p.y+2.5*k,p.z+r*Math.sin(a),.11,.15,.11,null,i%2?cream:aqua)
+        }
+      } else if(hit>0 && hitType==='tornado') {
+        part.rotation.set(0,t*10,0)
+        stamp(tornado,p.x,p.y-.18,p.z,2.25,1.71,2.25,part.quaternion)
+        for(let i=0;i<10;i++){
+          const a=i*2*pi/10+t*11, r=.84+i*.18
+          stamp(particle,p.x+r*Math.cos(a),p.y+i*.36,p.z+r*Math.sin(a),.21,.1,.36,null,i%2?cream:0xa77aff)
+        }
+      } else if(hit>0 && hitType==='banana') {
+        for(let i=0;i<7;i++){
+          const a=i*2*pi/7+t*6
+          stamp(particle,p.x+1.24*Math.cos(a),p.y+1.85+.13*Math.sin(a),p.z+1.24*Math.sin(a),
+            .23,.31,.15,camera.quaternion,i%2?yellow:cream)
+        }
+      } else if(hit>0 && hitType==='cloud') rain(p.x,p.y+2.55,p.z,1.23)
       else if(hit>0 && hitType==='ice') {
         stamp(bubble,p.x,p.y+.41,p.z,1.5,1.48,1.88,body.quaternion,0x7dd3ff)
         for(let i=0;i<7;i++) {
           const a=i*pi*2/7
           stamp(ice,p.x+Math.cos(a)*1.17,p.y+.44,p.z+Math.sin(a)*1.31,.48,.84,.48,camera.quaternion)
         }
-      } else if(hit>0) for(let i=0;i<6;i++) {
-        const a=i*pi/3+8*t
-        stamp(particle,p.x+1.12*Math.cos(a),p.y+1.55+.22*Math.cos(3*a),p.z+1.12*Math.sin(a),
-          .147,.278,.147,camera.quaternion,i%2?cream:hitType==='tornado'?0xa77aff:hitType==='water'?aqua:orange)
       }
       if(boost>0) for(let i=0;i<(superBoost>0?16:10);i++) {
         const u=(4*t+.31*i)%1

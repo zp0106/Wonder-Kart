@@ -24,7 +24,7 @@ const sound = createSound()
 const display=raceDisplay(sound)
 const audioUI=createAudioUI(sound)
 let { state } = driver
-let race=null, config=null, command={}
+let race=null, config=null, command={}, receipt=null
 let menu=true, lost=false, cars=1, snap=true, dirty=true
 let seconds=0, previous=0, accumulator=0, noticeUntil=0
 const active = () => !menu && !lost && !document.hidden &&
@@ -49,7 +49,7 @@ const metrics = createMetrics(canvas, n=>{
   cars=n
   el('mode').textContent=n>1?' · '+n+' 车':' · 单车'
   suspend()
-},'V0.0.6.1')
+},'V0.0.7')
 
 function message(text,duration=1800) {
   el('notice').textContent=text
@@ -58,7 +58,8 @@ function message(text,duration=1800) {
 function itemEvent(id,event,type,source) {
   if(driver.finished || !race) return
   if(id!==race.self) {
-    if(source===race.self && event==='hit') audioUI.event('landed',type)
+    if(source===race.self && (event==='hit' || event==='block'))
+      audioUI.event(event==='hit'?'landed':'deflected',type,race.rows[id]?.name)
     return
   }
   if(event==='hit' || event==='block' || event==='warning') {
@@ -108,14 +109,21 @@ function start(options) {
   sound.unlock()
   menu=false
   if(options?.track) selectRoute(options.track)
+  garage.closeStore()
   config=options
+  // Local restarts are new contests. Network reconnects reuse the authority's round.
+  receipt=options && (options.humans ? options.round :
+    (globalThis.crypto?.randomUUID?.() || Date.now()+'-'+Math.random()))
+  el('reward').textContent=''
   command={}
   driver.finished=false
-  if(options) race=createRace(track,driver,{...options,onEvent:(...args)=>{
+  const look=options?.humans?.[options.self]?.look ?? garage.choice
+  view.customize(look)
+  if(options) race=createRace(track,driver,{...options,look,onEvent:(...args)=>{
     family.event(...args)
     itemEvent(...args)
   }})
-  else {race=null;driver.reset()}
+  else {race=null;driver.look=look;driver.setBody(look.body);driver.reset()}
   const net=!!options?.humans
   el('restart').hidden=net && options.self!==0
   el('restart').textContent=net?'结束比赛并返回房间':'重新开始'
@@ -173,6 +181,10 @@ function winnerText() {
 let nextBoard=0
 function results() {
   display.finish(race)
+  const ticket=receipt
+  garage.settle(ticket,race,config).then(text=>{
+    if(ticket===receipt) el('reward').textContent=text
+  })
   suspend()
   el('resultTime').textContent=clock(race.me.score.time)
   el('victory').textContent=(race.items || family.playing) && race.winner ? winnerText() : ''
@@ -244,7 +256,8 @@ function home() {
   if(el('paused').open) el('paused').close()
   if(el('results').open) el('results').close()
   if(el('atlas').open) el('atlas').close()
-  race=config=null
+  view.customize(garage.choice)
+  receipt=race=config=null
   driver.finished=false
   el('freeModeRow').hidden=false
   menu=true
@@ -334,7 +347,7 @@ function frame(now) {
         render(dt)
         el('speed').textContent=Math.round(Math.abs(state.speed)*3.6)
         el('gear').textContent=state.speed<-.2?'R':''
-        document.querySelector('.game .bar i').style.width=Math.min(100,Math.abs(state.speed)*100/tuning.limit)+'%'
+        document.querySelector('.game .bar i').style.width=Math.min(100,Math.abs(state.speed)*100/driver.limit)+'%'
         if(family.guest && family.delay!==null) el('mode').textContent=' · '+family.delay+'ms'
         updateHud()
         if(now>noticeUntil) el('notice').textContent=state.grass?'草地减速':''
@@ -363,7 +376,7 @@ window.__WK_TEST__?.(()=>{
     choice:garage.choice,track:track.id,connected:family.connected,delay:family.delay,
     race:race && {self:race.self,nitro:race.me.nitro,looks:race.drivers.map(d=>d.look),phase:race.phase,kind:race.kind,rank:race.rank,elapsed:race.elapsed,
       winner:race.winner?.id??null,team:race.winner?.team??null,
-      inventory:race.items && race.rows.map(({slots,selected,team,shield,hit,boost})=>({slots,selected,team,shield,hit,boost})),
+      inventory:race.items && race.rows.map(({slots,selected,team,shield,hit,hitType,boost})=>({slots,selected,team,shield,hit,hitType,boost})),
       boxes:race.items?.boxes.filter(b=>b.cooldown>0).length,
       rows:race.rows.map(({score,driver})=>[score.distance,score.completed,score.time,driver.state.offset])}}
 })

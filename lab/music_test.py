@@ -1,4 +1,4 @@
-"""Isolated browser verification of the two real MP3s and in-game audio controls.
+"""Isolated browser verification of the three real MP3s and in-game audio controls.
 Run python3 -Bu music_test.py in lab. No network, gameplay or physical microphone.
 """
 from datetime import datetime, timezone
@@ -82,6 +82,17 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.evaluate('(k)=>audit.ui.event(k)',cue)
         assert page.locator('#wkFeedback').is_visible()
         assert page.locator('#wkFeedback').get_attribute('data-type')==cue
+    labels=set()
+    for item in ['rocket','water','ice','banana','tornado','cloud']:
+        page.evaluate("item=>audit.ui.event(item==='banana'?'slip':'hit',item)",item)
+        labels.add(page.locator('#wkFeedback').inner_text())
+    assert len(labels)==6
+    for cue in ['landed','deflected']:
+        page.evaluate("cue=>audit.ui.event(cue,'rocket','⚓<i>小水手</i>')",cue)
+        assert '<i>小水手</i>' in page.locator('#wkFeedback').inner_text()
+        assert not page.locator('#wkFeedback i').count()
+        assert page.locator('#wkFeedback').get_attribute('data-type')==cue
+    print('PASS six distinct hit labels, attack and deflection with literal nickname')
     page.evaluate("audit.ui.scene('paused')")
     page.wait_for_function("audit.heard[1].ended")
     assert page.locator('#wkFeedback').is_hidden()
