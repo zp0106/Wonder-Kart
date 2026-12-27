@@ -1,4 +1,0 @@
-2026-12-21T00:04:30.949Z v24.22.3
-PASS unset, empty, too short and whitespace-only passwords disable rooms
-PASS token takeover and stale close cannot remove current session
-PASS handshake timeout and expired reservation, elapsed ms 20502

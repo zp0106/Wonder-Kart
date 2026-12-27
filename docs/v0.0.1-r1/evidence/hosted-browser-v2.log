@@ -1,3 +1,0 @@
-2026-12-21T04:47:58.102981+00:00 Chromium 156.0.8078.79 clean, emulated touch, cloud
-A gate referrer policy no-referrer POST same origin False HTTP 403
-FAIL gate AssertionError

@@ -1,7 +1,0 @@
-2026-12-20T23:48:14.488402+00:00 156.0.8078.79 static only, 390x844
-127.0.0.1 - - [20/Dec/2026 23:48:14] "GET / HTTP/1.1" 200 -
-127.0.0.1 - - [20/Dec/2026 23:48:14] "GET /style.css HTTP/1.1" 200 -
-127.0.0.1 - - [20/Dec/2026 23:48:14] "GET /app.js HTTP/1.1" 200 -
-finish 86 KM/H 180 / 180 m · 10 FPS
-91 帧 / 11.1 秒 · 平均 8.2 FPS · P95 166.7 ms
-PASS no room backend, no sockets or off-origin requests, 180 m reached

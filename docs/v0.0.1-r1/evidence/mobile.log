@@ -1,7 +1,0 @@
-2026-12-21T04:42:40.497459+00:00 156.0.8078.79 emulated touch / WebGL 2
-PASS simultaneous drive + left until lateral exit 36 m
-PASS simultaneous drive + right until lateral exit 36 m
-PASS release on blur, pagehide, orientationchange, touchcancel (simulated)
-PASS rotate, mode, report export 844 390 4 车 · 8.7 秒 · 23 帧
-PASS rotate, mode, report export 390 844 8 车 · 14.1 秒 · 21 帧
-PASS rotate, mode, report export 390 844 1 车 · 8.0 秒 · 21 帧

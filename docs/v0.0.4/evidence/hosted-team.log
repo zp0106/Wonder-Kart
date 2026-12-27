@@ -1,9 +1,0 @@
-2026-12-26T12:30:48.063563+00:00 Chromium 156.0.8078.79 clean, emulated touch, cloud
-A gate referrer policy same-origin POST same origin True HTTP 303
-PASS canvas aspect and control hits 844 390 insets LTRB (0, 0, 0, 0)
-PASS setup garage, actual 4v4 start with player look {'character': 1, 'body': 2, 'color': 4} ['red', 'blue', 'red', 'blue', 'red', 'blue', 'red', 'blue']
-lap 1 rank 2 race seconds 23.25 slots ['water', 'team']
-lap 2 rank 2 race seconds 42.67 slots ['boost', 'team']
-lap 3 rank 1 race seconds 63.05 slots ['boost', 'banana']
-PASS team standings, locked winner ◆ 红队获胜 · 你率先冲线 player timer 01:03.03 phase finishing remaining simulation advanced 1.52
-PASS hosted game, no room connections or page errors

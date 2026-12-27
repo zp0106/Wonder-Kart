@@ -1,7 +1,0 @@
-2026-12-21T04:49:13.063287+00:00 Chromium 156.0.8078.79 clean, emulated touch, cloud
-A gate referrer policy same-origin POST same origin True HTTP 303
-A PASS real form, secure redirect, loaded game, FPS visible
-B gate referrer policy same-origin POST same origin True HTTP 303
-B PASS real form, secure redirect, loaded game, FPS visible
-PASS two separate cloud browser contexts, two seats and >=5 WSS replies each
-PASS leave and no page errors
