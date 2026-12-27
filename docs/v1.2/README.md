@@ -57,3 +57,9 @@
 - [WebKit](webkit.txt)。模拟第一次 GL2 创建失败后自动精简重试，高手油门、旋转、复位、暂停恢复与回主菜单可用。保留原 manifest、图标、全屏与适配。待负责人在 iPhone 12 Pro、iPad、主屏幕独立模式和异地家庭网络复验，尤其是横竖屏、多指操作、儿童驾驶、落地视角与循环听感。
 - 在 lab 执行 node build.mjs、node --test forest.test.mjs、node qa/flight12.mjs、node qa/routes12.mjs、node qa/field11.mjs forest 3 3。将 dist 仅在回环端口 8142 提供后，python qa/forest.py upper forest，python qa/compat11.py --forest retry。双端用 python qa/browser-paired-race.py --forest --logic。图表用 node qa/profile.mjs | python qa/survey12.py。
 - [原项目路径 HTTPS 检查](https.txt) 已校验 20 个文件。正式部署、合并及后续版本均未授权。
+
+## 候选归档
+
+[草稿 PR #12](https://github.com/zp0106/Wonder-Kart/pull/12) · [源码 3202c92df69af26b7449dd60b13bd886267e0b57](https://github.com/zp0106/Wonder-Kart/commit/3202c92df69af26b7449dd60b13bd886267e0b57) · [静态 ZIP](Wonder-Kart-V1.2.zip) · [逐项 SHA-256](SHA256SUMS) · [回退](ROLLBACK.txt)
+
+ZIP 共 3215636 字节，SHA-256 为 `4418a240d21f3d5ee9e095a57413b3b0f6cb693be82d0a553e2ab43cb3cc4cbc`。解压后从根目录运行 `sha256sum -c SHA256SUMS`。包内 pages/ 目录与本地 HTTPS 检查一致。归档提交只补充交付资料。
