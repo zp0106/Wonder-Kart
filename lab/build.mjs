@@ -28,7 +28,7 @@ for(const id of ['three','cannon-es','ws','esbuild']){
   notices.push(id+' '+version+'\n'+await readFile(base+(id==='esbuild'?'LICENSE.md':'LICENSE'),'utf8'))
 }
 notices.push('peerjs 1.5.5 (MIT)\n'+await readFile('vendor/PEERJS-LICENSE','utf8'))
-const css=(await Promise.all(['style.css','metrics.css','link.css','game.css','festival.css'].map(p=>readFile(p,'utf8')))).join('\n')
+const css=(await Promise.all(['style.css','metrics.css','link.css','game.css','festival.css','store.css'].map(p=>readFile(p,'utf8')))).join('\n')
 const html=(await readFile('index.html','utf8')).replace('name="wk-family" content=""','name="wk-family" content="'+endpoint+'"')
 if(single) {
   const source=Buffer.from(files.get('app.js')).toString().replace(/<\/script/gi,'<\\/script')

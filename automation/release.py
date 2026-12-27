@@ -18,6 +18,7 @@ from urllib.request import ProxyHandler, build_opener
 REPO = Path(__file__).resolve().parents[1]
 LAB = REPO / "lab"
 FILES = ("index.html", "app.js", "style.css", "NOTICES.txt")
+PAIRING = ("family-connect.html", "family-gate.js", "family-peer.js", "verified-link.js")
 LIMIT = 25_000_000
 # Only report the file, never a matching credential.
 SENSITIVE = re.compile(
@@ -35,7 +36,7 @@ def sha(data):
 def manifest(directory):
     names={p.name for p in directory.iterdir()}
     if directory.is_symlink() or not set(FILES)<=names or any(
-        not re.fullmatch(r"wk-[A-Z0-9]{8}\.(mp3|js)", n) for n in names-set(FILES)
+        not re.fullmatch(r"wk-[A-Z0-9]{8}\.(mp3|js)", n) for n in names-set(FILES + PAIRING)
     ):
         raise ValueError("Expected only static game assets")
     result = {}
@@ -54,6 +55,12 @@ def manifest(directory):
     pending=["app.js"]
     while pending:
         js=(directory/pending.pop()).read_bytes()
+        # 6.5+ navigates to a separate pairing gate. Pre-gate snapshots
+        # must remain valid for local rollback without allowing orphan assets.
+        if b'./family-connect.html' in js:
+            if not set(PAIRING)<=names:
+                raise ValueError("Missing pairing assets")
+            found.update(PAIRING)
         for asset in re.findall(rb'["\']\./(wk-[A-Z0-9]{8}\.(?:mp3|js))["\']',js):
             key=asset.decode()
             if key not in names:
@@ -61,6 +68,11 @@ def manifest(directory):
             if key not in found and key.endswith(".js"):
                 pending.append(key)
             found.add(key)
+    if PAIRING[0] in found:
+        for parent, children in [(PAIRING[0], PAIRING[1:3]), (PAIRING[1], PAIRING[3:])]:
+            page = (directory / parent).read_text(encoding="utf-8")
+            if any(f"./{key}?v={result[key][:12]}" not in page for key in children):
+                raise ValueError(f"Stale or missing pairing resource in {parent}")
     if found!=names:
         raise ValueError("Unreferenced file in snapshot")
     return result

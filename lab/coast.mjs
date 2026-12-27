@@ -20,8 +20,7 @@ export function lighthouse({local,dome,tube,cone,box},p) {
   make(tube,gold,0,26,0,.16,2,.16)
 }
 
-export function coast(kit,track) {
-  const {box,tube,cone,ball,shrub,dome,add,local,rand}=kit
+export function sea({box,dome,add,rand},track) {
   // Shallows lap against the sandy shoulder. A few flat caps catch the sun.
   add(box,0x019cd6,0,-1.82,0,1100,1,1100)
   for(let s=0;s<track.length;s+=12) for(const side of [-1,1]){
@@ -37,7 +36,11 @@ export function coast(kit,track) {
     const radius=14+rand()*21
     add(dome,0x2a9fac,p.x,-7,p.z,radius,12+rand()*23,radius)
   }
+}
 
+export function coast(kit,track) {
+  const {box,tube,cone,ball,shrub,dome,add,local,rand}=kit
+  sea(kit,track)
   // Double rainbow portals frame the crown of a tied arch bridge, supported
   // by the rails outside the driveable surface. Boxes are tangent to the rim.
   for(const s of [31,95]) {

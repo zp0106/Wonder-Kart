@@ -63,6 +63,25 @@ export const windmillRanch = {
     [401,-19],[484,21],[531,-20],[595,-27],[680,-19],[733,21],[828,21]]
 }
 
+// Past the bay's lighthouse, change direction between container stacks,
+// funnel onto a raised timber trestle and turn back around the breakwater.
+// Reserve the inside transfer lane for passing or stay wide for the boxes.
+export const harborDocks = {
+  id:'harbor', name:'海港码头', series:'coast',
+  legs:[[60],[43,58],[39,-58],[26],[37,90],[59],[38,90],[85],
+    [50,-58],[36,58],[72],[46,135],[49,-45],['toX',43],[43,90],['toZ',0]],
+  halfWidth:6, rail:15,
+  widen:[[28,92,2.35],[98,160,-1.1],[168,339,2.8],[319,451,-1.65],
+    [446,560,1.65],[728,875,1.95]],
+  hills:[[115,238,2.4],[458,584,2],[745,867,3.6]],
+  bridge:{start:330,end:443,height:4.3,foot:19},
+  shortcut:{start:541,split:597,merge:669,end:721,offset:11.1,halfWidth:3.35},
+  obstacles:[600,618,636,654,669].map(s=>({s,offset:6.86,radius:.42})),
+  resetSpacing:15, arch:17, boxRows:[46,152,249,324,483,642,756,872],
+  checkpoints:[.25,.5,.68],
+  mills:[]
+}
+
 function branch(s, def) {
   if (!def || s < def.start || s > def.end) return null
   const t = Math.min(1,(s-def.start)/(def.split-def.start),(def.end-s)/(def.end-def.merge))
@@ -179,3 +198,4 @@ export function buildTrack(config) {
 export const track = buildTrack(grassland)
 export const bay = buildTrack(rainbowBay)
 export const ranch = buildTrack(windmillRanch)
+export const harbor = buildTrack(harborDocks)

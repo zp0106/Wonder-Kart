@@ -1,0 +1,20 @@
+// One table for the shop, offline driver and room authority. Speeds are targets
+// in km/h. The remaining ratings are percentages of the original V0.0.6.5 tune.
+const stock=[117,100,100,100,100,100]
+export const motors=[stock,stock,stock,
+  [120,111,102,102,102,101], // 小旋风
+  [123,112,110,104,104,102], // 海湾巡航
+  [126,119,111,105,106,104], // 烈风
+  [129,120,113,110,118,106], // 极光飞翼
+  [133,125,116,112,121,114], // 疾影
+  [138,130,120,115,126,118]  // 星辰王座
+].map(([speed,power,grip,turn,charge,jet])=>Object.freeze({speed,power,grip,turn,charge,jet}))
+
+export function tune(base,id) {
+  if(!Number.isInteger(id) || id<3 || !motors[id]) return base
+  const m=motors[id]
+  return {...base,limit:m.speed/3.6,engine:base.engine*m.power/100,steering:base.steering*m.turn/100,
+    traction:m.grip/100,chargeRate:m.charge/100,
+    drift:{...base.drift,chargeTime:base.drift.chargeTime*100/m.charge,
+      power:base.drift.power*m.jet/100,extraSpeed:base.drift.extraSpeed*m.jet/100}}
+}

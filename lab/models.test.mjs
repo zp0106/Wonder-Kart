@@ -1,12 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene } from 'three'
-import { characters,bodies,colors } from './models.mjs'
+import { characters,bodies,colors,skins,outfits,customKart } from './models.mjs'
+import { outfitFor } from './net/profile.mjs'
 import { createKarts } from './kart-view.mjs'
 import { createDriver } from './driving.mjs'
 import { track } from './track.mjs'
 
-test('all 72 looks carry from menu to moving kart, with shared geometry and unchanged physics',()=>{
+test('432 base looks carry from menu to moving kart without moving the physics body',()=>{
   const scene=new Scene()
   globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})}
   let pose
@@ -35,14 +36,61 @@ test('all 72 looks carry from menu to moving kart, with shared geometry and unch
     const count=[enamel,trim,head].reduce((n,m)=>n+m.geometry.attributes.position.count/3,0)
     peak=Math.max(peak,count)
   }
-  assert.equal(looks.size,72)
+  assert.deepEqual([characters.length,bodies.length,colors.length,looks.size],[8,9,6,432])
   // Different meshes must actually change the silhouettes, not just paint.
   const distinct=geos=>new Set(geos.map(geo=>{
     geo.computeBoundingBox()
     const {min,max}=geo.boundingBox
     return [...min.toArray(),...max.toArray()].map(x=>x.toFixed(3)).join(',')
   })).size
-  assert.equal(distinct([...faces.values()]),4)
-  assert.equal(distinct([...shells.values()].map(parts=>parts[0])),3)
-  console.log('72 looks, peak triangles for body + trim + character',peak)
+  assert.equal(distinct([...faces.values()]),8)
+  assert.equal(distinct([...shells.values()].map(parts=>parts[0])),9)
+  console.log('432 looks, peak triangles for body + trim + character',peak)
+})
+
+test('four exclusive suits, four shared wraps, six free paints and no geometry mutation',()=>{
+  const model=customKart(),other=customKart()
+  const [enamel,trim,head]=model.children
+  assert.deepEqual([outfits.length,skins.length],[5,5])
+  const tiles=new Set(),suits=new Set()
+  for(const body of bodies.keys()) for(const color of colors.keys()) {
+    model.customize({body,color})
+    const stock=enamel.geometry,parts=trim.geometry
+    assert.equal(enamel.material.map,null)
+    assert.equal(stock.attributes.uv.count,stock.attributes.position.count)
+    for(const [index,character] of outfitFor.entries()){
+      const outfit=index+1
+      model.customize({body,color,character})
+      const normal=head.geometry
+      model.customize({body,color,character,outfit:outfit%4+1})
+      assert.equal(head.geometry,normal,'another character cannot wear this outfit')
+      for(let skin=1;skin<skins.length;skin++) {
+        model.customize({body,color,character,outfit,skin})
+        assert.equal(enamel.geometry,stock)
+        assert.equal(trim.geometry,parts)
+        assert.notEqual(head.geometry,normal)
+        suits.add(head.geometry)
+        tiles.add(enamel.material.map)
+        assert.equal(other.children[0].material.map,null)
+      }
+    }
+  }
+  assert.equal(suits.size,4)
+  assert.equal(tiles.size,24,'one small cached tile for each wrap + paint')
+  assert.equal(new Set([...tiles].map(t=>Buffer.from(t.image.data).toString('base64'))).size,24)
+})
+
+test('new drivers have distinct poses and switching back to a classic clears motion',()=>{
+  const model=customKart(),pilot=model.children[2],poses=new Set()
+  for(let character=4;character<=7;character++) {
+    model.customize({character})
+    model.act(.37,{thrust:1})
+    poses.add([...pilot.position.toArray(),...pilot.quaternion.toArray()].join())
+    assert.deepEqual(model.position.toArray(),[0,0,0])
+    assert.deepEqual(model.quaternion.toArray(),[0,0,0,1])
+  }
+  assert.equal(poses.size,4)
+  model.customize({character:0})
+  assert.deepEqual(pilot.position.toArray(),[0,0,0])
+  assert.deepEqual(pilot.quaternion.toArray(),[0,0,0,1])
 })

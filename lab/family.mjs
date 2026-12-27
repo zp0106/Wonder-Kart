@@ -35,7 +35,7 @@ export function createFamily({start,home,getRace,input,garage,feedback,notify}) 
   const supported=!!url||!!paired||typeof RTCPeerConnection==='function'
   function launchGate(number){
     if(location.protocol==='file:'){show();lobby.status('家庭联机请使用正式游戏网址');return}
-    const gate=new URL('./family-connect.html',location.href);gate.searchParams.set('v','0065')
+    const gate=new URL('./family-connect.html',location.href);gate.searchParams.set('v','0070')
     if(/^\d{6}$/.test(number||''))gate.searchParams.set('join',number)
     location.assign(gate.href)
   }

@@ -193,11 +193,11 @@ test('attacker, victim, skid, defense and warning each produce distinct cues', t
   const ctx=contexts[0]
   assert.equal(sound.context(),ctx)
   const alarm=ctx.gains.at(-1), events=new Set()
-  for(const type of ['landed','hit','slip','block']) {
+  for(const type of ['landed','hit','slip','block','deflected','gust','splash','boom','storm','freeze']) {
     sound.item(type)
     events.add(ctx.motors[2].value)
   }
-  assert.equal(events.size,4)
+  assert.equal(events.size,10)
   sound.item('warning')
   assert.equal(alarm.peaks.length,3)
   sound.item('pickup')

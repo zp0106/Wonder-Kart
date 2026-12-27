@@ -2,6 +2,7 @@
 // Metres, radians, kilograms, seconds. +Y up, local -Z forward, +X right.
 import { Body, Box, Cylinder, RaycastVehicle, Sphere, Trimesh, Vec3, World, Quaternion } from 'cannon-es'
 import { driftSpec, driftControl, measureSlip } from './drift.mjs'
+import { tune } from './motors.mjs'
 import { spec } from './physics.mjs'
 import { createRescue } from './rescue.mjs'
 
@@ -79,6 +80,13 @@ function scenery(world, track, t) {
 }
 
 export function createDriver(track, t = tuning) {
+  const base=t
+  function setBody(id) {
+    t=tune(base,id)
+  }
+  function steeringAt(speed) {
+    return t.steering / (1 + t.steeringSpeedScale * Math.min(base.limit,speed)**2)
+  }
   const rescue = createRescue(track)
   const world = new KartWorld({gravity:new Vec3(0,-t.gravity,0)})
   world.broadphase.useBoundingBoxes = true
@@ -150,16 +158,16 @@ export function createDriver(track, t = tuning) {
     state.rescue = reason
   }
 
-  function step({drive=false,brake=false,reverse=false,steer=0,drift=false,turbo=false,superTurbo=false,slide=false} = {}) {
+  function step({drive=false,brake=false,reverse=false,steer=0,drift=false,turbo=false,superTurbo=false,slide=false,impaired=false} = {}) {
     state.rescue = ''
     const speed = Math.abs(state.speed)
     const surface = state.grass ? t.grass : (t[state.surface] || t.road)
     const direction = Number(drive) - Number(reverse)
     const braking = brake || (drive && reverse) || state.speed * direction < -t.stop
-    if (state.surface==='launch' && drive && !braking && !reverse) turbo=true
+    if (!impaired && state.surface==='launch' && drive && !braking && !reverse) turbo=true
     const yawAdjust = driftControl(state,steer,drift,braking,t)
     state.impact = state.landing = 0
-    const thrust = braking || reverse || state.grass ? 0 :
+    const thrust = impaired || braking || reverse || state.grass ? 0 :
       turbo ? (superTurbo ? 4 : state.burn>0 ? 3 : 2) : state.boost>0 ? 1 : 0
     state.thrust=thrust
     const boosting=thrust>0
@@ -168,12 +176,15 @@ export function createDriver(track, t = tuning) {
     if (target * throttle <= 0) throttle = 0
     throttle += (target-throttle) * (1 - Math.exp(-t.throttleRate*t.dt))
     const limit = reverse ? t.reverseLimit : t.limit + (boosting ? boost.extraSpeed : 0)
+    // Offset ordinary rolling losses near the upgraded engine's target. The
+    // cap is still applied to actual velocity, including on a downward slope.
+    const hold=t!==base && !reverse && !boosting ? speed*t.mass*t.linearDamping/(2*t.engine) : 0
     const output = throttle * (reverse ? t.reverseEngine : t.engine) * surface.power
-      * Math.min(1, Math.max(0,(limit-speed)/t.throttleTaper))
-    const maxAngle = t.steering / (1 + t.steeringSpeedScale * Math.min(t.limit,speed)**2)
+      * Math.min(1, Math.max(0,(limit-speed)/t.throttleTaper+hold))
+    const maxAngle = steeringAt(speed)
     steering += (maxAngle * Math.max(-1, Math.min(1, steer)) - steering) * (1 - Math.exp(-t.steeringResponse*t.dt))
     const turn = steering * (state.drifting ? t.drift.turnFactor : 1)
-    const grip = surface.grip + (surface.highSpeedGrip-surface.grip)*Math.min(1,speed/t.limit)
+    const grip = (t.traction??1)*(surface.grip + (surface.highSpeedGrip-surface.grip)*Math.min(1,speed/t.limit))
     const drag = braking ? t.brake : (target ? 0 : t.coast) + speed * surface.resistance
     for (let i=0; i<4; i++) {
       car.wheelInfos[i].frictionSlip = grip * (slide && i>=2 ? .43 : state.drifting && i>=2 ? t.drift.rearGrip : 1)
@@ -232,5 +243,5 @@ export function createDriver(track, t = tuning) {
     if (reason) recover(reason)
   }
   reset()
-  return { body, car, state, step, reset, recover }
+  return { body, car, state, step, reset, recover, setBody, steeringAt, get limit(){return t.limit}, get chargeRate(){return t.chargeRate??1} }
 }

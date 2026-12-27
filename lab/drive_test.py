@@ -68,7 +68,7 @@ def state(page):
 
 
 def wait(page, condition):
-    page.wait_for_function('() => { const k = window.snapshot(); return ' + condition + ' }')
+    page.wait_for_function('() => { if(!window.snapshot) return false; const k = window.snapshot(); return ' + condition + ' }')
 
 
 def layout(page, viewport, touch=True, safe=(0, 0, 0, 0)):
@@ -493,6 +493,7 @@ def garage_case(page):
     look = {'character':2, 'body':1, 'color':3}
     for name,index in look.items():
         page.locator(f'[data-{name}="{index}"]').tap()
+    look.update(skin=0,outfit=0)
     page.wait_for_function("""() => [...document.querySelectorAll('#workshop img')].filter(i=>i.naturalWidth>0).length===7""")
     assert state(page)['choice']==look
     page.locator('#garageDone').tap()
@@ -511,7 +512,7 @@ def inventory_case(page):
     page.locator('#go').tap()
     wait(page, "k.race && k.race.kind==='solo' && k.race.phase==='racing'")
     assert not page.locator('#myTeam').is_visible()
-    assert state(page)['choice']=={'character':2,'body':1,'color':3}
+    assert state(page)['choice']=={'character':2,'body':1,'color':3,'skin':0,'outfit':0}
     # Use the actual pickups, regardless of which items were drawn.
     wait(page,'k.race.inventory[0].slots.every(Boolean)')
     print('PASS two natural pickups',state(page)['race']['inventory'][0]['slots'])
@@ -557,7 +558,7 @@ def team_case(page):
     page.locator('#difficulty').select_option('mixed')
     page.locator('#go').tap()
     wait(page,"k.race && k.race.kind==='team'")
-    assert state(page)['choice']=={'character':1,'body':2,'color':4}
+    assert state(page)['choice']=={'character':1,'body':2,'color':4,'skin':0,'outfit':0}
     teams=[r['team'] for r in state(page)['race']['inventory']]
     assert teams.count('red')==teams.count('blue')==4
     assert page.locator('#myTeam').is_visible()
@@ -616,7 +617,7 @@ def nitro_case(page):
 
 def festival_case(page):
     page.locator('#family:enabled').wait_for()
-    assert page.locator('#raceRoutes [data-course]').count()==3
+    assert page.locator('#raceRoutes [data-course]').count()==4
     assert page.locator('#raceRoutes section').count()==2
     page.locator('#race').tap()
     page.locator('#raceRoutes [data-course=ranch]').tap()
@@ -681,7 +682,114 @@ def festival_case(page):
     print('PASS alternate course to free driving')
 
 
-CASES = dict(festival=(LANDSCAPE,festival_case),nitro=(LANDSCAPE,nitro_case), inventory=(LANDSCAPE,inventory_case), team=(LANDSCAPE,team_case), race=(LANDSCAPE,race_case), drift=(LANDSCAPE,drift_case), loop=(LANDSCAPE, loop_case), touch=(LANDSCAPE, touch_case), desktop=((1280,720), desktop_case),
+def shop_case(page):
+    page.locator('#race:enabled').wait_for()
+    page.locator('#shop').tap()
+    assert page.locator('#purchase').is_disabled()
+    assert page.locator('#products button').count()==9
+    for w,h in [(844,390),(568,320),(390,844),(1280,720)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        page.wait_for_timeout(90)
+        visible=page.evaluate("""() => {
+          const dialog=document.querySelector('#store')
+          const ok=[...dialog.querySelectorAll('button')].every(btn=>{
+            const r=btn.getBoundingClientRect()
+            return btn.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+          })
+          return ok && dialog.scrollWidth<=dialog.clientWidth
+        }""")
+        assert visible,(w,h)
+    page.set_viewport_size(dict(width=844,height=390))
+    page.locator('#closeStore').tap()
+    # Seed this disposable browser only, separate from the production game.
+    key='wonder-kart.collection.v1'
+    page.evaluate("k=>localStorage.setItem(k,JSON.stringify({coins:4100,owned:[],paid:[]}))",key)
+    page.reload()
+    page.locator('#race:enabled').wait_for()
+    page.locator('#shop').tap()
+
+    def money():
+        return page.evaluate("k=>JSON.parse(localStorage.getItem(k)).coins",key)
+
+    def buy(kind,i,cost):
+        before=money()
+        page.locator(f'[data-product="{kind}-{i}"]').tap()
+        page.locator('#purchase').tap()
+        assert page.locator('#confirmOrder').is_visible()
+        assert money()==before
+        page.locator('#pay').tap()
+        page.locator('#confirmOrder').wait_for(state='hidden')
+        assert money()==before-cost
+    page.locator('#purchase').tap()
+    page.locator('#cancelOrder').tap()
+    assert money()==4100
+    buy('body',3,1000)
+    page.locator('[data-tab=character]').tap()
+    assert page.locator('#products button').count()==8
+    buy('character',4,500)
+    page.locator('[data-tab=skin]').tap()
+    assert page.locator('#products button').count()==8
+    buy('outfit',3,800)
+    buy('skin',2,800)
+    page.locator('#closeStore').tap()
+    page.locator('#garage').tap()
+    page.locator('[data-body="0"]').tap()
+    wait(page,'k.choice.body===0 && k.choice.skin===2')
+    page.locator('[data-body="3"]').tap()
+    page.locator('[data-color="5"]').tap()
+    page.locator('#garageDone').tap()
+    page.reload()
+    expected=dict(character=3,outfit=3,skin=2,body=3,color=5)
+    wait(page,'k.choice.skin===2')
+    assert state(page)['choice']==expected and money()==1000
+    print('PASS shop hit targets x4, insufficient funds, cancel, four purchases, suit, wrap, re-equip + refresh')
+    page.locator('#race').tap()
+    page.locator('#raceRoutes [data-course=harbor]').tap()
+    page.locator('[data-kind=pure]').tap()
+    page.locator('#assist').select_option('child')
+    page.locator('#opponents').select_option('1')
+    page.locator('#difficulty').select_option('0')
+    page.locator('#go').tap()
+    wait(page,"k.race?.phase==='racing' && k.speed>2")
+    assert state(page)['race']['looks'][0]==expected
+    page.locator('#pause').tap()
+    page.locator('#home').tap()
+    assert money()==1000
+    print('PASS actual harbor race uses purchased look, exit without a reward')
+    if os.getenv('WK_SHOP_FINISH')=='1':
+        page.locator('#race').tap()
+        page.locator('#go').tap()
+        page.locator('#reward').wait_for(state='visible',timeout=210000)
+        assert state(page)['race']['rows'][0][1]==3
+        reward=70 if state(page)['race']['rank']==1 else 25
+        assert money()==1000+reward
+        page.reload()
+        page.locator('#race:enabled').wait_for()
+        assert money()==1000+reward
+        print('PASS three laps paid once, persisted after reload',reward)
+
+
+def stocked_case(page):
+    page.locator('#race:enabled').wait_for()
+    page.evaluate("""localStorage.setItem('wonder-kart.collection.v1',JSON.stringify({coins:850,owned:['body','character','outfit','skin'].flatMap((k,i)=>Array.from({length:[9,8,5,5][i]},(_,j)=>k+':'+j)),paid:[],look:{character:0,body:0,skin:4,color:3}}))""")
+    def tap(selector):page.locator(selector).tap()
+    tap('#garage')
+    tap('#bodies .pickerNext');tap('#bodies .pickerNext');tap('[data-body="8"]')
+    tap('#characters .pickerNext');tap('[data-character="7"]')
+    tap('[data-color="5"]')
+    wait(page,'k.choice.body===8 && k.choice.skin===4 && k.choice.character===7 && k.choice.color===5')
+    assert page.locator('#workshop').evaluate('e=>e.clientWidth>=e.scrollWidth')
+    tap('#garageShop')
+    tap('[data-tab=skin]')
+    tap('[data-product=outfit-4]')
+    tap('#purchase')
+    wait(page,'k.choice.outfit===4 && k.choice.character===2')
+    tap('#closeStore')
+    tap('#garageDone')
+    print('PASS final packaged build · 568x320 touch, fully stocked garage, paging to 9th kart/8th driver, six colors, shop-to-garage suit + matching character, wrap retained')
+
+
+CASES = dict(stocked=((568,320),stocked_case),shop=(LANDSCAPE,shop_case),festival=(LANDSCAPE,festival_case),nitro=(LANDSCAPE,nitro_case), inventory=(LANDSCAPE,inventory_case), team=(LANDSCAPE,team_case), race=(LANDSCAPE,race_case), drift=(LANDSCAPE,drift_case), loop=(LANDSCAPE, loop_case), touch=(LANDSCAPE, touch_case), desktop=((1280,720), desktop_case),
              tablet=((768,1024), tablet_case), stress=(LANDSCAPE, stress_case))
 
 

@@ -57,6 +57,7 @@ async function fixture(t) {
       if(m.type==='race') {
         if(m.match) c.match=m.match
         c.frame=m.frame
+        c.sounds=m.sounds
         c.ack=m.ack
         c.owner=m.owner
         if(m.echo>c.stamp) {
@@ -182,4 +183,45 @@ test('server authority, hidden/return, disconnect recovery, retirement and remat
   assert.equal(resumed.frame.winner,null)
   assert.equal(resumed.match.humans[0].id,b.id)
   console.log('PASS token rotation, rejoin, host exit without false win, rematch with AI')
+})
+
+test('harbor: three human WS seats earn distinct boxes, consume actions once, and see the same two hits',async t=>{
+  const open=await fixture(t)
+  const host=await open({type:'create',settings:{...base,track:'harbor',kind:'solo'}})
+  const join={type:'join',code:host.code}
+  const peers=[host,await open(join),await open(join)]
+  const look={character:3,body:2,color:5,outfit:3,skin:4}
+  for(const [id,p] of peers.entries()) p.send({...ready,info:{...ready.info,
+    name:['A·🧑🏽‍🚀 1','   ','海港-7！'][id],look:{...look,speed:999,engine:999}}})
+  await wait(()=>host.roster.length===3 && host.roster.every(p=>p.ready))
+  // Fix only the item rolls. Every pickup still requires ground contact,
+  // proximity to a distinct live box and a free slot.
+  const draw=t.mock.method(Math,'random',()=>.01)
+  host.send({type:'start'})
+  await wait(()=>peers.every(p=>p.match))
+  draw.mock.restore()
+  assert.deepEqual(host.match.humans.map(p=>p.name),['A·🧑🏽‍🚀 1','车手2','海港-7！'])
+  assert.deepEqual(host.match.humans[2].look,look)
+  await wait(()=>peers.every(p=>p.frame.cars.every(c=>c.slots[0]==='rocket')),'three pickups')
+  assert.equal(host.frame.boxes.filter(n=>n>0).length,3)
+  const [front,middle,rear]=host.frame.order
+  for(const i of [middle,rear]){
+    const p=peers[i]
+    p.actions=[[1,'swap'],[2,'swap'],[3,'use']]
+    p.drive()
+  }
+  await wait(()=>peers.every(p=>[middle,front].every(i=>p.frame.cars[i].hit>0)),'two simultaneous hits')
+  for(const p of peers){
+    assert.equal(p.sounds.filter(s=>s[3]==='use').length,2)
+    for(const [attacker,victim] of [[rear,middle],[middle,front]]) {
+      const car=p.frame.cars[victim]
+      assert.equal(car.hitType,'rocket')
+      assert.ok(car.hitDuration>=car.hit && car.hitDuration>=1)
+      assert.equal(p.frame.cars[attacker].slots[0],null)
+      for(const event of ['warning','hit'])
+        assert.ok(p.sounds.some(([, ,target,key,item,source])=>
+          target===victim && source===attacker && key===event && item==='rocket'))
+    }
+  }
+  await wait(()=>peers.every(p=>p.frame.cars.every(c=>!c.hit)),'unfrozen after impact')
 })

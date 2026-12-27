@@ -1,5 +1,6 @@
 // Steering, assists and rivals provide only driver commands. All vehicles use driving.tuning.
 import { tuning } from './driving.mjs'
+import { itemRules } from './items.mjs'
 
 const clamp = n => Math.max(-1,Math.min(1,n))
 const gap = (a,b,len) => (b-a+1.5*len)%len-.5*len
@@ -30,7 +31,7 @@ function guide(track,driver,lane,cut=false) {
     : Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.x*q.x))
   const error=Math.atan2(dx,dz)-yaw
   // Pure pursuit with a lookahead that grows with speed.
-  const available=tuning.steering/(1+tuning.steeringSpeedScale*Math.min(tuning.limit,speed)**2)
+  const available=driver.steeringAt?.(speed) ?? tuning.steering/(1+tuning.steeringSpeedScale*Math.min(tuning.limit,speed)**2)
   const steer=Math.cos(error)<0 ? Math.sign(Math.sin(error))
     : clamp(4*tuning.halfBase*Math.sin(error)/(Math.max(3,Math.hypot(dx,dz))*available))
   return { steer, bend:next.curvature, wrong:Math.cos(error)<-.4 }
@@ -42,12 +43,31 @@ function driftTurn(driver,steer,bend) {
     Math.abs(steer)>.24 && bend*steer>0
 }
 
-export function assisted(track,driver,raw,mode) {
+// Multiple children following the exact centre line would compete for just
+// one box in each row, even on an otherwise empty track. Ease towards distinct
+// real boxes near the row. Manual steering and chosen shortcuts take priority.
+const boxLanes=[...itemRules.boxes.lanes].sort((a,b)=>Math.abs(a)-Math.abs(b) || b-a)
+// Start on either side of centre to match the two front-row lanes.
+boxLanes.splice(2,0,boxLanes.shift())
+function boxLane(track,s,seat) {
+  for(const row of track.boxRows) {
+    const distance=gap(s,row,track.length)
+    if(distance< -42 || distance>35) continue
+    const lane=boxLanes[seat%boxLanes.length]
+    const limit=track.at(row).halfWidth-1
+    return Math.sign(lane)*Math.min(limit,Math.abs(lane))*
+      Math.min(1,(35-distance)/16,(42+distance)/42)
+  }
+  return 0
+}
+
+export function assisted(track,driver,raw,mode,itemSeat=-1) {
   if (mode==='expert' || raw.reverse || driver.state.speed<-.5) return raw
   const manual=raw.steer??0
   const cut=fork(track,driver,manual*track.shortcut?.offset<0)
-  const {steer,bend}=guide(track,driver,0,cut)
   const child=mode==='child'
+  const lane=child && !manual && !cut && itemSeat>=0 ? boxLane(track,driver.state.s,itemSeat) : 0
+  const {steer,bend}=guide(track,driver,lane,cut)
   const help=child ? (manual ? .54 : 1) : (manual ? .13 : .32)
   const command=manual*(1-help)+steer*help
   return {...raw, drive:raw.drive || (child && !raw.brake),

@@ -3,17 +3,17 @@ export const itemRules = {
   boxes: {lanes:[-4.8,-2.4,0,2.4,4.8],respawn:2.5,reach:1.32},
   // Sampling weights at the front and back are interpolated by rank.
   // A lock always grants its full flight interval, even at point-blank range.
-  rocket:{name:'追踪弹',weights:[4,26],hit:.53,speed:62,flight:1.75,range:145,unlocked:.85,targets:['enemy'],blocked:true,retain:.58},
-  water:{name:'水炸弹',weights:[11,18],hit:.43,flight:1.25,range:15,radius:10,targets:['enemy','ally'],friendly:.5,blocked:true,retain:.64},
-  banana:{name:'香蕉皮',weights:[30,4],hit:.55,life:12,arm:.85,radius:1.65,targets:['enemy','ally','self'],friendly:1,blocked:true,retain:.74,slip:1.1},
+  rocket:{name:'追踪弹',weights:[4,26],hit:1.35,speed:62,flight:1.75,range:145,unlocked:.85,targets:['enemy'],blocked:true,retain:.38},
+  water:{name:'水炸弹',weights:[11,18],hit:1.5,flight:1.25,range:15,radius:10,targets:['enemy','ally'],friendly:.5,blocked:true,retain:.42},
+  banana:{name:'香蕉皮',weights:[30,4],hit:1.15,life:12,arm:.85,radius:1.65,targets:['enemy','ally','self'],friendly:1,blocked:true,retain:.74,slip:.9},
   shield:{name:'防御护盾',weights:[32,12],life:7,targets:['self']},
   boost:{name:'加速器',weights:[10,24],life:2.2,targets:['self']},
   team:{name:'团队护盾',weights:[18,14],life:5,targets:['ally','self'],teamOnly:true},
-  tornado:{name:'龙卷风',weights:[5,15],hit:.57,speed:52,flight:1.75,range:95,unlocked:1.2,radius:5.6,slip:.85,
-    targets:['enemy','ally'],friendly:.5,blocked:true,retain:.76},
-  cloud:{name:'乌云',weights:[2,12],hit:1.65,speed:50,flight:1.95,range:320,unlocked:1.2,leader:true,
+  tornado:{name:'龙卷风',weights:[5,15],hit:1.8,speed:52,flight:1.75,range:95,unlocked:1.2,radius:5.6,slip:.35,
+    targets:['enemy','ally'],friendly:.5,blocked:true,retain:.47},
+  cloud:{name:'乌云',weights:[2,12],hit:2.8,speed:50,flight:1.95,range:320,unlocked:1.2,leader:true,
     targets:['enemy'],blocked:true,retain:.8},
-  ice:{name:'冰冻弹',weights:[4,17],hit:.72,speed:65,flight:1.7,range:115,unlocked:.85,targets:['enemy'],blocked:true,retain:.48},
+  ice:{name:'冰冻弹',weights:[4,17],hit:1.55,speed:65,flight:1.7,range:115,unlocked:.85,targets:['enemy'],blocked:true,retain:.22},
   super:{name:'超级加速器',weights:[2,22],life:3.2,targets:['self']},
   immunity:1.15
 }
@@ -40,7 +40,7 @@ export function createItems(track,race,{random=Math.random,onEvent=()=>{}}={}) {
   const boxes=track.boxRows.flatMap(s=>itemRules.boxes.lanes.map(offset=>({s,offset,cooldown:0})))
   const objects=[]
   for(const r of rows) Object.assign(r,{
-    slots:[null,null],selected:0,shield:0,boost:0,superBoost:0,hit:0,hitType:'',slip:0,immune:0,
+    slots:[null,null],selected:0,shield:0,boost:0,superBoost:0,hit:0,hitDuration:0,hitType:'',slip:0,immune:0,
     think:0,lock:0,source:null
   })
   function event(r,type,item,other) {onEvent(r.id,type,item,other?.id)}
@@ -67,13 +67,14 @@ export function createItems(track,race,{random=Math.random,onEvent=()=>{}}={}) {
     }
     spawn(type==='ice'?'frost':'spark',state,.36)
     const scale=relation(owner,r)==='enemy'?1:spec.friendly
-    r.hit=spec.hit*scale
+    r.hitDuration=r.hit=spec.hit*scale
     r.hitType=type
-    r.immune=Math.max(itemRules.immunity,r.hit)
+    r.immune=Math.max(itemRules.immunity,r.hit+.25)
     r.boost=r.superBoost=state.boost=state.charge=0
     state.drifting=false
     const body=r.driver.body, v=body.velocity
     const retain=1-(1-spec.retain)*scale
+    state.speed*=retain
     v.x*=retain
     v.z*=retain
     if(spec.slip) {
@@ -95,6 +96,17 @@ export function createItems(track,race,{random=Math.random,onEvent=()=>{}}={}) {
         if(spec.leader) return b
         distance=delta
         best=b
+      }
+    }
+    // In a two-car duel the leader would otherwise waste every homing item.
+    // Only counter a close pursuer if there is no legal forward target.
+    if(!best && spec.unlocked) {
+      for(const b of order) {
+        const behind=r.score.distance-b.score.distance
+        if(behind>=0 && behind<=40 && behind<distance && canAffect(type,r,b) && relation(r,b)==='enemy') {
+          distance=behind
+          best=b
+        }
       }
     }
     return best
@@ -144,7 +156,7 @@ export function createItems(track,race,{random=Math.random,onEvent=()=>{}}={}) {
   function pickup(r) {
     const p=position(r)
     if(r.source!==null && Math.abs(gap(p.s,r.source))>3) r.source=null
-    if(r.source!==null || !p.grounded || r.slots.every(Boolean)) return
+    if(r.source!==null || r.hit>0 && r.hitType==='tornado' || !p.grounded || r.slots.every(Boolean)) return
     let best, distance=itemRules.boxes.reach
     for(const box of boxes) {
       if(box.cooldown>0 || Math.abs(gap(p.s,box.s))>1.35) continue
@@ -179,7 +191,7 @@ export function createItems(track,race,{random=Math.random,onEvent=()=>{}}={}) {
       const age=o.duration-o.life
       for(const b of rows) {
         const p=position(b)
-        if(!p.grounded || (b===o.owner && age<1.2)) continue
+        if(!p.grounded || b.hitType==='tornado' && b.hit>0 || (b===o.owner && age<1.2)) continue
         const delta=gap(p.s,o.s), lateral=Math.abs(o.offset-p.offset)
         if(lateral>spec.radius) continue
         if(delta>=-1 && delta<=Math.max(1,p.speed) && delta>=p.speed*(spec.arm-age)-1) warn(o,b)
@@ -280,9 +292,20 @@ export function createItems(track,race,{random=Math.random,onEvent=()=>{}}={}) {
   const timers=['hit','boost','superBoost','immune','shield','think','lock']
   function apply(r,command) {
     if(r.hit>0) {
-      if(r.hitType==='cloud') return {...command,drive:command.drive && r.hit<=1,drift:false}
-      if(r.hitType==='ice') return {...command,drive:false,reverse:false,steer:.42*(command.steer||0),drift:false}
-      return {...command,drive:false,drift:false,steer:r.slip || command.steer,slide:!!r.slip}
+      // One control filter for the authority, solo drivers and AI. Never mutate
+      // held inputs. In particular a launch strip cannot override a freeze.
+      const steer=command.steer || 0
+      const phase=r.hit/r.hitDuration
+      const disabled={impaired:true,drive:false,reverse:false,brake:!!command.brake,drift:false,steer:0}
+      switch(r.hitType) {
+        case 'water': return {...disabled,brake:true}
+        case 'ice': return {...disabled,brake:true,steer:.08*steer}
+        case 'rocket': return {...disabled,steer:phase>.4 ? 0 : steer*.5}
+        case 'tornado': return {...disabled,slide:true}
+        case 'banana': return {...disabled,slide:true,steer:.35*steer+r.slip*Math.sin(phase*2*Math.PI)}
+        case 'cloud': return {...command,impaired:true,drive:!!command.drive && position(r).speed<17,
+          reverse:!!command.reverse && position(r).speed> -3,drift:false,turbo:false}
+      }
     }
     return r.boost>0 ? {...command,turbo:true,superTurbo:r.superBoost>0} : command
   }

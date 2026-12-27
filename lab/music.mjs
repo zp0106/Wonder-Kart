@@ -76,7 +76,8 @@ function soundtrack(sound) {
 
 const alerts={
   warning:['⚠ 追踪弹来袭','#ef371e'],
-  landed:['✦ 命中对手','#ffb722'],
+  landed:['✦ 命中对手','#ffcf42'],
+  deflected:['◇ 攻击被挡住','#94deff'],
   hit:['✹ 受到攻击','#ed493e'],
   slip:['〰 小心打滑','#ffd64a'],
   block:['✓ 成功抵挡','#53e6ef']
@@ -98,8 +99,12 @@ export function createAudioUI(sound) {
   const style=document.createElement('style')
   style.textContent=`
     .game #musicVolume{padding:0;margin:8px 0;height:30px;accent-color:#1376ce;touch-action:pan-y}
+    #wkStorm{position:absolute;inset:0;pointer-events:none;background:
+      radial-gradient(ellipse 63% 63% at 50% 59%,#34287814 7%,#1d1a63a6 95%),
+      repeating-linear-gradient(114deg,transparent 0 37px,#acddff48 38px,transparent 40px 61px)}
     #wkFeedback{position:absolute;inset:0;pointer-events:none;z-index:1;box-shadow:inset 0 0 25px -4px var(--accent)}
-    #wkFeedback b{position:absolute;top:calc(var(--top) + 60px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#102951f7;border:2px solid var(--accent);color:var(--accent);padding:5px 13px;border-radius:17px;font-size:clamp(13px,2vh,18px)}
+    #wkFeedback b{position:absolute;top:calc(var(--top) + 60px);left:50%;transform:translateX(-50%);white-space:nowrap;max-width:min(64vw,23em);overflow:hidden;text-overflow:ellipsis;background:#102951f7;border:2px solid var(--accent);color:var(--accent);padding:5px 13px;border-radius:17px;font-size:clamp(13px,2vh,18px)}
+    #wkFeedback[data-type=landed] b{background:#ffee84;color:#112d57;border-color:#ff940a}
     #wkFeedback[data-type=warning] b{background:#b42718;color:#fff;border-color:#ffeb62}
     #wkFeedback[data-type=hit] b{color:white}
     #wkFeedback:not([hidden]) ~ #notice{display:none}
@@ -107,6 +112,8 @@ export function createAudioUI(sound) {
       #wkFeedback b{top:calc(var(--top) + 105px)}
     }
     @media(prefers-reduced-motion:no-preference) {
+      #wkFeedback[data-type=landed] b{animation:wkPop .23s ease-out}
+      @keyframes wkPop{from{transform:translateX(-50%) scale(.8)}65%{transform:translateX(-50%) scale(1.1)}}
       #wkFeedback[data-type=warning] b{animation:wkAlarm .45s ease-in-out infinite alternate}
       @keyframes wkAlarm{to{transform:translateX(-50%) scale(1.07)}}
     }`
@@ -120,22 +127,29 @@ export function createAudioUI(sound) {
   get('notice').before(overlay)
   let timeout
   function clear(){clearTimeout(timeout);overlay.hidden=true}
-  function event(type,item){
-    if(!alerts[type]) return
-    const effect={ice:'freeze',water:'splash',cloud:'storm',tornado:'tornado'}
-    sound.item(type==='block'?'shatter':type==='hit' && effect[item]?effect[item]:type)
-    if(type==='landed' && !overlay.hidden && overlay.dataset.type==='warning') return
+  const impacts={
+    rocket:['boom','爆炸翻滚！'],banana:['slip','小心打滑！'],water:['splash','水球困住了！'],
+    tornado:['gust','被卷起来了！'],cloud:['storm','乌云挡路！'],ice:['freeze','暂时冰冻！']
+  }
+  function event(type,item,target){
+    if(!Object.hasOwn(alerts,type)) return
+    const hit=type==='hit' && Object.hasOwn(impacts,item) ? impacts[item] : null
+    sound.item(type==='block'?'shatter':hit ? hit[0] : type)
+    const outgoing=type==='landed' || type==='deflected'
+    if(outgoing && !overlay.hidden && overlay.dataset.type==='warning') return
     clear()
     const [label,color]=alerts[type]
     const name=itemRules[item]?.name
+    // A nickname is never parsed as markup, even for a remote opponent.
     text.textContent=type==='warning' && name ? '⚠ '+name+'来袭' :
-      type==='hit' && name ? '✹ '+name+'命中' : type==='block' ? '✦ 护盾破裂 · 已挡住' : label
+      hit ? hit[1] : type==='block' ? '✦ 护盾破裂 · 已挡住' :
+      outgoing && target ? (type==='landed'?'✦ 命中 ':'◇ 被挡住 · ')+target : label
     if(item) text.insertAdjacentHTML('afterbegin',itemIcon(item))
     overlay.style.setProperty('--accent',color)
     overlay.dataset.type=type
     overlay.hidden=false
     const windowMs=itemRules[item]?.flight*1000 || (item==='banana'?850:1750)
-    timeout=setTimeout(clear,type==='warning'?windowMs:720)
+    timeout=setTimeout(clear,type==='warning'?windowMs:outgoing?1040:900)
   }
   return {scene(name){if(!tracks[name] || name==='menu') clear();music.scene(name)},event}
 }

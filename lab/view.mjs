@@ -7,6 +7,10 @@ import { chase } from './chase.mjs'
 
 export function createView(canvas,track,limit) {
   const renderer=new WebGLRenderer({canvas,antialias:true,alpha:false})
+  const storm=document.createElement('div')
+  storm.id='wkStorm'
+  storm.hidden=true
+  canvas.after(storm)
   const scene=new Scene(), camera=new PerspectiveCamera(51,1,.12,300)
   const sky=document.createElement('canvas')
   sky.width=2;sky.height=256
@@ -59,7 +63,9 @@ export function createView(canvas,track,limit) {
       camera.position.set(p.x+Math.sin(p.yaw)*gap,p.y+(portrait?2.29:2.19),p.z+Math.cos(p.yaw)*gap)
       camera.lookAt(p.x,p.y+(portrait?.87:.97),p.z)
     } else follow(driver,dt,snap)
-    pose(driver,track,cars,seconds,menu,portrait,race?.opponents,camera)
+    const cloudy=!menu && race?.me.hit>0 && race.me.hitType==='cloud'
+    if(storm.hidden===cloudy) storm.hidden=!cloudy
+    pose(driver,track,cars,seconds,menu,portrait,race?.opponents,camera,race?.rows)
     items(race,seconds,camera)
     if(typeof animate==='function') animate(seconds)
     renderer.render(scene,camera)

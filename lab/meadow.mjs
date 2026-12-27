@@ -1,4 +1,5 @@
 import { coast, lighthouse } from './coast.mjs'
+import { harborDocks } from './harbor.mjs'
 import { ranchFields, barn } from './ranch.mjs'
 import {
   BoxGeometry, BufferGeometry, CanvasTexture, Color, CylinderGeometry,
@@ -51,7 +52,8 @@ function pavement(scene, track) {
     const divisions = jump && s > jump.start-3 && s < jump.end+1 ? 6 : 1
     for (let j = 0; j < divisions; j++) slices.push(track.at(s + step*j/divisions))
   }
-  const bay=track.id==='bay'
+  const coastal=track.series==='coast'
+  const docks=track.id==='harbor'
   const ranch=track.id==='ranch'
   const grass = [0xa9dd45, 0xa1d642, 0x90cf3a, 0x8dcc37]
   for (let i = 0; i < slices.length; i++) {
@@ -60,8 +62,10 @@ function pavement(scene, track) {
     const w = a.halfWidth, v = b.halfWidth
     // Subtle colour falloff towards the tarmac edges.
     const band = (l,r,u,t,color) => floor.quad(color,point(a,l),point(a,r),point(b,t),point(b,u))
-    const bridge=bay && a.s>22 && a.s<104
-    band(-w+.72,w-.72,-v+.72,v-.72,bay ? bridge ? 0x465776 : 0x516b82 : ranch ? 0x756976 : 0x61697b)
+    const bridge=track.bridge && a.s>track.bridge.start && a.s<track.bridge.end
+    const tarmac=coastal ? bridge ? 0x465776 : 0x516b82 : ranch ? 0x756976 : 0x61697b
+    const timber=docks && bridge
+    band(-w+.72,w-.72,-v+.72,v-.72,timber ? tile%2 ? 0xbe7040 : 0xd48850 : tarmac)
     if (a.pier!==null && b.pier!==null) {
       // The same branch sampler draws either side, tapering into the road.
       const side=Math.sign(track.shortcut.offset)
@@ -74,7 +78,7 @@ function pavement(scene, track) {
             point(b,nextRight*side,y),point(b,nextLeft*side,y)]
           marks.quad(paint,...(side>0?strip:strip.reverse()))
         }
-        plank(lo,hi,endLo,endHi,bay ? tile%2 ? 0xdb8a44 : 0xe49c56 : 0xc2854d,.018)
+        plank(lo,hi,endLo,endHi,docks ? tile%2 ? 0x23a694 : 0x29baa3 : coastal ? tile%2 ? 0xdb8a44 : 0xe49c56 : 0xc2854d,.018)
         if(ranch) for(const lane of [-1.1,1.1]) {
           const x=Math.max(lo,Math.abs(a.pier)+lane), z=Math.max(endLo,Math.abs(b.pier)+lane)
           if(x>lo && z>endLo) plank(x,x+.5,z,z+.5,0xeab672,.028)
@@ -110,10 +114,16 @@ function pavement(scene, track) {
       span(w-.72,w-.5,v-.72,v-.5,0x5c6376)
       span(w-.5,w-.32,v-.5,v-.32,snow)
       span(w-.32,w,v-.32,v,0x474e61)
-      span(w,w+.64,v,v+.64,tile % 2 ? bay ? 0x0dbfc9 : ranch ? 0xff9439 : red : cream)
+      span(w,w+.64,v,v+.64,tile % 2 ? docks ? yellow : coastal ? 0x0dbfc9 : ranch ? 0xff9439 : red : cream)
       span(w+.64,w+.79,v+.64,v+.79,0x688c46)
       const stripe = Math.floor(tile / 2) % 2
-      if (bay) {
+      if (docks) {
+        span(w+.79,track.rail,v+.79,track.rail, stripe ? 0x91aab6 : 0x88a1b2)
+        span(track.rail,16,track.rail,16, stripe ? yellow : navy)
+        const base=p=>point(p,side*16,-p.y-1.4)
+        if(side>0) floor.quad(navy,point(a,16),base(a),base(b),point(b,16))
+        else floor.quad(navy,base(a),point(a,-16),point(b,-16),base(b))
+      } else if (coastal) {
         const sand=bridge ? (stripe ? 0xbde1df : 0xb5d9de) : (stripe ? 0xffdb85 : 0xffdf95)
         span(w+.79,track.rail,v+.79,track.rail,sand)
         span(track.rail,16,track.rail,16,cream)
@@ -262,8 +272,9 @@ export function meadow(scene, track) {
   const shrub = new IcosahedronGeometry(1,0)
   const dome = new SphereGeometry(1,10,5)
   const {add,finish} = instances(scene)
-  const bay=track.id==='bay'
-  if(!bay) add(box,0x96d73f,0,-1,0,1100,1,1100)
+  const coastal=track.series==='coast'
+  const docks=track.id==='harbor'
+  if(!coastal) add(box,0x96d73f,0,-1,0,1100,1,1100)
   const plinth = track.rail + .7
   const start = track.at(track.arch)
   banner(scene,start)
@@ -330,7 +341,8 @@ export function meadow(scene, track) {
 
   const kit={box,tube,cone,ball,shrub,dome,add,local,rand}
   const ranch=track.id==='ranch'
-  if(bay) coast(kit,track)
+  if(docks) harborDocks(kit,track)
+  else if(coastal) coast(kit,track)
   else {
     // The same harbour beacon is visible across the divide on both circuits.
     lighthouse(kit,track.at(ranch?806:608,-47))
@@ -340,7 +352,7 @@ export function meadow(scene, track) {
   // Two rings of hills. Radius is constrained by the nearest section, not
   // just the section used to place a hill, so the S-bend remains clear.
   const hills = [0x31aa78,0x81c846,0x70bd44,0x38b260]
-  if(!bay) for (const side of [-1,1]) {
+  if(!coastal) for (const side of [-1,1]) {
     for (let s = 0; s < track.length; s += side < 0 ? 12 : 32) {
       const p = track.at(s,side*(43+17*rand()))
       const space = track.nearest(p.x,p.z)
@@ -408,6 +420,10 @@ export function meadow(scene, track) {
     for (const side of [-1,1]) sky(tube,navy,side*.94,11.35,0,.067,1.8,.067,-side*.31)
   }
 
+  if(!track.mills.length) {
+    finish()
+    return ()=>{}
+  }
   const towers = new CylinderGeometry(1.28,2.04,10.8,10)
   const sails = []
   for (const [s,offset] of track.mills) {
