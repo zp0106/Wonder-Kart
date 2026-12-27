@@ -5,11 +5,11 @@
 <meta name="wk-family" content="">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1885df">
-<title>奇趣飞车 · 商店与赛车成长版 V0.0.7</title>
+<title>奇趣飞车 · 赛道机关与互动竞速版 V0.0.8.1</title>
 <link rel="license" href="./NOTICES.txt">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="./style.css?v=ff840ad3a953">
-<script type="module" src="./app.js?v=2502229e76a7"></script>
+<link rel="stylesheet" href="./style.css?v=96ec38c9f678">
+<script type="module" src="./app.js?v=d068bed8bac5"></script>
 </head>
 <body class="game">
 <canvas aria-label="欢乐草原 3D 赛道"></canvas>
@@ -20,27 +20,25 @@
     <circle cx="20" cy="25" r="3" fill="#183d78"/>
   </symbol>
 </defs></svg>
+<div id="rotateHint" hidden role="status"></div>
 <main id="menu">
+  <div class="topTools"><span class="purse" data-coins>0</span><button id="settings"><svg viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h2m4 0h10"/><circle cx="12" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>设置</button></div>
   <section class="launch">
     <h1 aria-label="奇趣飞车 Wonder Kart">
       <span class="title" aria-hidden="true"><b>奇趣</b><b>飞车</b></span>
       <span class="ribbon"><i></i>WONDER KART<i></i></span>
     </h1>
     <div class="launchActions">
-      <div class="startPair"><button id="race" disabled><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8z"/></svg>开始竞速<span class="stripes"></span></button>
-      <button id="family" disabled><svg viewBox="0 0 32 32"><circle cx="12" cy="10" r="5"/><path d="M2 27v-3a10 9 0 0 1 20 0v3M22 6a5 5 0 0 1 0 10m8 11v-3q0-6-6-7"/></svg>家庭联机</button></div>
-      <div class="launchPair">
-        <button id="start" disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2.5"/><path d="M2 10l8 1m4 0 8-1M12 15v7"/></svg>自由驾驶</button>
-        <button id="garage" aria-label="装扮角色和赛车"><svg viewBox="0 0 40 40"><use href="#palette"/></svg>装扮</button>
+      <div class="startPair"><button id="race" disabled><span aria-hidden="true">🏁</span>开始比赛</button><button id="family" disabled><span aria-hidden="true">👨‍👩‍👧</span>家庭联机</button>
       </div>
-      <div class="options">
-        <button id="settings"><svg viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h2m4 0h10"/><circle cx="12" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>设置</button>
+      <div class="launchPair"><button id="garage"><span aria-hidden="true">🏎️</span>我的车库</button><button id="shop"><span aria-hidden="true">🛍️</span>金币商店</button>
+      </div>
+      <div class="options"><button id="start" disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2.5"/><path d="M2 10l8 1m4 0 8-1M12 15v7"/></svg>自由驾驶</button>
         <a id="lab" href="?lab=1"><svg viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7l-6 9q-1 2 1 2h14q2 0 1-2l-6-9V3M8 14h8"/></svg>技术测试</a>
       </div>
     </div>
   </section>
-  <button id="shop"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 13V28H27V13" fill="#fff5d0"/><path d="M3 11 7 4H25L29 11V14Q25 19 20 14Q16 19 11 14Q7 19 3 14Z" fill="#ff633e"/><path d="M13 28V20H20V28" fill="#54e0ed"/></svg>商店<span class="purse" data-coins>0</span></button>
-  <span class="version">V0.0.7 试玩</span>
+  <span class="version">V0.0.8.1 试玩</span>
   <button class="course" id="route" aria-label="切换赛道"><i></i><span id="routeName">欢乐草原</span> ⇄</button>
   <p id="loading" role="status">正在载入赛道…</p>
 </main>
@@ -49,7 +47,7 @@
   <div class="routes"></div>
 </dialog>
 <dialog id="workshop" aria-labelledby="garageTitle">
-  <h2 id="garageTitle"><svg viewBox="0 0 40 40"><use href="#palette"/></svg>我的赛车</h2>
+  <h2 id="garageTitle"><svg viewBox="0 0 40 40"><use href="#palette"/></svg>我的车库</h2>
   <div class="pickers">
     <div id="characters" role="group" aria-label="角色"></div>
     <div id="bodies" role="group" aria-label="赛车"></div>
@@ -57,11 +55,11 @@
     <div id="skins" role="group" aria-label="赛车涂装" hidden></div>
     <div id="colors" role="group" aria-label="车身颜色"></div>
   </div>
-  <div class="garageActions"><button id="garageShop">商店</button><button id="garageDone" class="primary"><svg viewBox="0 0 24 24"><path d="m3 12 6 6L21 5" stroke-width="4"/></svg>选好了</button></div>
+  <div class="garageActions"><button id="garageDone" class="primary"><svg viewBox="0 0 24 24"><path d="m3 12 6 6L21 5" stroke-width="4"/></svg>选好了</button></div>
 </dialog>
 <dialog id="store" aria-labelledby="storeTitle">
   <div class="shopHeading">
-    <h2 id="storeTitle">赛车商店</h2><span class="purse" data-coins>0</span>
+    <h2 id="storeTitle">金币商店</h2><span class="purse" data-coins>0</span>
     <button id="closeStore" aria-label="返回">×</button>
   </div>
   <div class="shopBody">
@@ -182,6 +180,8 @@
 </dialog>
 <dialog id="preferences">
   <h2>设置</h2>
+  <label>屏幕方向<select id="orientation"><option value="auto">跟随设备方向</option><option value="portrait">竖屏</option><option value="landscape">横屏</option></select></label>
+  <label for="deviceVolume">机关音量</label><input id="deviceVolume" type="range" min="0" max="100" value="80">
   <label id="freeModeRow">自由驾驶模式<select id="freeAssist"><option value="child">儿童 · 自动油门与漂移</option>
       <option value="casual">休闲 · 辅助转向</option>
       <option value="expert" selected>高手 · 手动驾驶</option>

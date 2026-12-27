@@ -113,3 +113,9 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
 LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Desert Loop — iamoneabe (CC0 1.0 / Public Domain)
+https://opengameart.org/content/desert-loop
+https://creativecommons.org/publicdomain/zero/1.0/
+Original MP3 SHA-256: 4f9eb7c844e494e88b6e69b5c406016ac5f99efd09f7e367734a381e0fee1ae3
+Adaptation: 64-second loop with cyclic decoder padding, gain -2 dB, MP3 96 kbps. No changes to composition.
