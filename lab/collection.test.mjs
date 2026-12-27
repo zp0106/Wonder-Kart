@@ -51,11 +51,11 @@ test('Migration, ownership, prices, equipment, all cosmetics, double buy and ins
   db.setItem('wonder-kart.garage',JSON.stringify({body:2,color:5,character:3}))
   const w=collection(db)
   assert.deepEqual(w.state.look,{body:2,character:3,color:5,skin:0,outfit:0})
-  assert.deepEqual(prices.body,[0,0,0,1000,1800,3500,6000,9000,15000,2500,6500])
-  assert.deepEqual(prices.character,[0,0,0,0,500,800,1200,1800,800,1200])
-  assert.deepEqual(prices.outfit,[0,300,500,800,1200,600,900])
-  assert.deepEqual(prices.skin,[0,500,800,1500,2500,900,1600])
-  for(const [k,i] of [['body',11],['color',6],['body',3.1],['valueOf',0],['outfit',1]]) {
+  assert.deepEqual(prices.body,[0,0,0,1000,1800,3500,6000,9000,15000,2500,6500,4200,10500])
+  assert.deepEqual(prices.character,[0,0,0,0,500,800,1200,1800,800,1200,1000,1500])
+  assert.deepEqual(prices.outfit,[0,300,500,800,1200,600,900,800,1100])
+  assert.deepEqual(prices.skin,[0,500,800,1500,2500,900,1600,1300,2000])
+  for(const [k,i] of [['body',13],['color',6],['body',3.1],['valueOf',0],['outfit',1]]) {
     assert.ok((await w.select(k,i,true)).error)
   }
   assert.equal(w.state.owned.length,0)
@@ -73,18 +73,18 @@ test('Migration, ownership, prices, equipment, all cosmetics, double buy and ins
     const loaded=collection(db)
     assert.ok(owns(loaded.state,key,i))
     assert.equal(loaded.state.look[key],i)
-    if(key==='outfit' && i) assert.equal(loaded.state.look.character,[0,1,3,2,8,9][i-1])
+    if(key==='outfit' && i) assert.equal(loaded.state.look.character,[0,1,3,2,8,9,10,11][i-1])
   }
   assert.equal(w.state.coins,0)
-  assert.equal(w.state.owned.length,26)
-  for(let i=0;i<11;i++) {
+  assert.equal(w.state.owned.length,34)
+  for(let i=0;i<13;i++) {
     await w.select('body',i)
-    assert.equal(w.state.look.skin,6)
-    assert.equal(w.state.look.outfit,6)
+    assert.equal(w.state.look.skin,8)
+    assert.equal(w.state.look.outfit,8)
   }
   await w.select('character',7)
   assert.equal(w.state.look.outfit,0)
-  assert.equal(w.state.look.skin,6)
+  assert.equal(w.state.look.skin,8)
 })
 
 test('Write error or unreadable wallet does not commit a debit or replace the save',async()=>{

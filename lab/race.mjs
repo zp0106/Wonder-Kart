@@ -83,7 +83,7 @@ export function createRace(track,player,options={}) {
     const skill=difficulty==='mixed' ? (i*3+2)%5 : Number(difficulty)
     const team=kind==='team' ? (i%2?'blue':'red') : null
     const human=humans[i]
-    driver.look=human?.look ?? (i===self ? options.look : undefined)
+    driver.look=human?.look ?? (i===self ? options.look : track.id==="glacier"?{body:0,character:10+i%2,color:i%6,skin:7+i%2,outfit:7+i%2}:undefined)
     driver.setBody(driver.look?.body)
     driver.state.burn=0
     return {id:i,name:human?.name??names[i],driver,team,skill,

@@ -122,8 +122,8 @@ try:
  with sync_playwright() as p:
   flags=['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--disable-background-networking']
   b=p.chromium.launch(executable_path=os.getenv('CHROMIUM') or shutil.which('chromium'),headless=True,args=flags+['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
-  a=b.new_context(viewport={'width':844,'height':390},has_touch=True,is_mobile=True).new_page()
-  d=b.new_context(viewport={'width':1024,'height':768}).new_page()
+  a=b.new_context(device_scale_factor=.36,viewport={'width':844,'height':390},has_touch=True,is_mobile=True).new_page()
+  d=b.new_context(device_scale_factor=.36,viewport={'width':1024,'height':768}).new_page()
   errors=[];sockets=[0,0]
   ws_url=url.replace('http:', 'ws:')
   def count(ws,i):
@@ -135,6 +135,8 @@ try:
     errors.append('Unexpected external request')
     route.abort()
   for i,page in enumerate((a,d)):
+   # Allow two software-rendered pages to service network deadlines.
+   if "--logic" in sys.argv:page.add_init_script("""for(const method of ["drawArrays","drawArraysInstanced","drawElements","drawElementsInstanced","clear"])WebGL2RenderingContext.prototype[method]=function(){}""")
    if duel:page.add_init_script("window.__WK_TEST__=read=>window.snapshot=read")
    page.on('pageerror',lambda e:errors.append(str(e)))
    page.route('**/*',local)
@@ -157,6 +159,7 @@ try:
      raise AssertionError('No ICE candidates on either peer. RTCDataChannel not verified.')
    for page in (a,d):page.wait_for_selector('#raceFrame',timeout=30000)
   except Exception:
+   if not rtc:print("Fixture state",errors,[page.locator("#status").inner_text() for page in (a,d)])
    if rtc:
     for page in (a,d):print('Connection state',page.evaluate('rtcSummary()'),flush=True)
    raise

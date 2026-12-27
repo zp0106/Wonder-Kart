@@ -18,7 +18,7 @@ export function createEffects(scene) {
     const sliding=state.drifting && state.grounded && Math.abs(state.slip)>driftSpec.minimumSlip
     const boost=Math.max(state.boost,state.thrust>1?.25:0)
     const wet=state.surface==='puddle'
-    const spray=state.grounded && state.speed>4 && (wet || state.surface==='quicksand')
+    const spray=state.grounded && state.speed>4 && (wet || state.surface==='ice' || state.surface==='quicksand' || state.landing>1)
     if(!sliding && !boost && !spray) return
     hull.updateMatrix()
     function shard(x,y,z,r,length,pitch,yaw,color) {
@@ -33,7 +33,7 @@ export function createEffects(scene) {
       if(spray) for(let j=0;j<5;j++){
         const u=(j*.21+t*2.8)%1,r=(wet?.085:.14)*(1-.65*u)
         shard(side*(.91+u*.85),-.31+(wet?2.6:1.7)*u*(1-u),.87+u*1.92,
-          r,r*1.58,u*2,side*.4,wet?(j%2?foam:white):dust)
+          r,r*1.58,u*2,side*.4,wet?(j%2?foam:white):state.surface==="ice"?ice:dust)
       }
       if(sliding) {
         const charged=state.charge>=driftSpec.ready

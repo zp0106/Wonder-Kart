@@ -31,8 +31,10 @@ test('gate count, reverse, rescue, last lap once and free drive',()=>{
 test('real jump reward vs identical ramp with reward disabled, midair rescue and bounce',()=>{
   function run(recover,enabled=true){
     const d=createDriver({...t,jump:{...t.jump,stunt:enabled}}),k=d.state
+    d.reset(646,4)
+    d.body.velocity.x=29
     let rewards=0,serial=0,flight=false
-    for(let i=0;i<445;i++){
+    for(let i=0;i<167;i++){
       d.step({drive:true})
       if(k.flight&&!flight){
         flight=true
@@ -45,8 +47,8 @@ test('real jump reward vs identical ramp with reward disabled, midair rescue and
     if(enabled)assert.ok(flight)
     if(!recover&&enabled){
       assert.ok(k.spent)
-      for(const s of [107,108,125,127,145,156]){
-        stunt(k,t.at(s),d.body,s!==127,1/60,t.jump,false)
+      for(const s of [671,672,692,694,717,732]){
+        stunt(k,t.at(s),d.body,s!==694,1/60,t.jump,false)
         k.s=s
       }
       assert.equal(k.serial,serial)
@@ -63,7 +65,7 @@ test('real jump reward vs identical ramp with reward disabled, midair rescue and
 test('quicksand costs speed, tyre particles only on surface and grounded',()=>{
   const speed=course=>{
     const d=createDriver(course)
-    d.reset(638)
+    d.reset(729)
     assert.equal(d.state.surface,course===t?'quicksand':'road')
     for(let i=0;i<162;i++)d.step({drive:true})
     return d.state.speed

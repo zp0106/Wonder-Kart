@@ -4,7 +4,7 @@ const clamp = v => Math.max(0, Math.min(1, v))
 // One short pitch bend and a filtered burst per event, both under the master gain.
 // Start Hz, end Hz, seconds, tone level, noise level.
 const cues = {
-  finalLap:[640,1760,.41,.21,.04],trick:[320,1540,.4,.18,.22],
+  crunch:[1640,830,.21,.048,.15],pass:[470,1020,.24,.18,.02],trick:[320,1540,.4,.18,.22],
   puddle:[1460,320,.25,.04,.35],quicksand:[296,94,.43,.05,.33],
   pad:[175,950,.43,.15,.35],crate:[520,62,.19,.18,.58],rock:[155,42,.29,.2,.42],gate:[820,120,.24,.14,.38],
   pickup:[690,1520,.16,.16,.04], swap:[550,780,.075,.09,0],
@@ -94,6 +94,21 @@ function buildGraph(ctx) {
   const alert = channel(alarm)
   alarm.start()
   function item(type,gain=1) {
+    if(type==='finalLap'){
+      const siren=ctx.createOscillator(), level=channel(siren), now=ctx.currentTime
+      siren.type='sawtooth'
+      for(const delay of [0,.22,.44]){
+        const t=now+delay
+        siren.frequency.setValueAtTime(740,t)
+        siren.frequency.exponentialRampToValueAtTime(1580,t+.16)
+        level.setValueAtTime(0,t)
+        level.linearRampToValueAtTime(.23*gain,t+.012)
+        level.exponentialRampToValueAtTime(.0001,t+.19)
+      }
+      siren.start(now)
+      siren.stop(now+.66)
+      return
+    }
     if (type==='warning') {
       const t=ctx.currentTime
       alarm.frequency.cancelScheduledValues(t)

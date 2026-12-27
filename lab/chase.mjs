@@ -31,9 +31,10 @@ export function chase(camera,track,limit) {
     const ground=road.y
     // Raise the view outside a fence and look over the crest on the landing side.
     const fence=Math.abs(back.offset)>back.rail-.85 ? 1.1:0
-    const targetLift=Math.max(ground+1.95,y+1.8,back.y+2.28+fence)+(portrait?.93:.63)
+    const crest=track.profile?Math.min(1,Math.max(0,(ground-track.at(road.s+43).y)/6)):0
+    const targetLift=crest*1.65+Math.max(ground+1.95,y+1.8,back.y+2.28+fence)+(portrait?.93:.63)
     lift+=(targetLift-lift)*weight(7.8)
-    focus+=(Math.max(ground+.92,y+.29)+(ahead.y-ground)*.64-focus)*weight(6.4)
+    focus+=(Math.max(ground+.92,y+.29)+(ahead.y-ground)*(track.profile?.31:.64)+crest*.28-focus)*weight(6.4)
     camera.position.set(x+dx*gap,Math.max(back.y+1.85,lift),z+dz*gap)
     camera.lookAt(aim.set(x-2.25*dx,focus,z-2.25*dz))
 

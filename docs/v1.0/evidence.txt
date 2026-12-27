@@ -1,0 +1,355 @@
+QA — simulated only / 50 cm sampling. geometry.txt columns: length, min/max altitude, min/max width, max grade %, arc radii. Pace includes samples every 50m on oasis.
+prior child {"seconds":35.15,"brakeSec":0,"driftSec":13.53,"reset":0,"turnMinKmh":112.6,"maxKmh":140.5,"kmhEach50m":[]}
+oasis child {"seconds":70.17,"brakeSec":8.28,"driftSec":15.43,"reset":0,"turnMinKmh":51.8,"maxKmh":142.2,"kmhEach50m":[98.7,123,70.3,52.3,91.2,67.7,52.2,99.3,117,86,78.3,67.8,72.5,106.9,97.8,78.2,77.2,78.1,102.7,115.1,142.1,116.4,96.3,77.7,82.2,78.7,66.4,100.1,113.2,77,77.3,111.7]}
+oasis easy {"seconds":76.47,"brakeSec":9.07,"driftSec":0,"reset":0,"turnMinKmh":49.2,"maxKmh":109.8,"kmhEach50m":[98.7,97.3,72.4,50.4,91.1,66.8,49.5,98,102.5,68.6,73.2,65.6,72.5,93.1,77.9,74.8,71,65.4,89.2,103.9,98.9,97.9,73.1,75.2,71.1,71.3,64.2,96.2,96.7,75.1,74.7,100.4]}
+oasis hard {"seconds":67.95,"brakeSec":5.3,"driftSec":22.55,"reset":0,"turnMinKmh":55,"maxKmh":124.6,"kmhEach50m":[98.7,110.3,74,56.3,91.6,71.4,56.5,100,117,92.6,82.2,71.1,78.1,108.3,104.2,81,80.5,81.5,104.2,104.8,115.6,115.4,99.6,81.4,86,82.7,70.8,99.7,114.5,81.4,81.5,112.3]}
+glacier child {"seconds":72.17,"brakeSec":11.12,"driftSec":14.47,"reset":0,"turnMinKmh":41.1,"maxKmh":140.6,"kmhEach50m":[]}
+glacier easy {"seconds":77.77,"brakeSec":9.87,"driftSec":0,"reset":0,"turnMinKmh":36.7,"maxKmh":107.9,"kmhEach50m":[]}
+glacier hard {"seconds":71.17,"brakeSec":6.15,"driftSec":5,"reset":0,"turnMinKmh":45.1,"maxKmh":124.4,"kmhEach50m":[]}
+
+3 laps: [completed,time,endS,stats]. reset=count, off=maximum absolute offset including cuts, max/min=m/s (min only R<25, legacy sentinel 50 if no such bend), flight=peak centiseconds, trick=precision bonus, seq=device serial.
+grass [[3,60.37787106686342,17.174256305528843,{"reset":0,"max":38,"off":2,"min":50,"flight":0,"trick":0,"seq":0}],[3,64.04946046398638,17.018531428262122,{"reset":0,"max":40,"off":4,"min":50,"flight":0,"trick":0,"seq":0}],[3,63.15661150254474,17.34115181681534,{"reset":0,"max":41,"off":4,"min":50,"flight":0,"trick":0,"seq":0}]]
+bay [[3,71.1998138725894,17.005978637875387,{"reset":0,"max":38,"off":2,"min":50,"flight":0,"trick":0,"seq":0}],[3,78.88633122755326,17.46290939040432,{"reset":0,"max":40,"off":14,"min":50,"flight":0,"trick":0,"seq":0}],[3,73.97353450989708,17.329233063048605,{"reset":0,"max":41,"off":11,"min":50,"flight":0,"trick":0,"seq":0}]]
+canyon [[3,79.41319963928329,17.110434068649056,{"reset":0,"max":39,"off":4,"min":50,"flight":0,"trick":0,"seq":6}],[3,86.58615203096444,17.44571573388896,{"reset":0,"max":40,"off":11,"min":50,"flight":0,"trick":0,"seq":6}],[3,90.81826278780669,17.48643079545809,{"reset":0,"max":41,"off":13,"min":50,"flight":0,"trick":0,"seq":7}]]
+reset 1 360 脱困救援
+ranch [[3,82.1323978674275,17.03001564383328,{"reset":0,"max":38,"off":2,"min":null,"flight":0,"trick":0,"seq":0}],[3,101.15470078912874,17.40500250994694,{"reset":1,"max":40,"off":14,"min":null,"flight":0,"trick":0,"seq":0}],[3,89.96703360953542,17.55607509589106,{"reset":0,"max":40,"off":14,"min":null,"flight":0,"trick":0,"seq":0}]]
+harbor [[3,84.04367316683253,17.201661489903472,{"reset":0,"max":38,"off":2,"min":null,"flight":0,"trick":0,"seq":0}],[3,96.0034622947997,17.45354404094246,{"reset":0,"max":40,"off":11,"min":null,"flight":0,"trick":0,"seq":0}],[3,91.42804747650419,17.176949186641423,{"reset":0,"max":40,"off":4,"min":null,"flight":0,"trick":0,"seq":0}]]
+glacier [[3,213.38998639405605,17.318950450332977,{"reset":0,"max":39,"off":3,"min":11,"flight":0,"trick":0,"seq":6}],[3,214.9677070194867,17.495231854338954,{"reset":0,"max":34,"off":7,"min":11,"flight":0,"trick":0,"seq":10}],[3,208.65949184631802,17.23076391995687,{"reset":0,"max":34,"off":7,"min":12,"flight":0,"trick":0,"seq":8}]]
+
+Oasis before correction / first ice trial. Includes AI rescues.
+reset 1 852 脱困救援
+oasis [
+  [
+    3,
+    207.4946140095912,
+    17.170785773816988,
+    {
+      reset: 0,
+      max: 40,
+      off: 2,
+      min: 14,
+      flight: 95,
+      trick: 0,
+      seq: 6
+    }
+  ],
+  [
+    3,
+    215.9084199308344,
+    17.277221679857803,
+    {
+      reset: 1,
+      max: 36,
+      off: 12,
+      min: 16,
+      flight: 93,
+      trick: 3,
+      seq: 11
+    }
+  ],
+  [
+    3,
+    194.8610991959854,
+    17.193513166643015,
+    {
+      reset: 0,
+      max: 36,
+      off: 12,
+      min: 16,
+      flight: 93,
+      trick: 3,
+      seq: 12
+    }
+  ]
+]
+reset 2 204 脱困救援
+reset 2 1175.9999999999998 脱困救援
+reset 1 1223.9999999999998 脱困救援
+glacier [
+  [
+    3,
+    213.3911023188574,
+    17.283406347913342,
+    { reset: 0, max: 39, off: 4, min: 11, flight: 0, trick: 0, seq: 6 }
+  ],
+  [
+    3,
+    208.46733598180978,
+    17.513537246892838,
+    {
+      reset: 1,
+      max: 36,
+      off: 12,
+      min: 13,
+      flight: 0,
+      trick: 0,
+      seq: 9
+    }
+  ],
+  [
+    3,
+    211.70229556824563,
+    17.463509600024054,
+    {
+      reset: 2,
+      max: 36,
+      off: 12,
+      min: 13,
+      flight: 0,
+      trick: 0,
+      seq: 9
+    }
+  ]
+]
+
+Final physical lines, corrections, synthetic stores, replica and standings
+✔ V0.9 raw and V1.0 export restore with confirmation, rollback and receipt union (51.172174ms)
+✔ reject damaged, unknown, stale and partial quota writes (1.381606ms)
+844 390 synthetic path {
+  minHeight: 2.734865367051177,
+  ndcExtent: 0.4412094180004429,
+  maxTurnDeg: 0.7815246529127368
+}
+390 844 synthetic path {
+  minHeight: 3.0269257880027887,
+  ndcExtent: 0.5095622051053673,
+  maxTurnDeg: 0.7813374694700437
+}
+768 1024 synthetic path {
+  minHeight: 3.0269257880027887,
+  ndcExtent: 0.3720446411604996,
+  maxTurnDeg: 0.7813374694700437
+}
+1366 768 synthetic path {
+  minHeight: 2.734865367051177,
+  ndcExtent: 0.4412094180004429,
+  maxTurnDeg: 0.7815246529127368
+}
+FOV degrees rest, fast, stopped 56 63.33209441024791 56.02048825757347
+airborne steps 42 recovered s(m) 390 stopped camera y(m) 2.9828365384615383
+off-road sight lines cleared 14 near planes [
+  3.3360188861075897,
+  3.6241880437352507,
+  3.5919170501939464,
+  3.418371766510497
+]
+7 visible rivals in 4 draw batches, triangles 36540
+✔ 031–034 | projection through bends, elevation and loop seam on synthetic centreline (1409.308859ms)
+✔ 033 | FOV responds gradually to speed and returns after braking (1771.655953ms)
+✔ 034–035 | real rigid-body jump and recovery after a fall, repeated aspect swaps (1553.659671ms)
+✔ 034 | backing against the rail keeps the driver visible through roadside flags (2154.551518ms)
+✔ race view uses rival world poses, clears the camera lane and isolates stress cars (2693.279726ms)
+oasis {"fast":{"time":3.367,"hit":false,"won":true,"speed":39.08},"main":{"time":4.033,"hit":false,"won":false,"speed":31.82},"miss":{"time":4.2,"hit":false,"won":false,"speed":26.73},"slow":{"time":4.5,"hit":false,"won":false,"speed":31.74}}
+glacier {"gate":[{"time":4.783,"hit":true,"won":false,"speed":30.7},{"time":3.35,"hit":false,"won":false,"speed":38.59},{"time":6.05,"hit":true,"won":false,"speed":12.41},{"time":3.35,"hit":false,"won":false,"speed":38.59}],"safe":{"time":3.567,"hit":false,"won":false,"speed":31.16}}
+dry/ice m/s,offset [[0,[19.008,2.177],[20.838,2.347]],[8,[18.881,2.068],[20.782,2.246]],[11,[18.867,2.127],[19.478,2.15]],[12,[18.906,2.073],[20.793,2.254]]]
+✔ rejoining on the final lap never replays the warning (1.650268ms)
+✔ technical line, miss and main over identical sector (12199.816825ms)
+✔ same speed, brake and steering input on ice and dry road (2705.191006ms)
+✔ missed remote lap during a disconnect does not alert on resume (2.614837ms)
+936 looks, peak triangles for body + trim + character 20248
+✔ 936 base looks carry from menu to moving kart without moving the physics body (2672.64978ms)
+✔ eight exclusive suits, eight shared wraps, six free paints and no geometry mutation (440.329459ms)
+✔ new drivers have distinct poses and switching back to a classic clears motion (0.934547ms)
+reward vs normal m/s 38.59821283580651 32.2536053011271
+quicksand vs dry m/s 13.006089225018421 26.554860033148028
+✔ gate count, reverse, rescue, last lap once and free drive (107.442234ms)
+✔ real jump reward vs identical ramp with reward disabled, midair rescue and bounce (4089.201954ms)
+✔ quicksand costs speed, tyre particles only on surface and grounded (1603.270117ms)
+{
+  mainLength: 1602.9270416507393,
+  passes: 4,
+  lines: [
+    Set(1) { 'main' },
+    Set(2) { 'cut', 'main' },
+    Set(2) { 'main', 'cut' }
+  ],
+  awards: [ 39, 130, 46 ],
+  length: 1608.3589964580826,
+  main: Set(3) { 0, 2, 1 },
+  cut: Set(2) { 1, 2 },
+  pads: Set(3) { 1, 2, 0 },
+  tricks: [ 0, 2, 1 ],
+  surfaces: Set(4) { 'road', 'puddle', 'quicksand', 'target' },
+  resets: 0,
+  flights: 43,
+  times: [ 208.5770742779168, 203.94027060494295, 204.41083980874902 ]
+}
+✔ 三圈、主路、近道与特技快照 (65492.794897ms)
+nitro uses 3 short boost steps 169 charge during nitro 205 peak km/h 149.0078732079505
+8 seats, 20 recent cues, sample bytes 5182
+matched launch after 1s m/s normal vs nitro 9.416513584880162 20.8964468269164
+nitro powered frames at 60 Hz 207
+✔ pure racing banks drift independently of short boosts and allows consecutive releases (6280.62217ms)
+✔ replicas retain official standings, exact clocks and independent slots on all seven tracks (43238.623438ms)
+✔ eight human grid on the bay fits a family frame, including recent effects (8265.620463ms)
+✔ nitro lasts 3.45 s and outpaces ordinary full throttle with the same kart (984.285407ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 82077.057125
+
+Models and motors
+✔ desert series independently selects Desert Loop; legacy series unchanged (2.810776ms)
+✔ menu kart and wheels clear the road: 欢乐草原 portrait (770.056315ms)
+✔ menu kart and wheels clear the road: 欢乐草原 landscape (23.293701ms)
+✔ menu kart and wheels clear the road: 风车牧场 portrait (22.809555ms)
+✔ menu kart and wheels clear the road: 风车牧场 landscape (68.661837ms)
+✔ menu kart and wheels clear the road: 彩虹海湾 portrait (87.187806ms)
+✔ menu kart and wheels clear the road: 彩虹海湾 landscape (36.115449ms)
+✔ menu kart and wheels clear the road: 海港码头 portrait (96.820675ms)
+✔ menu kart and wheels clear the road: 海港码头 landscape (87.544785ms)
+✔ menu kart and wheels clear the road: 落日峡谷 portrait (29.80514ms)
+✔ menu kart and wheels clear the road: 落日峡谷 landscape (83.119645ms)
+✔ menu kart and wheels clear the road: 绿洲飞跃 portrait (54.369087ms)
+✔ menu kart and wheels clear the road: 绿洲飞跃 landscape (23.087484ms)
+✔ menu kart and wheels clear the road: 极光冰川 portrait (20.703384ms)
+✔ menu kart and wheels clear the road: 极光冰川 landscape (19.334959ms)
+body 0–12 km/h [2 s, 7 s] [[70.97,114.67],[72.39,116.94],[70.97,116.94],[78.77,119.94],[79.48,122.94],[84.45,125.94],[85.16,128.94],[88.71,132.94],[92.26,137.94],[82.32,123.94],[86.58,130.94],[83.74,125.94],[90.13,134.94]]
+ice karts 11,12 [grip, steer, charge, nitro, jet] [[7.316,0.056082142897635405,0.583333333333333,0.35648148148148145,5.809589482669288],[7.254,0.05919781750305959,0.6628787878787874,0.4050925925925925,6.920101051171148]]
+body 0/9/6/10/7/8 [grip, steer rad, charge, nitro, jet delta m/s] [[6.2,0.0519,0.5152,0.3148,4.6687],[6.944,0.0545,0.5621,0.3435,5.6002],[7.006,0.0571,0.6258,0.3824,5.9665],[7.13,0.0576,0.6364,0.3889,6.298],[7.192,0.0582,0.6417,0.3921,6.6917],[7.44,0.0597,0.6682,0.4083,7.2089]]
+dirt 3s km/h [ 116.83, 113.88 ]
+sand 3s km/h [ 115.47, 89.16 ]
+✔ 车型 | 原地同发，13 种车身两秒加速及普通极速 (4577.815238ms)
+✔ 车型 | 房间按车身计算，外观与客户端自报数值均不改变动力 (323.423624ms)
+✔ 车型 | 同一手动指令实测抓地、转向、漂移、氮气蓄能和松键小喷 (1366.923095ms)
+✔ 越野与沙暴在相同起点的路面响应 (433.820004ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9755.035027
+
+Inventory, rooms, authority, audio — selected observations
+PASS eight seats, shared server race and moderation
+PASS configuration, countdown, deduplicated swap, role transfer, all-background pause/resume
+PASS token rotation, rejoin, host exit without false win, rematch with AI
+✔ server authority, hidden/return, disconnect recovery, retirement and rematch (6040.799102ms)
+✔ harbor: three human WS seats earn distinct boxes, consume actions once, and see the same two hits (10203.374064ms)
+✔ verified live channel is reused even if guest game loads first (62.400654ms)
+✔ later verified guest joins and leaves while original match lobby stays open (61.956201ms)
+✔ room aliases preserve text, punctuation and emoji, fallback instead of blocking a seat (23.210653ms)
+✔ browser room uses the exact six-digit registered invite code (16.27977ms)
+✔ host and two guest browsers share one room and receive identical race frames (820.529911ms)
+✔ guest waits for verified round trip before the game handshake (28.619734ms)
+✔ incoming data channel that is already open still joins the room (8.175572ms)
+✔ failed first guest connection automatically retries without changing room code (50.092046ms)
+✔ open RTC channel without a pong cannot enter a game room (75.561617ms)
+✔ sound waits for unlock, reuses the graph and respects mute, pause and volume (44.88465ms)
+✔ attacker, victim, skid, defense and warning each produce distinct cues (3.093929ms)
+✔ 034–035 | real rigid-body jump and recovery after a fall, repeated aspect swaps (813.545652ms)
+✔ All five rates, mixed, human-only, team victory and non-finishes (5.566678ms)
+✔ Persistent receipt across reload, concurrent tabs, no free coins on rematch (7.226453ms)
+✔ Migration, ownership, prices, equipment, all cosmetics, double buy and insufficient funds (476.512549ms)
+✔ rocket | actual impact and recovery match for pilot and human seats (4107.543508ms)
+✔ water | actual impact and recovery match for pilot and human seats (1804.949184ms)
+✔ banana | actual impact and recovery match for pilot and human seats (605.564236ms)
+✔ tornado | actual impact and recovery match for pilot and human seats (690.402887ms)
+✔ cloud | actual impact and recovery match for pilot and human seats (804.605328ms)
+✔ ice | actual impact and recovery match for pilot and human seats (695.268966ms)
+impact duration enemy, ally 1.5 0.75
+✔ item pools interpolate by rank and exclude team shields outside teams (353.144364ms)
+✔ equal grids 1v1 through 4v4, isolated pure mode, no pre-start items (3750.683283ms)
+✔ tracking follows an enemy across the seam, skips allies, shield absorbs exactly one hit (572.637202ms)
+✔ team protection includes allies only, personal protection expires, booster changes speed temporarily (794.620254ms)
+✔ three-lap 4v4: independent inventories, attacks, teammates, locked winner and all eight finishes (97600.081593ms)
+✔ solo three laps: an AI can lock the win before the player and no team-only drop appears (9654.804687ms)
+✔ the six offensive items respect warning, shield and team rules (464.286324ms)
+✔ tornado splash spins neighbours at half strength for allies; team shield breaks once (117.034135ms)
+✔ room appearance handles legacy saves, cross-body wraps, bound outfits and no tuning input (1.545794ms)
+player rank, seconds, lateral gap (m) [ [ 1, 2.917, 3.25 ], [ 2, 3.717, 3.55 ], [ 1, 4.983, 3.62 ] ]
+✔ start stripe, ordered gates, reversing, repeated crossings and recovery (2.30828ms)
+✔ assistance changes command inputs, never chassis settings; manual brake and reverse prevail (201.739582ms)
+✔ eight karts, AI overtaking, valid three-lap finish and frozen classification (38849.142851ms)
+
+Static app. Chrome simulated clock, freeze animation at 500 ms. Entries [s,y,speed,rows,caption,audio].
+climb [108.03639915060785, 17.05184571129735, 31.148959246933785, [[91.03639915060785, 0, None, 2.54896828919893e-10]], '', [[None, 64.12, 64.24, 'running']]]
+dive [398.1080176767425, 21.031977046978653, 27.27028431970698, [[381.1080176767425, 0, None, -0.015860698663971107]], '', [[None, 64.12, 64.24, 'running']]]
+valley [449.7038650480795, 10.408021775449413, 32.5, [[432.7038650480795, 0, None, -0.00037228370705122416]], '', [[None, 64.12, 64.24, 'running']]]
+ramp [690.743699136619, 2.4049172368881053, 30.707777470906937, [[673.743699136619, 0, None, -3.002399960348896]], '', [[None, 64.12, 64.24, 'running']]]
+two [21.3894345491658, 0.6328132404622537, 31.69671868270959, [[1607.316476199905, 1, None, -0.0005026900429633286]], '🏁 🏁 还剩2圈', [[None, 64.12, 64.24, 'running']]]
+opacity 0
+last [19.826202074254752, 0.5770942370927076, 31.709394808989774, [[3208.680285375734, 2, None, -0.0007711125396248777]], '🚨 最后一圈！', [[None, 64.12, 64.24, 'running'], ['sawtooth', None, None, 'running']]]
+finish [17.424069464100967, 0.5283008604211801, 31.709783105966554, [[4809.205194416329, 3, 207.2366266346327, -0.0012195075115950334]], '🏁 比赛完成', [[None, 64.12, 64.24, 'running'], ['sawtooth', None, None, 'running']]]
+{"coins":5100,"paid":["old"],"owned":["character:11","outfit:8","skin:8"],"look":{"character":11,"body":0,"color":0,"skin":8,"outfit":8}}
+ice [141.30843181983232, 13.089183454534496, 22.056932073754105, [[124.30843181983232, 0, None, 9.593898459054143e-11]], '', [[None, 128, 128, 'running']]]
+cave [644.8754629575558, 4.517928998725731, 31.33827787962774, [[627.8754629575558, 0, None, -3.1031763557235195]], '', [[None, 128, 128, 'running']]]
+
+Viewport touch, wallet, equipment, rotation and menu grid
+844 390 []
+1024 768 []
+390 844 []
+{'character': 1, 'body': 3, 'color': 2, 'skin': 0, 'outfit': 0}
+{'coins': 7500, 'owned': ['body:3', 'body:9'], 'paid': ['old'], 'look': {'character': 1, 'body': 9, 'color': 2, 'skin': 0, 'outfit': 0}}
+393 852 []
+852 393 []
+768 1024 []
+1180 820 []
+PASS ['canyon', 7.8999999999999995]
+child ['grass', 'pure', 'countdown', 2] []
+expert ['ranch', 'solo', 'countdown', 2] []
+casual ['bay', 'team', 'countdown', 2] []
+child ['harbor', 'pure', 'countdown', 2] []
+expert ['canyon', 'solo', 'countdown', 2] []
+casual ['oasis', 'team', 'countdown', 2] []
+child ['glacier', 'pure', 'countdown', 2] []
+free [None, True]
+
+Native RTC unavailable
+PASS normal game entry navigates to lightweight gate and retains six-digit room
+Connection state {'channels': 0, 'candidates': 0, 'gathered': True, 'connections': ['closed', 'new'], 'open': 0, 'messages': 0}
+Connection state {'channels': 0, 'candidates': 0, 'gathered': True, 'connections': ['closed', 'new'], 'open': 0, 'messages': 0}
+
+Local two-page peer fixture with WebGL draw calls suppressed
+PASS normal game entry navigates to lightweight gate and retains six-digit room
+PASS verified channel handed to both game frames, no additional connection / room negotiation (fixture)
+PASS driving hotkeys, composing Enter, mixed nickname and literal markup on both seats
+PASS both players start a race using already established bridge
+PASS live pickups {'elapsed': 2.7, 'track': 'harbor', 'boxes': 2}
+PASS live pickups {'elapsed': 2.7, 'track': 'harbor', 'boxes': 2}
+PASS seat 0 harbor touch/keyboard duel, both hits synced, effects recovered [['landed', 6.05, [[0, ''], [1.333, 'rocket']]], ['warning', 6.417, [[0, ''], [0.967, 'rocket']]], ['hit', 8.117, [[1.35, 'rocket'], [0, '']]]]
+PASS seat 1 harbor touch/keyboard duel, both hits synced, effects recovered [['warning', 4.367, [[0, ''], [0, '']]], ['hit', 6.05, [[0, ''], [1.333, 'rocket']]], ['landed', 8.117, [[1.35, 'rocket'], [0, '']]]]
+
+Production build
+app.js 2491 bytes, gzip 1204 sha256 0f2737c847dec7304922fe01200f9d6d903e75c5781772c28197bf2d8ba573fb
+wk-H4NK32VE.js 14425 bytes, gzip 6114 sha256 1d9970c02121d9186300e15f9fe71d4f3da6d9aba51818b0874f9ea63031312c
+wk-WFR72WUG.mp3 1536670 bytes, gzip 1525087 sha256 8e659310d0ac77ec0612b7f73d67c7e2d6739092297988c357e577e1e63906b2
+wk-XKZBB24M.mp3 114308 bytes, gzip 113246 sha256 a0413cc90aa8dfd4887823fbddeda7aa4fee945d3209d2020763ed511805eefd
+wk-TIIAKX2D.mp3 149252 bytes, gzip 147679 sha256 93e9e956114f984fd0881d76097bacff9e675f7289ee0e5e39fff07a656d5341
+wk-SO3HLKUZ.mp3 207350 bytes, gzip 204786 sha256 2e478a88563da75eab92c87c9d034c5355910a0cc496081929e12f4d354925db
+wk-OWZXNGBF.mp3 771805 bytes, gzip 763683 sha256 897f7cb73b7e2b9a92738b801dbf4a2247feee04e5fda466ba1e7068dbc828cb
+wk-6DS24RSM.js 191782 bytes, gzip 81131 sha256 c294932ba5a157801b1180a0cc373f8fe7970238c64949da9c67a321de75144b
+wk-W2XZNVQV.js 637748 bytes, gzip 169583 sha256 a6d8833b3446d3857a82fefc9a201585f8e48eb5d39ba22ab85a803190b64e5f
+style.css 52281 bytes, gzip 14064 sha256 5c689240ccb1807344490e9bd4d7d31969f1a32f4fb2f9c0816e53f3f5103ddd
+family-peer.js 86909 bytes, gzip 22776 sha256 95f57b9e94e1b96c829145b3f3ef0d04b332c9bda0567e144bed70d13712e3d0
+verified-link.js 1523 bytes, gzip 745 sha256 eae3e349d7e774c0dfd4abd58bcd091bf2f40992dc868e2adde6c254c4f7feee
+family-gate.js 6729 bytes, gzip 3079 sha256 4cbeba67ce32ec397a7ec7f5696a72ae2cbaa89ac0757e84d73faefd7b3281d0
+family-connect.html 2318 bytes, gzip 1359 sha256 6ba0dee5c9dbb08d468dbc40a48bfba3957fec97db615773771d74ba160a4214
+NOTICES.txt 6142 bytes, gzip 1447 sha256 321473f9dfd21dda0383c7d8236496543efbf24e1f7b48372dfc1ecbdc167058
+index.html 13642 bytes, gzip 5022 sha256 e280f0c05a4ce02d8b5d82094b3c766b9d98a952c3903d3c40a01147c39fc22e
+2026-12-27T13:50:22.656023+00:00 loopback HTTPS with temporary test CA
+200 /Wonder-Kart/ 13642 B e280f0c05a4ce02d8b5d82094b3c766b9d98a952c3903d3c40a01147c39fc22e
+200 /Wonder-Kart/NOTICES.txt 6142 B 321473f9dfd21dda0383c7d8236496543efbf24e1f7b48372dfc1ecbdc167058
+200 /Wonder-Kart/app.js?v=0f2737c847de 2491 B 0f2737c847dec7304922fe01200f9d6d903e75c5781772c28197bf2d8ba573fb
+200 /Wonder-Kart/style.css?v=5c689240ccb1 52281 B 5c689240ccb1807344490e9bd4d7d31969f1a32f4fb2f9c0816e53f3f5103ddd
+200 /Wonder-Kart/?lab=1 13642 B e280f0c05a4ce02d8b5d82094b3c766b9d98a952c3903d3c40a01147c39fc22e
+200 /Wonder-Kart/family-connect.html 2318 B 6ba0dee5c9dbb08d468dbc40a48bfba3957fec97db615773771d74ba160a4214
+200 /Wonder-Kart/family-gate.js 6729 B 4cbeba67ce32ec397a7ec7f5696a72ae2cbaa89ac0757e84d73faefd7b3281d0
+200 /Wonder-Kart/family-peer.js 86909 B 95f57b9e94e1b96c829145b3f3ef0d04b332c9bda0567e144bed70d13712e3d0
+200 /Wonder-Kart/verified-link.js 1523 B eae3e349d7e774c0dfd4abd58bcd091bf2f40992dc868e2adde6c254c4f7feee
+200 /Wonder-Kart/wk-6DS24RSM.js 191782 B c294932ba5a157801b1180a0cc373f8fe7970238c64949da9c67a321de75144b
+200 /Wonder-Kart/wk-H4NK32VE.js 14425 B 1d9970c02121d9186300e15f9fe71d4f3da6d9aba51818b0874f9ea63031312c
+200 /Wonder-Kart/wk-OWZXNGBF.mp3 771805 B 897f7cb73b7e2b9a92738b801dbf4a2247feee04e5fda466ba1e7068dbc828cb
+200 /Wonder-Kart/wk-SO3HLKUZ.mp3 207350 B 2e478a88563da75eab92c87c9d034c5355910a0cc496081929e12f4d354925db
+200 /Wonder-Kart/wk-TIIAKX2D.mp3 149252 B 93e9e956114f984fd0881d76097bacff9e675f7289ee0e5e39fff07a656d5341
+200 /Wonder-Kart/wk-W2XZNVQV.js 637748 B a6d8833b3446d3857a82fefc9a201585f8e48eb5d39ba22ab85a803190b64e5f
+200 /Wonder-Kart/wk-WFR72WUG.mp3 1536670 B 8e659310d0ac77ec0612b7f73d67c7e2d6739092297988c357e577e1e63906b2
+200 /Wonder-Kart/wk-XKZBB24M.mp3 114308 B a0413cc90aa8dfd4887823fbddeda7aa4fee945d3209d2020763ed511805eefd
+Verified packaged files 16
+PASS project subpath, snapshot b59c4ef7f187db8292fffae228a86970291a24a8d6dda48850ac8ff8102cb11f

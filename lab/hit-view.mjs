@@ -14,16 +14,6 @@ const turn=Math.PI*2
 
 // The same transform moves the chassis and all four wheels around its centre.
 export function animateImpact(row,mesh,driver=row?.driver) {
-  if(driver?.state?.flight && !row?.hit){
-    const u=Math.min(1,driver.state.flight/.54)
-    const p=driver.body.position
-    // Quick spin about the vertical axis. Leave suspension and camera untouched.
-    angles.set(0,turn*u*u*(3-2*u),.2*Math.sin(Math.PI*2*u))
-    twist.setFromEuler(angles)
-    mesh.position.sub(p).applyQuaternion(twist).add(p)
-    mesh.quaternion.premultiply(twist)
-    return
-  }
   if(!(row?.hit>0)) return
   const u=hitProgress(row), arc=4*u*(1-u)
   let lift=0

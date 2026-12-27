@@ -17,6 +17,7 @@ function comparison(key,i,current) {
     panel.append(label,document.createElement('br'),'只改变外观')
     return
   }
+  if(i===11) panel.append("冰面防滑 · 冰上转向保留93%")
   if(i===9) panel.append('沙地与土路强化')
   const now=motors[current],next=motors[i]
   for(const [id,title] of Object.entries(attributes)) {

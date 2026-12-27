@@ -66,6 +66,8 @@ function routeImage(track) {
   if(track.shortcut)marker(track.shortcut.start+20,track.shortcut.offset<0?'↰':'↱','#147c55')
   for(const d of track.devices||[])if(d.kind==='pad')marker(d.s,'»','#007797')
   for(const z of track.strips||[]){
+    if(z.surface==='target')continue
+    if(z.surface==='ice'){marker(z.start,'❄','#2466cb');continue}
     const sand=['sand','quicksand'].includes(z.surface)
     marker((z.start+z.end)/2,z.surface==='launch'?'»':'≈',sand?'#b55b0d':'#087bba')
   }
@@ -141,8 +143,25 @@ export function raceDisplay(sound) {
   const lights=el('countdown'),lines=el('speedLines'),podium=el('podium')
   let lastMap=0,light='',skip=false,previous=''
   lights.onclick=()=>{skip=true;lights.hidden=true}
+  const flash=document.createElement('div')
+  flash.id='crossing'
+  flash.setAttribute('role','status')
+  let animation,rank,lastPass
+  function show(text,urgent=false){
+    flash.textContent=text
+    flash.classList.toggle('urgent',urgent)
+    animation?.cancel()
+    animation=flash.animate([{opacity:0,transform:'scale(.55)'},{opacity:1,transform:'scale(1.09)',offset:.13},
+      {opacity:1,transform:'scale(1)',offset:.75},{opacity:0}],{duration:1600,fill:'forwards'})
+  }
   let guide=lapGuide(),surface=''
   function reset() {
+    animation?.cancel()
+    flash.textContent=''
+    el("routeTip").textContent=""
+    document.body.append(flash)
+    rank=undefined
+    lastPass=-5
     guide=lapGuide()
     surface=''
     el('lapBox').classList.remove('final')
@@ -157,15 +176,28 @@ export function raceDisplay(sound) {
     const now=performance.now()
     if(!lastMap || now-lastMap>=50) {map(track,driver,race);lastMap=now}
     const terrain=driver.state.grounded && driver.state.speed>4 ? driver.state.surface : ''
-    if(terrain!==surface && ['puddle','quicksand'].includes(terrain))
-      sound.item(terrain,Number(el('deviceVolume').value)/100)
+    if(terrain!==surface && ['puddle','quicksand','ice'].includes(terrain))
+      sound.item(terrain==="ice"?"crunch":terrain,Number(el('deviceVolume').value)/100)
     surface=terrain
     const lap=guide(race)
     if(lap && el('lap').textContent!==lap.text){
       el('lap').textContent=lap.text
       el('flags').textContent=lap.left===1?'🏁 最后一圈':'🏁'.repeat(lap.left)
     }
-    if(lap?.alert) sound.item('finalLap')
+    const s=driver.state.s
+    if(track.profile && race?.phase==="racing"){
+      const hairpin=track.legs.find(l=>Math.abs(l.k)>.04 && l.s-s>3 && l.s-s<58)
+      el("routeTip").textContent=hairpin?(hairpin.k<0?"↷":"↶")+" 发卡弯 · 提前刹车":track.id==="glacier" && s>547 && s<625?"⬅ 安全  ⏱ 右闸":track.id==="oasis" && s>565 && s<644?"⬅ 安全  🎯 右跳":""
+    }else el("routeTip").textContent=""
+    if(lap?.crossing && lap.left){
+      show(lap.alert?'🚨 最后一圈！':'🏁 🏁 还剩2圈',lap.alert)
+      sound.item(lap.alert?'finalLap':'pass')
+    }else if(race && rank>race.rank && race.elapsed-lastPass>4 && race.elapsed>4 && !driver.finished){
+      lastPass=race.elapsed
+      el('rank').animate([{transform:'scale(1.5)',color:'#ffe92d'},{transform:'scale(1)'}],700)
+      sound.item('pass')
+    }
+    rank=race?.rank
     el('lapBox').classList.toggle('final',lap?.left===1)
     const power=driver.state.thrust
     lines.hidden=!power || driver.state.speed<9
@@ -193,7 +225,7 @@ export function raceDisplay(sound) {
       const name=document.createElement('b')
       name.textContent=row.score.time==null?'…':row.name
       const block=document.createElement('strong')
-      block.textContent=rank+1
+      block.textContent=['🥇 1','🥈 2','🥉 3'][rank]
       slot.append(name,block)
       places.push(slot)
     }
@@ -204,8 +236,10 @@ export function raceDisplay(sound) {
     const panel=el('results')
     panel.classList.toggle('winner',win)
     panel.classList.add('celebrate')
+    panel.append(flash)
+    show('🏁 比赛完成')
     sound.item('flag')
-    el('resultTitle').textContent=(win?'胜利！':'冲线！')+'第 '+race.rank+' 名'
+    el('resultTitle').textContent=(win?'🏆 胜利！':'🏁 冲线！')+'第 '+race.rank+' 名'
     panel.onpointerdown=()=>panel.classList.remove('celebrate')
     panel.onkeydown=()=>panel.classList.remove('celebrate')
   }

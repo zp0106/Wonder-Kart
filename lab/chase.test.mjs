@@ -178,7 +178,7 @@ test('race view uses rival world poses, clears the camera lane and isolates stre
     pose(player,track,1,1,false,false,rivals,camera)
   }
   frame()
-  const instances=scene.children.filter(m=>m.isInstancedMesh)
+  const instances=scene.children.filter(m=>m.isInstancedMesh&&m.name!=="tread")
   const [effects,paint,trim,wheels,shadow]=instances
   const counts=()=>instances.map(m=>m.count)
   assert.deepEqual(counts(),[0,7,7,28,7])

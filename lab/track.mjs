@@ -144,6 +144,10 @@ export function buildTrack(config) {
 
   const elevation = s => {
     let y = config.jump ? ramp(s, config.jump) : 0
+    for(const [a,b,rise] of config.profile??[]){
+      const u=Math.max(0,Math.min(1,(s-a)/(b-a)))
+      y+=rise*u*u*(3-2*u)
+    }
     if(config.bridge) y+=bridge(s,config.bridge)
     for (const hill of config.hills) y += bump(s, hill)
     return y
@@ -220,20 +224,7 @@ export const canyon=buildTrack({
 })
 
 // Leave the canyon by the beacon and jump the first dune before the lake.
-export const oasisConfig={
-  id:'oasis',name:'绿洲飞跃',series:'desert',
-  legs:[[220],[65,90],[85],[62,150],[64,-60],[184],[61,90],['toX',61],[61,90],['toZ',0]],
-  halfWidth:7,rail:15,widen:[[30,205,2],[228,344,-1.2],[585,720,1.6],[750,800,-.7],[806,919,1.5]],
-  hills:[[15,97,1.7],[191,310,2.5],[573,730,4.4],[796,936,2.5]],
-  jump:{start:108,lip:126,end:148,height:1.7,rounding:1.5,stunt:true,rearm:558},
-  shortcut:{start:366,split:427,merge:546,end:604,offset:11.2,halfWidth:3},
-  obstacles:[438,469,500,531].map(s=>({s,offset:7.75,radius:.42})),
-  strips:[{start:274,end:305,lo:-4.8,hi:3.3,surface:'puddle'},
-    {start:637,end:683,lo:-3.7,hi:6.6,surface:'quicksand'},
-    {start:765,end:784,lo:-6,hi:1.5,surface:'puddle'}],
-  devices:[{kind:'pad',s:88,x:0,w:11},{kind:'crate',s:475,x:12.9,w:1.5},
-    {kind:'rock',s:735,x:-4,w:2.5},{kind:'pad',s:927,x:1,w:9}],
-  resetSpacing:14,arch:17,boxRows:[49,196,326,462,619,713,834,968],
-  checkpoints:[.23,.45,.72],mills:[]
-}
-export const oasis=buildTrack(oasisConfig)
+import {ridge,glacierConfig} from './ridge.mjs'
+export const oasisConfig=ridge
+export const oasis=buildTrack(ridge)
+export const glacier=buildTrack(glacierConfig)

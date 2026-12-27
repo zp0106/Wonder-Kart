@@ -102,7 +102,7 @@ function createField(scene,shell,wheel,shade) {
         if (rival) {
           rival.car.updateWheelTransform(j)
           const w=rival.car.getWheelTransformWorld(j)
-          part.scale.x=rival.look?.body===9?1.37:1
+          part.scale.x=[9,11].includes(rival.look?.body)?1.37:1
           part.position.copy(w.position)
           part.quaternion.copy(w.quaternion)
           animateImpact(hit,part)
@@ -137,6 +137,38 @@ export function createKarts(scene) {
   chassis.add(badge())
   scene.add(chassis,...localWheels,contact(shade))
   const effects=createEffects(scene)
+  // Two short strips per sample. Recycle a single draw call on snow and sand.
+  const tracks=new InstancedMesh(new PlaneGeometry(.17,1.08),
+    new MeshBasicMaterial({color:0x213257,transparent:true,opacity:.31,depthWrite:false}),44)
+  tracks.name="tread"
+  tracks.frustumCulled=false
+  tracks.visible=false
+  scene.add(tracks)
+  const stamp=new Object3D()
+  let lastTrack,head=0,previous=-100,when=-100
+  function tread(track,k,t,menu){
+    if(menu||track!==lastTrack||t<when||k.rescue||t-when>1.1){
+      head=0
+      tracks.count=0
+      previous=-100
+      lastTrack=track
+    }
+    tracks.visible=!menu&&tracks.count>0
+    if(menu||!k.grounded||k.speed<6||Math.abs(k.s-previous)<.92||
+      !(k.drifting||k.surface==='ice'||k.surface==='quicksand'))return
+    previous=k.s
+    when=t
+    for(const dx of [-.87,.87]){
+      const p=track.at(k.s-.86,k.offset+dx)
+      stamp.position.set(p.x,p.y+.052,p.z)
+      stamp.rotation.set(Math.atan(p.slope)-Math.PI/2,p.yaw,0,'YXZ')
+      stamp.updateMatrix()
+      tracks.setMatrixAt(head,stamp.matrix)
+      head=(head+1)%44
+      tracks.count=Math.min(44,tracks.count+1)
+    }
+    tracks.instanceMatrix.needsUpdate=true
+  }
   let field
   function pose(driver,track,cars,seconds,menu,portrait,rivals=null,camera=null,rows=null) {
     const {body,car,state}=driver
@@ -176,6 +208,7 @@ export function createKarts(scene) {
       shade.rotation.set(Math.atan(p.slope),p.yaw,0,'YXZ')
       shade.material.opacity=Math.max(.08,.43-(chassis.position.y-p.y-.56)*.28)
     }
+    tread(track,state,seconds,menu)
     if(!menu) effects.emit(chassis,state,seconds)
     if(!field && !menu && (rivals ? rivals.length : cars>1)) field=createField(scene,shell,wheels[0],shade)
     if(field) field(driver,track,menu?1:cars,seconds,menu?null:rivals,camera,effects,rows)

@@ -2,10 +2,10 @@ import {sanitizeLook, outfitFor} from './net/profile.mjs'
 
 // Prices indexed by the existing, stable garage indices. Index 0 clears a skin.
 export const prices={
-  body:[0,0,0,1000,1800,3500,6000,9000,15000,2500,6500],
-  character:[0,0,0,0,500,800,1200,1800,800,1200],
-  outfit:[0,300,500,800,1200,600,900],
-  skin:[0,500,800,1500,2500,900,1600],
+  body:[0,0,0,1000,1800,3500,6000,9000,15000,2500,6500,4200,10500],
+  character:[0,0,0,0,500,800,1200,1800,800,1200,1000,1500],
+  outfit:[0,300,500,800,1200,600,900,800,1100],
+  skin:[0,500,800,1500,2500,900,1600,1300,2000],
   color:[0,0,0,0,0,0]
 }
 export const champions=[70,85,100,130,160]

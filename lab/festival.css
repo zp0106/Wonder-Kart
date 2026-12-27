@@ -103,3 +103,6 @@
  #speedLines,#results.celebrate.winner:after{display:none}
  #countdown span,#results.celebrate #podium div{animation:none}
 }
+#crossing{position:fixed;z-index:100;inset:32% 0 auto;text-align:center;pointer-events:none;font:1000 clamp(27px,7vw,64px)/1.4 system-ui;color:white;text-shadow:0 4px #04326b,0 0 13px #001935;background:linear-gradient(90deg,transparent,#103a85cf,transparent)}
+#crossing.urgent{color:#fff872;background:linear-gradient(90deg,transparent,#ce2411ee,transparent)}
+#routeTip:not(:empty){position:absolute;top:22%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:5px 10px;background:#122642df;color:#ffed91;font-weight:900;font-size:clamp(13px,3.6vmin,19px);border-radius:18px;pointer-events:none}

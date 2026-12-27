@@ -34,6 +34,7 @@ export function receiveFrame(race,f,now) {
     race.field.broken.splice(0,f.broken.length,...f.broken)
     for(const d of race.drivers) d.field.time=f.elapsed
   }
+  if(f.elapsed-race.elapsed>1.5)race.resumedFrame=true
   race.elapsed=f.elapsed
   race.phase=f.phase
   race.countdown=f.countdown

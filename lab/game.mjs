@@ -1,3 +1,4 @@
+import {backups} from "./backup.mjs"
 import {orientation} from './orientation.mjs'
 import {devices} from './devices.mjs'
 import { courses, series } from './courses.mjs'
@@ -52,7 +53,7 @@ const metrics = createMetrics(canvas, n=>{
   cars=n
   el('mode').textContent=n>1?' · '+n+' 车':' · 单车'
   suspend()
-},'V0.9')
+},'V1.0')
 
 function message(text,duration=1800) {
   el('notice').textContent=text
@@ -236,6 +237,7 @@ function pause() {
   } else el('paused').showModal()
 }
 function settings() {
+  el("saves").hidden=!menu
   suspend()
   el('preferences').showModal()
   el('preferences').scrollTop=0
@@ -358,7 +360,7 @@ function frame(now) {
         if(state.serial!==lastCue){
           lastCue=state.serial
           sound.item(state.cue,Number(el('deviceVolume').value)/100)
-          message(({trick:'⭐ 飞跃成功！加速',pad:'⚡ 加速！',crate:'木箱破碎',gate:'小心移动路障',rock:'避开石墩'})[state.cue],650)
+          message(({trick:'🎯 精准落地！加速',pad:'⚡ 加速！',crate:'木箱破碎',gate:'小心移动路障',rock:'避开石墩'})[state.cue],650)
         }
         render(dt)
         el('speed').textContent=Math.round(Math.abs(state.speed)*3.6)
@@ -366,7 +368,7 @@ function frame(now) {
         document.querySelector('.game .bar i').style.width=Math.min(100,Math.abs(state.speed)*100/driver.limit)+'%'
         if(family.guest && family.delay!==null) el('mode').textContent=' · '+family.delay+'ms'
         updateHud()
-        if(now>noticeUntil) el('notice').textContent=state.grass?(track.series==='desert'?'沙丘减速':'草地减速'):state.surface==='quicksand'?'⌛ 流沙减速':state.surface==='sand'?'浮沙减速':''
+        if(now>noticeUntil) el('notice').textContent=state.grass?(track.series==='desert'?'沙丘减速':track.id==='glacier'?'积雪减速':'草地减速'):state.surface==='ice'?'❄ 冰面 · 提前刹车':state.surface==='quicksand'?'⌛ 流沙减速':state.surface==='sand'?'浮沙减速':''
       }
       if(driver.finished && !el('results').open) {
         for(const id of ['paused','preferences','performance']) if(el(id).open) el(id).close()
@@ -399,4 +401,5 @@ window.__WK_TEST__?.(()=>{
 render(0)
 el('loading').hidden=true
 el('family').disabled=el('start').disabled=el('race').disabled=false
+backups()
 requestAnimationFrame(frame)

@@ -5,7 +5,7 @@
 <meta name="wk-family" content="">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1885df">
-<title>奇趣飞车 · 绿洲飞跃 V0.9</title>
+<title>奇趣飞车 · 极光冰川 V1.0</title>
 <link rel="license" href="./NOTICES.txt">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./style.css">
@@ -38,7 +38,7 @@
       </div>
     </div>
   </section>
-  <span class="version">V0.9 试玩</span>
+  <span class="version">V1.0 试玩</span>
   <button class="course" id="route" aria-label="切换赛道"><i></i><span id="routeName">欢乐草原</span> ⇄</button>
   <p id="loading" role="status">正在载入赛道…</p>
 </main>
@@ -108,6 +108,7 @@
     <button id="reset" aria-label="安全复位" title="安全复位 R"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8.3 8.3 0 1 1 2.5 7"/></svg></button>
     <button id="pause" aria-label="暂停" title="暂停 Esc"><svg viewBox="0 0 24 24"><path stroke-width="5" d="M8 5v14M16 5v14"/></svg></button>
   </div>
+<span id="routeTip"></span>
   <div id="notice" role="status"></div>
   <div class="pads">
     <button data-act="left" aria-label="左转"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -181,6 +182,7 @@
     <button id="retry" class="primary">↻ 再赛一场</button>
   </div>
 </dialog>
+<dialog id="reviewSave"><h2>📦 确认恢复存档</h2><p id="summary"></p><form method="dialog"><button>取消</button><button type="button" id="confirmSave">确认替换并刷新</button></form></dialog>
 <dialog id="preferences">
   <h2>设置</h2>
   <label>屏幕方向<select id="orientation"><option value="auto">跟随设备方向</option><option value="portrait">竖屏</option><option value="landscape">横屏</option></select></label>
@@ -198,6 +200,7 @@
   <p>道具赛按 C 切换、E 使用。手机点双箭头切换，点亮框图标使用。团队赛红菱形与蓝圆形分队，水炸弹和香蕉皮也会影响队友。</p>
   <p>电脑使用 WASD 或方向键，空格刹车，X 倒车，R 复位，Esc 暂停。</p>
   <p>点速度表查看性能，自由驾驶可切换 1、4、8 车压力测试。直线与联机实验请进入「技术测试」。</p>
+  <fieldset id="saves"><legend>本机存档</legend><button id="exportSave">📤 导出</button><label>📥 导入<input type="file" id="importSave" accept=".json"></label><button id="undoSave">↩ 恢复上次</button><small id="backupStatus"></small></fieldset>
   <button id="closeSettings" class="primary">完成</button>
 </dialog>
 <dialog id="paused">

@@ -39,7 +39,8 @@ export function safeLane(track,field,k,lane){
   for(const [i,d] of track.devices.entries()){
     const gap=d.s-k.s
     if(gap< -3||gap>36||field.broken[i]>field.time||d.x>8) continue
-    if(d.kind==='pad') return Math.max(d.x-3,Math.min(d.x+3,lane))
+    if(d.kind==="pad" && track.profile && Math.abs(lane-d.x)>d.w/2+1)continue
+    if(d.kind==="pad") return Math.max(d.x-3,Math.min(d.x+3,lane))
     const x=lateral(d,field.time+gap/Math.max(12,k.speed))
     if(Math.abs(x-lane)<d.w/2+1.4) return x>0?-3.6:3.6
   }

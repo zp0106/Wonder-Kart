@@ -28,6 +28,7 @@ for(const id of ['three','cannon-es','ws','esbuild']){
   notices.push(id+' '+version+'\n'+await readFile(base+(id==='esbuild'?'LICENSE.md':'LICENSE'),'utf8'))
 }
 notices.push('peerjs 1.5.5 (MIT)\n'+await readFile('vendor/PEERJS-LICENSE','utf8'))
+notices.push('Village of Snow — Chris Murphy (zesona), CC0 1.0, https://opengameart.org/content/village-of-snow · https://creativecommons.org/publicdomain/zero/1.0/')
 notices.push('Desert Loop — iamoneabe (CC0 1.0 / Public Domain)\nhttps://opengameart.org/content/desert-loop\nhttps://creativecommons.org/publicdomain/zero/1.0/\nOriginal MP3 SHA-256: 4f9eb7c844e494e88b6e69b5c406016ac5f99efd09f7e367734a381e0fee1ae3\nAdaptation: 64-second loop with cyclic decoder padding, gain -2 dB, MP3 96 kbps. No changes to composition.')
 const css=(await Promise.all(['style.css','metrics.css','link.css','game.css','festival.css','store.css'].map(p=>readFile(p,'utf8')))).join('\n')
 const html=(await readFile('index.html','utf8')).replace('name="wk-family" content=""','name="wk-family" content="'+endpoint+'"')

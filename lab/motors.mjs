@@ -1,7 +1,7 @@
 // One table for the shop, offline driver and room authority. Speeds are targets
 // in km/h. The remaining ratings are percentages of the original V0.0.6.5 tune.
 const stock=[117,100,100,100,100,100]
-export const motors=[stock,stock,stock,
+export const motors=[stock,[117,102,101,100,100,100],[117,100,100,102,102,100],
   [120,111,102,102,102,101], // 小旋风
   [123,112,110,104,104,102], // 海湾巡航
   [126,119,111,105,106,104], // 烈风
@@ -9,13 +9,14 @@ export const motors=[stock,stock,stock,
   [133,125,116,112,121,114], // 疾影
   [138,130,120,115,126,118],  // 星辰王座
   [124,116,112,105,106,103], // 沙丘越野
-  [131,122,115,111,120,110] // 赤焰沙暴
+  [131,122,115,111,120,110], // 赤焰沙暴
+  [126,118,118,108,110,105], [135,127,117,114,125,116]
 ].map(([speed,power,grip,turn,charge,jet])=>Object.freeze({speed,power,grip,turn,charge,jet}))
 
 export function tune(base,id) {
-  if(!Number.isInteger(id) || id<3 || !motors[id]) return base
+  if(!Number.isInteger(id) || id<1 || !motors[id]) return base
   const m=motors[id]
-  const terrain=id===9?{
+  const terrain=id===11?{ice:{grip:3.8,highSpeedGrip:3.1,power:1,resistance:.004,control:.93}}:id===9?{
     quicksand:{grip:5,highSpeedGrip:4.4,power:.82,resistance:.13},
     sand:{grip:5.6,highSpeedGrip:4.9,power:1,resistance:.03},
     dirt:{grip:5.7,highSpeedGrip:5,power:1,resistance:.02}

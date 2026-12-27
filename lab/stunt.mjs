@@ -18,7 +18,7 @@ export function stunt(k,road,body,grounded,dt,jump,impaired){
     k.flight=dt
   }else if(k.flight){
     if(grounded){
-      if(k.flight>.22 && s>jump.lip+5) k.settle=1
+      if(k.flight>.32 && road.surface==="target" && k.speed>26 && Math.abs(body.velocity.x*Math.cos(road.yaw)-body.velocity.z*Math.sin(road.yaw))<3) k.settle=1
       k.flight=0
     }else k.flight+=dt
   }

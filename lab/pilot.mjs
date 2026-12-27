@@ -24,7 +24,7 @@ function fork(track,driver,choose) {
 function guide(track,driver,lane,cut=false) {
   const {state,body}=driver
   const speed=Math.abs(state.speed)
-  const look=12+.12*speed
+  const look=(track.profile?8:12)+.12*speed
   if(!cut) lane=safeLane(track,driver.field,state,lane)
   const next=track.at(state.s+look,cut ? track.at(state.s+look).pier??0 : lane)
   const dx=body.position.x-next.x, dz=body.position.z-next.z
@@ -63,15 +63,29 @@ function boxLane(track,s,seat) {
   return 0
 }
 
+function envelope(track,s,skill){
+  let cap=45
+  for(let d=0;d<=60;d+=5){
+    const p=track.at(s+d),r=1/Math.abs(p.curvature)
+    if(r>60)continue
+    const v=(r<26?14:r<38?18:21)+skill*.75-(p.surface==="ice"?3:0)
+    cap=Math.min(cap,Math.sqrt(v*v+2*7*Math.max(0,d-5)))
+  }
+  return cap
+}
+
 export function assisted(track,driver,raw,mode,itemSeat=-1) {
   if (mode==='expert' || raw.reverse || driver.state.speed<-.5) return raw
   const manual=raw.steer??0
   const cut=fork(track,driver,manual*track.shortcut?.offset<0)
   const child=mode==='child'
-  const lane=child && !manual && !cut && itemSeat>=0 ? boxLane(track,driver.state.s,itemSeat) : 0
+  const s=driver.state.s
+  const safe=track.id==="glacier" && s>610 && s<748 || track.id==="oasis" && s>620 && s<718
+  const lane=child && !manual && !cut ? safe ? -3 : itemSeat>=0 ? boxLane(track,s,itemSeat) : 0 : 0
   const {steer,bend}=guide(track,driver,lane,cut)
   const help=child ? (manual ? .54 : 1) : (manual ? .13 : .32)
   const command=manual*(1-help)+steer*help
+  if(child && track.profile && driver.state.speed>envelope(track,driver.state.s,1))return {...raw,drive:false,brake:true,steer:command}
   return {...raw, drive:raw.drive || (child && !raw.brake),
     steer:command, drift:raw.drift || (child && !cut && !raw.brake && driftTurn(driver,command,bend))}
 }
@@ -137,6 +151,22 @@ export function createPilot(track,index,skill) {
       if(room<Math.max(1,(speed-t.speed)*.45)) target=Math.min(target,Math.max(0,t.speed+room*.7))
     }
     lane+=clamp((goal-lane)/(elapsed*4.6))*elapsed*4.6
+    // The timber bridge narrows before a reverse bend. Set up before the crest.
+    const approach=track.id==="harbor" && k.s>298 && k.s<536 || track.id==="ranch" && k.s>112 && k.s<393
+    if(approach){
+      target=Math.min(target,cut?20+skill:22+skill)
+      lane=Math.max(-1.65,Math.min(1.65,lane))
+    }
+    if(track.profile){
+      target=Math.min(target,envelope(track,k.s,skill*.55))
+      if(bend)lane=Math.max(-1.8,Math.min(1.8,lane))
+      if(track.id==="oasis" && k.s>617 && k.s<770)lane=skill>=3&&(index+Math.floor(driver.field.time/65))%2?4:-3
+      if(track.id==="glacier" && k.s>596 && k.s<834){
+        const inside=skill>=3&&(index+Math.floor(driver.field.time/65))%2
+        lane=inside?(k.s<755?4:Math.min(7,track.at(k.s).halfWidth-2)):-3
+        if(inside&&k.s>730)target=Math.min(target,18)
+      }
+    }
     const line=guide(track,driver,k.grass?0:lane,cut)
     if(k.grass || line.wrong) target=12
     else if(!cut && Math.abs(line.steer)>.93 && speed>20) target=Math.min(target,23)
@@ -146,9 +176,9 @@ export function createPilot(track,index,skill) {
       reverse-=elapsed
       return command={reverse:true,steer:-line.steer}
     }
-    const brake=speed>target+1.6 && k.boost<=0
+    const brake=speed>target+(track.profile?.55:1.6) && (track.profile||approach||k.boost<=0)
     command={drive:speed<target && !brake,brake,steer:line.steer,
-      drift:canDrift && !cut && !brake && driftTurn(driver,line.steer,line.bend)}
+      drift:canDrift && k.surface!=="ice" && !cut && !brake && driftTurn(driver,line.steer,line.bend)}
     return command
   }
 }

@@ -23,6 +23,7 @@ export const tuning = Object.freeze({
   downforce: .0075, linearDamping: .055, angularDamping: .68,
   spring: 52, rest: .26, travel: .18, rebound: 4.2, compression: 5.1, roll: .08,
   road: { grip: 6.2, highSpeedGrip: 5.1, power: 1, resistance: 0 },
+  ice:{grip:2.3,highSpeedGrip:1.65,power:1,resistance:.004},
   quicksand:{grip:4.35,highSpeedGrip:3.9,power:.68,resistance:.21},
   puddle:{grip:5.4,highSpeedGrip:4.7,power:.98,resistance:.025},
   sand:{grip:4.8,highSpeedGrip:4,power:.84,resistance:.11},
@@ -190,11 +191,12 @@ export function createDriver(track, t = tuning) {
     const hold=t!==base && !reverse && !boosting ? speed*t.mass*t.linearDamping/(2*t.engine) : 0
     const output = throttle * (reverse ? t.reverseEngine : t.engine) * surface.power
       * Math.min(1, Math.max(0,(limit-speed)/t.throttleTaper+hold))
-    const maxAngle = steeringAt(speed)
+    const icy=surface===t.ice
+    const maxAngle = steeringAt(speed)*(icy?(surface.control??.77):1)
     steering += (maxAngle * Math.max(-1, Math.min(1, steer)) - steering) * (1 - Math.exp(-t.steeringResponse*t.dt))
     const turn = steering * (state.drifting ? t.drift.turnFactor : 1)
     const grip = (t.traction??1)*(surface.grip + (surface.highSpeedGrip-surface.grip)*Math.min(1,speed/t.limit))
-    const drag = braking ? t.brake : (target ? 0 : t.coast) + speed * surface.resistance
+    const drag = braking ? t.brake*(icy?(surface.control??.56):1) : (target ? 0 : t.coast) + speed * surface.resistance
     for (let i=0; i<4; i++) {
       car.wheelInfos[i].frictionSlip = grip * (slide && i>=2 ? .43 : state.drifting && i>=2 ? t.drift.rearGrip : 1)
       // Countersteer the axles relative to the chassis to sustain a controlled

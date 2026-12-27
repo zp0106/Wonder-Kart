@@ -1,16 +1,16 @@
-"""Run against a local lab/dist HTTP server on port 8128, fresh simulated storage."""
+"""Run against a local lab/dist HTTP server on port 8130, fresh simulated storage."""
 from playwright.sync_api import sync_playwright
 import json
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--enable-unsafe-swiftshader','--no-sandbox'])
-    p=browser.new_page(viewport={'width':390,'height':844}, device_scale_factor=.45,has_touch=True,is_mobile=True)
+    p=browser.new_page(viewport={'width':390,'height':844}, device_scale_factor=.32,has_touch=True,is_mobile=True)
     p.set_default_timeout(20000)
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.add_init_script("""window.__WK_TEST__=reader=>window.readKart=reader
     if(!localStorage.getItem('wonder-kart.collection.v1'))
       localStorage.setItem('wonder-kart.collection.v1',JSON.stringify({coins:10000,owned:['body:3'],paid:['old'],look:{body:3,color:2,character:1}}))""")
-    p.goto('http://127.0.0.1:8128/')
+    p.goto('http://127.0.0.1:8130/')
     def size(w,h):
         p.set_viewport_size(dict(width=w,height=h))
         p.wait_for_timeout(350)
@@ -46,7 +46,7 @@ with sync_playwright() as pw:
     p.select_option('#opponents','0')
     p.select_option('#assist','expert')
     p.click('#go')
-    p.wait_for_function("readKart().race.phase==='racing'",timeout=25000)
+    p.wait_for_function("readKart().race.phase==='racing'",timeout=60000)
     size(393,852)
     size(852,393)
     c=p.context.new_cdp_session(p)

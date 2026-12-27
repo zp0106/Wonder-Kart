@@ -32,7 +32,11 @@ export function createView(canvas,track,limit) {
   function select(route) {
     track=route
     const sunset=track.series==='desert'
-    if(sunset){
+    if(track.id==='glacier'){
+      const night=ctx.createLinearGradient(0,0,0,160)
+      for(const [u,c] of [[0,'#121542'],[.48,'#513ca0'],[.64,'#18d8ba'],[.76,'#2877a5'],[1,'#bceeff']])night.addColorStop(u,c)
+      ctx.fillStyle=night
+    }else if(sunset){
       const dusk=ctx.createLinearGradient(0,0,0,150)
       dusk.addColorStop(0,'#7044a5')
       dusk.addColorStop(.55,'#ff8861')

@@ -56,7 +56,7 @@ function pavement(scene, track) {
   const coastal=track.series==='coast'
   const docks=track.id==='harbor'
   const ranch=track.id==='ranch'
-  const grass = track.devices?[0xffcc71,0xf5bd5e,0xf2a448,0xf9b057]:[0xa9dd45, 0xa1d642, 0x90cf3a, 0x8dcc37]
+  const grass = track.id==="glacier"?[0xe4faff,0xd3f2ff,0xa9e8ff,0xbfeeff]:track.devices?[0xffcc71,0xf5bd5e,0xf2a448,0xf9b057]:[0xa9dd45, 0xa1d642, 0x90cf3a, 0x8dcc37]
   for (let i = 0; i < slices.length; i++) {
     const a = slices[i], b = slices[(i+1) % slices.length]
     const tile = Math.floor((a.s + .0001)/step)
@@ -64,7 +64,7 @@ function pavement(scene, track) {
     // Subtle colour falloff towards the tarmac edges.
     const band = (l,r,u,t,color) => floor.quad(color,point(a,l),point(a,r),point(b,t),point(b,u))
     const bridge=track.bridge && a.s>track.bridge.start && a.s<track.bridge.end
-    const tarmac=track.devices?0x966357:coastal ? bridge ? 0x465776 : 0x516b82 : ranch ? 0x756976 : 0x61697b
+    const tarmac=track.id==="glacier"?0x596897:track.devices?0x966357:coastal ? bridge ? 0x465776 : 0x516b82 : ranch ? 0x756976 : 0x61697b
     const timber=docks && bridge
     band(-w+.72,w-.72,-v+.72,v-.72,timber ? tile%2 ? 0xbe7040 : 0xd48850 : tarmac)
     if (a.pier!==null && b.pier!==null) {
@@ -93,7 +93,11 @@ function pavement(scene, track) {
       const {lo,hi,surface}=zone
       const patch=(l,r,color,y)=>marks.quad(color,
         point(a,l,y),point(a,r,y),point(b,r,y),point(b,l,y))
-      if(surface==='puddle'){
+      if(surface==='ice'||surface==='target'){
+        patch(lo,hi,surface==='ice'?0x65cdeb:0x16c59e,.027)
+        const x=lo+(hi-lo-1)*((tile%6)/6)
+        patch(x,x+.85,0xdfffff,.033)
+      }else if(surface==='puddle'){
         patch(lo,hi,tile%2?0x39c7db:0x56d8e2,.022)
         patch(lo+.4+(tile%3),lo+1.9+(tile%3),0xc2fffa,.03)
       } else if(surface==='quicksand'){
@@ -142,9 +146,9 @@ function pavement(scene, track) {
         span(w+.79,track.rail,v+.79,track.rail,grass[stripe])
         span(track.rail,17,track.rail,17,grass[2+stripe])
         // Continue the bank out to the meadow under the elevated parts.
-        const edge = p => point(p, side*31, -p.y-.55)
-        if (side > 0) floor.quad(0x94d047,point(a,17),edge(a),edge(b),point(b,17))
-        else floor.quad(0x94d047,edge(a),point(a,-17),point(b,-17),edge(b))
+        const edge = p => point(p, side*(track.profile?18:31), -p.y-.55)
+        if (side > 0) floor.quad(track.profile?grass[2]:0x94d047,point(a,17),edge(a),edge(b),point(b,17))
+        else floor.quad(track.profile?grass[2]:0x94d047,edge(a),point(a,-17),point(b,-17),edge(b))
       }
 
       const inRamp = track.jump && a.s > track.jump.start-2 && a.s < track.jump.lip+1
@@ -282,7 +286,7 @@ export function meadow(scene, track) {
   const {add,finish} = instances(scene)
   const coastal=track.series==='coast'
   const docks=track.id==='harbor'
-  if(!coastal) add(box,track.devices?0xeaa25a:0x96d73f,0,-1,0,1100,1,1100)
+  if(!coastal) add(box,track.id==="glacier"?0xb4deff:track.devices?0xeaa25a:0x96d73f,0,-1,0,1100,1,1100)
   const plinth = track.rail + .7
   const start = track.at(track.arch)
   banner(scene,start)
@@ -321,6 +325,13 @@ export function meadow(scene, track) {
   for (const l of track.legs) {
     if (!l.k) continue
     const turn = -Math.sign(l.k)
+    // Converging braking bars before the two switchbacks.
+    if(track.profile && Math.abs(l.k)>.04){
+      for(const d of [42,30,21,15]){
+        const p=track.at(l.s-d),mark=local(p)
+        for(const side of [-1,1])mark(box,d>24?yellow:red,side*(p.halfWidth-1.8),.055,0,1.9,.05,.52)
+      }
+    }
     for (let d = 6; d < l.span; d+=13) {
       const p = track.at(l.s+d,-turn*(track.rail+.6))
       p.yaw += turn*.49
@@ -349,7 +360,22 @@ export function meadow(scene, track) {
 
   const kit={box,tube,cone,ball,shrub,dome,add,local,rand}
   const ranch=track.id==='ranch'
-  if(track.id==='oasis') oasisScenery(kit,track,lighthouse)
+  if(track.id==='glacier'){
+    lighthouse(kit,track.at(44,-41))
+    for(let s=0;s<track.length;s+=11)for(const side of [-1,1]){
+      const p=track.at(s,side*(21+rand()*6))
+      if(Math.abs(track.nearest(p.x,p.z).offset)<19)continue
+      const make=local(p),h=6+rand()*18
+      make(cone,side>0?0x5fb9eb:0x5574b5,0,h*.45-3,0,6,h+6,6)
+      make(cone,0xe8ffff,0,h*.8,0,3,h*.5,3)
+    }
+    for(let s=625;s<744;s+=7){
+      const arch=local(track.at(s,0))
+      for(const side of [-1,1])arch(box,0x4e8abc,side*15,4,0,2,10,7.2)
+      arch(box,0x8acfea,0,9,0,32,2,7.2)
+      for(let j=-3;j<=3;j++)arch(cone,j%2?0x60ffe2:0xe8ffff,j*4,7.3,0,.65,1+rand()*3,.7,Math.PI)
+    }
+  }else if(track.id==='oasis') oasisScenery(kit,track,lighthouse)
   else if(track.id==='canyon'){
     lighthouse(kit,track.at(42,-46))
     for(let s=0;s<track.length;s+=13) for(const side of [-1,1]){
