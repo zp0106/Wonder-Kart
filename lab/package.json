@@ -1,11 +1,12 @@
 {
   "name": "wonder-kart-lab",
   "private": true,
-  "version": "0.0.6-patch.1",
+  "version": "0.0.6-patch.2",
   "type": "module",
   "engines": { "node": ">=22.13" },
   "scripts": {
     "build": "node build.mjs",
+    "build:lan": "node build-lan.mjs",
     "start": "node serve.mjs",
     "physics": "node --test physics.test.mjs",
     "network": "node net/test.mjs",

@@ -2,10 +2,12 @@ import { WebSocket, WebSocketServer } from 'ws'
 import { family, memoryFamily } from './family.mjs'
 import { createRooms, bucket } from './core.mjs'
 import { raceRooms } from './grand-prix.mjs'
+import { privateIPv4 } from './lan-address.mjs'
 
-export function attachRooms(server,{legacy=false,standalone=false}={}) {
-  const publicOrigin = process.env.WK_ORIGIN
-  if(publicOrigin || standalone) {
+export function attachRooms(server,{legacy=false,standalone=false,lanHosts=null}={}) {
+  const publicOrigin = lanHosts ? null : process.env.WK_ORIGIN
+  if(lanHosts && (legacy || !standalone || !(lanHosts instanceof Set))) throw Error('LAN mode requires standalone host allowlist')
+  if(!lanHosts && (publicOrigin || standalone)) {
     if(!publicOrigin || !/^(https:\/\/[^/]+|http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?)$/.test(publicOrigin) ||
       new URL(publicOrigin).origin!==publicOrigin) throw Error('Set WK_ORIGIN to the exact HTTPS game origin, or HTTP loopback')
   }
@@ -20,7 +22,8 @@ export function attachRooms(server,{legacy=false,standalone=false}={}) {
     const isRace = req.url === '/family'
     const loopback = !publicOrigin && /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(req.headers.host) &&
       ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(socket.remoteAddress)
-    const denied = isRace ? (legacy ? !loopback : !publicOrigin && !loopback) : standalone
+    const lan = !!lanHosts?.has(req.headers.host) && privateIPv4(socket.remoteAddress)
+    const denied = isRace ? (lanHosts ? !lan : legacy ? !loopback : !publicOrigin && !loopback) : standalone
     if ((!isRace && req.url !== '/room') || denied || !req.headers.host || req.headers.origin !== (publicOrigin || localOrigin)) {
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
       return

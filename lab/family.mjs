@@ -1,32 +1,23 @@
 import { createLobby } from './lobby.mjs'
 import { receiveFrame,smooth } from './sync.mjs'
 import { itemRules } from './items.mjs'
+import { isLanPage, loopbackHost, resolveFamilyEndpoint, lanJoinIntent } from './net/lan-address.mjs'
 
 const el=id=>document.getElementById(id)
 const errors={room:'房间不存在',racing:'比赛已开始，请等待下一场',removed:'房主已移除你的席位',
   full:'房间已满',expired:'房间已关闭或座位过期',rate:'请求过于频繁',replaced:'连接已被替换'}
-const local=h=>['127.0.0.1','localhost','[::1]'].includes(h)
-function endpoint() {
-  const configured=document.querySelector('meta[name="wk-family"]')?.content.trim()
-  if(!configured) return local(location.hostname)?
-    (location.protocol==='https:'?'wss://':'ws://')+location.host+'/family':null
-  try {
-    const url=new URL(configured)
-    const development=local(location.hostname) && local(url.hostname) && url.protocol==='ws:'
-    if((development || url.protocol==='wss:') && !url.username && !url.password &&
-      !url.search && !url.hash && url.pathname==='/family') return url.href
-  } catch {}
-  return null
-}
-
 export function createFamily({start,home,getRace,input,garage,feedback,notify}) {
   let ws,id=null,code='',token='',members=[],settings={track:'bay',kind:'team',ai:0,difficulty:'mixed'}
   let me={name:'车手',mode:'child'},host=false,version=0,match=null,online=false
   let clock,retry,lastSeen=0,retrying=0,actions=[],counter=0,seen=0,lastInput,delay=null
-  const url=endpoint()
-  const unavailable='此网页尚未配置家庭联机服务，可以先玩单机'
+  const lanFlag=document.querySelector('meta[name="wk-lan"]')?.content==='1'
+  const localLan=isLanPage(location,lanFlag)
+  const url=resolveFamilyEndpoint(document.querySelector('meta[name="wk-family"]')?.content.trim(),location,lanFlag)
+  const unavailable='家庭联机需要电脑启动临时房主，单人游戏不受影响。'
+  const intent=lanJoinIntent(location,lanFlag)
   const info=()=>({...me,look:garage.choice})
   const lobby=createLobby({
+    available:!!url, inviteHost:localLan&&loopbackHost(location.hostname),
     create:()=>connect('create'),join:number=>connect('join',number),leave,
     profile:p=>{me={...me,...p};profile(false)},
     settings:s=>send({type:'settings',settings:s}),
@@ -55,6 +46,16 @@ export function createFamily({start,home,getRace,input,garage,feedback,notify}) 
     lobby.status(url?'':unavailable)
   }
   el('family').onclick=show
+  if(intent) queueMicrotask(()=>{
+    // A QR invite is an explicit guest action. Remove one-time query args so
+    // an accidental refresh does not start extra rooms or consume seats.
+    const clean=new URL(location.href)
+    clean.searchParams.delete('join')
+    clean.searchParams.delete('lanhost')
+    history.replaceState(null,'',clean)
+    show()
+    connect(intent.type,intent.code)
+  })
   function send(data) {
     if(online && ws?.readyState===1 && ws.bufferedAmount<16384)
       ws.send(JSON.stringify({...data,version,hidden:document.hidden}))
@@ -110,7 +111,7 @@ export function createFamily({start,home,getRace,input,garage,feedback,notify}) 
       online=false
       socket.close()
       if(errors[reason] || !token || retrying>=9)
-        return fail(errors[reason]||'暂时无法联机，可返回单机驾驶')
+        return fail(errors[reason]||(localLan?'局域网连接失败或超时，请确认同一 Wi-Fi、电脑房主仍在运行；可返回重试。':'暂时无法联机，可返回单机驾驶'))
       notify('连接中断，正在重连…')
       lobby.status('连接中断，正在重连…')
       retry=setTimeout(()=>connect('resume',code),Math.min(2400,250*2**retrying++))

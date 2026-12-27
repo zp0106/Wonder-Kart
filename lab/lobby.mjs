@@ -1,5 +1,6 @@
 import { populate,chooseCourse } from './course-ui.mjs'
 import { colors } from './models.mjs'
+import { privateIPv4 } from './net/lan-address.mjs'
 
 // The lobby only projects session state. No credentials or room data are persisted here.
 const css=`
@@ -26,6 +27,13 @@ const css=`
 #familyPanel .config{flex-wrap:wrap}
 #familyPanel .config label{flex:1 0 20%}
 #familyPanel .entry{display:grid;gap:15px}
+#familyPanel .lanHelp,#familyPanel .lanInvite{background:#e0f6ed;border:2px solid #addcca;border-radius:12px;padding:12px;text-align:center;font-size:14px;color:#123d42}
+#familyPanel .lanHelp a{display:block;background:#1171d5;color:white;font-weight:900;padding:12px;border-radius:12px;text-decoration:none;margin:10px 0}
+#familyPanel .lanRows{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+#familyPanel .lanRow{min-width:136px;max-width:190px;font-size:12px;overflow-wrap:anywhere}
+#familyPanel .lanRow img{display:block;width:144px;height:144px;image-rendering:pixelated;margin:5px auto;background:white}
+#familyPanel .lanRow a{color:#0c4a7a}
+#familyPanel .lanHelp[hidden],#familyPanel .lanInvite[hidden],#familyPanel .entry[hidden],#familyPanel .identity[hidden]{display:none}
 #familyPanel .roster{padding:0;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;list-style:none}
 #familyPanel li{padding:6px 9px;display:grid;gap:2px;background:#dceaf9;border-radius:12px;border:2px solid transparent}
 #familyPanel li.me{border-color:#2786ee}
@@ -73,6 +81,11 @@ const html=`
   <div class="roomNumber" hidden>房间号<b id="familyCode"></b></div>
 </div>
 <div class="inside">
+  <div class="lanHelp" hidden>
+    <b>和家人一起玩</b><p>用电脑下载并解压房主工具，双击启动后自动开房。手机连同一个 Wi-Fi，打开相机扫描电脑二维码即可加入。</p>
+    <a href="./Wonder-Kart-LAN-Host.zip" download>⬇ 下载电脑联机工具</a>
+    <small>只需电脑启动一次；手机无需安装、无需输入房间号。单机模式正常可玩。</small>
+  </div>
   <div class="identity">
     <label>临时昵称<input id="familyName" maxlength="10" value="车手" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <label>驾驶模式<select id="familyMode"><option value="child">儿童</option><option value="casual">休闲</option><option value="expert">高手</option></select></label>
@@ -84,6 +97,11 @@ const html=`
       <input id="roomCode" aria-label="六位房间号" inputmode="numeric" pattern="[0-9]{6}" required placeholder="六位房间号" maxlength="6">
       <button id="joinFamily" class="primary">加入房间</button>
     </form>
+  </div>
+  <div class="lanInvite" hidden>
+    <b>📱 手机扫一扫，自动加入房间</b>
+    <p class="lanInviteStatus" role="status">正在读取家庭网络…</p>
+    <div class="lanRows"></div>
   </div>
   <div class="config" hidden>
     <label>赛道<select id="familyTrack"></select></label>
@@ -101,7 +119,7 @@ const html=`
 </div>`
 
 const tip='请用昵称，只把房间号告诉家人'
-export function createLobby({create,join,leave,profile,settings,ready,start,garage,remove}) {
+export function createLobby({create,join,leave,profile,settings,ready,start,garage,remove,available=true,inviteHost=false}) {
   const panel=document.createElement('dialog')
   panel.id='familyPanel'
   panel.setAttribute('aria-labelledby','familyTitle')
@@ -126,7 +144,27 @@ export function createLobby({create,join,leave,profile,settings,ready,start,gara
   panel.querySelector('.config').after(picture)
   const status=text=>{get('familyStatus').textContent=text || lastHint || tip}
   const valid=()=>/^[\p{Script=Han}a-zA-Z0-9]{1,10}$/u.test(name.value)
-  let sent='车手/child',lastRoster='',lastId=null,lastHint=''
+  let sent='车手/child',lastRoster='',lastId=null,lastHint='',inviteCode=''
+  const invite=panel.querySelector('.lanInvite'),rows=panel.querySelector('.lanRows'),inviteStatus=panel.querySelector('.lanInviteStatus')
+  function setInvite(room,show) {
+    invite.hidden=!show
+    if(!show){inviteCode='';rows.replaceChildren();return}
+    if(inviteCode===room)return
+    inviteCode=room;rows.replaceChildren();inviteStatus.textContent='正在读取家庭网络…'
+    fetch('/lan/addresses',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(list=>{
+      if(inviteCode!==room)return
+      for(const row of list){
+        const url=new URL(row.url)
+        if(url.protocol!=='http:'||!privateIPv4(url.hostname))continue
+        url.searchParams.set('join',room)
+        const box=document.createElement('div'),label=document.createElement('b'),img=new Image(),link=document.createElement('a')
+        box.className='lanRow';label.textContent=row.name;img.alt='手机扫码加入房间';img.src='/lan/qr?'+new URLSearchParams({address:row.url,room})
+        link.href=url.href;link.textContent=url.href;box.append(label,img,link);rows.append(box)
+      }
+      inviteStatus.textContent=rows.children.length?'请用手机相机扫码，保持电脑房主运行。':'没有发现可用局域网地址，请检查电脑 Wi-Fi 或网线、关闭 VPN。'
+    }).catch(()=>{if(inviteCode===room)inviteStatus.textContent='读取局域网地址失败，请重新启动电脑房主。'})
+  }
+
   function applyProfile() {
     if(!valid()) {
       status('昵称可用 1–10 个汉字、字母或数字')
@@ -162,7 +200,10 @@ export function createLobby({create,join,leave,profile,settings,ready,start,gara
     const mine=members.find(m=>m.id===id)
     const locked=!!mine?.ready
     panel.classList.toggle('joined',joined)
-    panel.querySelector('.entry').hidden=joined
+    panel.querySelector('.entry').hidden=joined||!available
+    panel.querySelector('.identity').hidden=!available
+    panel.querySelector('.lanHelp').hidden=available
+    setInvite(room,inviteHost&&joined&&host&&/^\d{6}$/.test(room))
     get('familyCode').parentElement.hidden=!joined
     get('familyCode').textContent=room
     get('familyTitle').textContent=joined?'家庭房间 · '+members.length+' 人':'家庭房间'

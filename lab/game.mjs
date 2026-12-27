@@ -49,7 +49,7 @@ const metrics = createMetrics(canvas, n=>{
   cars=n
   el('mode').textContent=n>1?' · '+n+' 车':' · 单车'
   suspend()
-},'V0.0.6.1')
+},'V0.0.6.2')
 
 function message(text,duration=1800) {
   el('notice').textContent=text
