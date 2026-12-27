@@ -32,7 +32,7 @@ function send(p,data) {
 }
 const players=r=>Array.from(r.seats.values())
 function elect(r) {
-  if(visible(r.owner)) return
+  if(visible(r.owner) || (r.fixedOwner && r.owner)) return
   r.owner=players(r).find(visible) || players(r).find(p=>p.ws) || players(r)[0]
 }
 function lobby(r) {
@@ -88,7 +88,8 @@ function drive(r,p,msg) {
   }
 }
 
-export function raceRooms() {
+export function raceRooms({roomCode=null,fixedOwner=false}={}) {
+  if(roomCode!==null && !validCode(roomCode)) throw Error("Invalid browser room code")
   const rooms=new Map()
   let timer
   const allowJoin=bucket(32,1), allowStart=bucket(8,.5)
@@ -121,11 +122,12 @@ export function raceRooms() {
       if(!resume && !allowJoin()) return close('rate')
       if(m.type==='create') {
         if(rooms.size>=16) return close('rate')
-        const code=newCode(rooms)
-        r={code,seats:new Map(),version:0,settings:settings(m.settings)||
+        const code=roomCode??newCode(rooms)
+        if(rooms.has(code)) return close("full")
+        r={code,fixedOwner,seats:new Map(),version:0,settings:settings(m.settings)||
           {track:'bay',kind:'team',ai:0,difficulty:'mixed'},lastSend:0}
         rooms.set(code,r)
-        if(!timer) timer=setInterval(tick,1000/120).unref()
+        if(!timer) {timer=setInterval(tick,1000/120);timer.unref?.()}
       } else {
         if(!['join','resume'].includes(m.type) || !validCode(m.code)) return close('invalid')
         r=rooms.get(m.code)
@@ -228,7 +230,7 @@ export function raceRooms() {
       if(r.race && r.race.phase!=='done') {
         const seats=players(r)
         for(const p of seats) p.row.absent=!visible(p) || now-p.last>1600 || p.round!==r.match.round
-        if(seats.some(p=>!p.row.absent) &&
+        if((!r.fixedOwner || visible(r.owner)) && seats.some(p=>!p.row.absent) &&
           (now>r.startBy || seats.every(p=>p.round===r.match.round))) {
           period=50
           r.next=Math.max(r.next,now-frameMs*6)

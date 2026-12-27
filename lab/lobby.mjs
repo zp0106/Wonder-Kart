@@ -85,6 +85,7 @@ const html=`
       <button id="joinFamily" class="primary">加入房间</button>
     </form>
   </div>
+  <button id="familyInvite" class="alt" hidden>分享加入链接</button>
   <div class="config" hidden>
     <label>赛道<select id="familyTrack"></select></label>
     <label>比赛类型<select id="familyKind"><option value="team">团队道具</option><option value="solo">个人道具</option><option value="pure">纯竞速</option></select></label>
@@ -100,8 +101,8 @@ const html=`
   </div>
 </div>`
 
-const tip='请用昵称，只把房间号告诉家人'
-export function createLobby({create,join,leave,profile,settings,ready,start,garage,remove}) {
+const tip='同一 Wi-Fi，任意设备可开房；房主保持网页前台。只把房间号告诉家人。'
+export function createLobby({create,join,leave,profile,settings,ready,start,garage,remove,invite}) {
   const panel=document.createElement('dialog')
   panel.id='familyPanel'
   panel.setAttribute('aria-labelledby','familyTitle')
@@ -149,6 +150,7 @@ export function createLobby({create,join,leave,profile,settings,ready,start,gara
   }
   get('createFamily').onclick=()=>{if(applyProfile()) create()}
   get('familyGarage').onclick=()=>garage()
+  get('familyInvite').onclick=()=>invite?.()
   get('familyLeave').onclick=()=>{panel.close();leave()}
   panel.oncancel=e=>{e.preventDefault();get('familyLeave').click()}
   readyBtn.onclick=()=>{if(applyProfile()) ready()}
@@ -165,6 +167,7 @@ export function createLobby({create,join,leave,profile,settings,ready,start,gara
     panel.querySelector('.entry').hidden=joined
     get('familyCode').parentElement.hidden=!joined
     get('familyCode').textContent=room
+    get('familyInvite').hidden=!(joined&&host&&invite)
     get('familyTitle').textContent=joined?'家庭房间 · '+members.length+' 人':'家庭房间'
     name.disabled=mode.disabled=get('familyGarage').disabled=locked
     panel.querySelector('.config').hidden=roster.hidden=readyBtn.hidden=!joined
