@@ -1,7 +1,7 @@
 {
   "name": "wonder-kart-lab",
   "private": true,
-  "version": "0.0.6-patch.4",
+  "version": "0.0.6-patch.5",
   "type": "module",
   "engines": { "node": ">=22.13" },
   "scripts": {

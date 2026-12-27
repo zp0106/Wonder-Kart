@@ -40,6 +40,14 @@ if(single) {
   await writeFile(process.argv[process.argv.indexOf('--standalone')+1],standalone,{flag:'wx'})
 } else {
   files.set('style.css',Buffer.from(css))
+  const peer=await readFile('vendor/peerjs.min.js')
+  const verified=await readFile('net/verified-link.mjs')
+  const gate=await readFile('family-gate.mjs','utf8')
+  files.set('family-peer.js',peer)
+  files.set('verified-link.js',verified)
+  files.set('family-gate.js',Buffer.from(gate.replace('./verified-link.js','./verified-link.js?v='+hash(verified).slice(0,12))))
+  const gateHTML=(await readFile('family-connect.html','utf8')).replace('./family-peer.js','./family-peer.js?v='+hash(peer).slice(0,12)).replace('./family-gate.js','./family-gate.js?v='+hash(files.get('family-gate.js')).slice(0,12))
+  files.set('family-connect.html',Buffer.from(gateHTML))
   files.set('NOTICES.txt',Buffer.from(notices.join('\n')))
   files.set('index.html',Buffer.from(html.replace(/\.\/(app\.js|style\.css)"/g,
     (_,key)=>'./'+key+'?v='+hash(files.get(key)).slice(0,12)+'"')))

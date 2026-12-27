@@ -1,7 +1,7 @@
 import { createLobby } from './lobby.mjs'
 import { receiveFrame,smooth } from './sync.mjs'
 import { itemRules } from './items.mjs'
-import { createBrowserSocket } from './net/web-transport.mjs'
+import { createPairedSocket } from './net/paired-transport.mjs'
 
 const el=id=>document.getElementById(id)
 const errors={room:'房间不存在',racing:'比赛已开始，请等待下一场',removed:'房主已移除你的席位',
@@ -30,15 +30,23 @@ export function createFamily({start,home,getRace,input,garage,feedback,notify}) 
   let clock,retry,lastSeen=0,retrying=0,actions=[],counter=0,seen=0,lastInput,delay=null
   const url=endpoint()
   const browserMode=!url
-  const supported=!!url || typeof RTCPeerConnection==='function'
+  let paired=null
+  try{if(browserMode&&window.parent!==window&&window.parent.location.origin===location.origin&&window.parent.WK_LOCAL_SESSION?.protocol==='wk-paired-065')paired=window.parent.WK_LOCAL_SESSION}catch{}
+  const supported=!!url||!!paired||typeof RTCPeerConnection==='function'
+  function launchGate(number){
+    if(location.protocol==='file:'){show();lobby.status('家庭联机请使用正式游戏网址');return}
+    const gate=new URL('./family-connect.html',location.href);gate.searchParams.set('v','0065')
+    if(/^\d{6}$/.test(number||''))gate.searchParams.set('join',number)
+    location.assign(gate.href)
+  }
   const unavailable='当前浏览器不支持网页直连，可以先玩单机'
   async function invite() {
-    const link=new URL(location.href);link.searchParams.set('join',code)
+    const link=new URL(paired?.joinURL?.()||'./family-connect.html',location.href);link.searchParams.set('join',code)
     try {if(navigator.share)await navigator.share({title:'奇趣飞车家庭房间',url:link.href});else{await navigator.clipboard.writeText(link.href);lobby.status('加入链接已复制')}} catch {lobby.status('请让家人在游戏里输入房间号 '+code)}
   }
   const info=()=>({...me,look:garage.choice})
   const lobby=createLobby({
-    create:()=>connect('create'),join:number=>connect('join',number),leave,invite:browserMode?invite:null,
+    create:()=>paired?connect('create'):browserMode?launchGate():connect('create'),join:number=>paired?connect('join',number):browserMode?launchGate(number):connect('join',number),leave:()=>{leave();paired?.exit()},invite:browserMode?invite:null,
     profile:p=>{me={...me,...p};profile(false)},
     settings:s=>send({type:'settings',settings:s}),
     ready:()=>profile(!members.find(m=>m.id===id)?.ready),
@@ -65,11 +73,10 @@ export function createFamily({start,home,getRace,input,garage,feedback,notify}) 
     refresh()
     lobby.status(supported?'':unavailable)
   }
-  el('family').onclick=show
+  el('family').onclick=()=>{if(browserMode&&!paired)launchGate();else show()}
   const invited=new URLSearchParams(location.search).get('join')
-  if(browserMode&&/^\d{6}$/.test(invited||''))queueMicrotask(()=>{
-    const clean=new URL(location.href);clean.searchParams.delete('join');history.replaceState(null,'',clean);show();connect('join',invited)
-  })
+  if(paired)queueMicrotask(()=>{show();connect(paired.hosting?'create':'join',paired.room)})
+  else if(browserMode&&/^\d{6}$/.test(invited||''))queueMicrotask(()=>launchGate(invited))
   function send(data) {
     if(online && ws?.readyState===1 && ws.bufferedAmount<16384)
       ws.send(JSON.stringify({...data,version,hidden:document.hidden}))
@@ -85,7 +92,7 @@ export function createFamily({start,home,getRace,input,garage,feedback,notify}) 
     clearTimeout(retry)
     lobby.status('正在连接…')
     let socket
-    try {socket=browserMode?createBrowserSocket(type,type==='resume'?code:number):new WebSocket(url)} catch {return fail('联机服务不可用，请先玩单机')}
+    try {socket=browserMode?createPairedSocket(paired,type,type==='resume'?code:number):new WebSocket(url)} catch {return fail('联机服务不可用，请先玩单机')}
     ws=socket
     const timeout=setTimeout(()=>offline(browserMode?(socket.phase==='connected'?'join-timeout':socket.phase==='probe'?'probe-timeout':socket.phase==='ice'?'direct-timeout':'signal-failed'):''),browserMode?(type==='resume'?32000:80000):8000)
     const showLink=()=>{if(ws===socket&&online&&!socket.isBrowserHost&&Number.isFinite(socket.rtt))
@@ -234,6 +241,6 @@ export function createFamily({start,home,getRace,input,garage,feedback,notify}) 
   document.addEventListener('visibilitychange',resume)
   window.addEventListener('online',resume)
   window.addEventListener('pagehide',()=>{ws?.close()})
-  return {leave,again,update,action,event(){},get playing(){return !!match},get guest(){return !!match},
+  return {leave:()=>{leave();paired?.exit()},again,update,action,event(){},get playing(){return !!match},get guest(){return !!match},
     get connected(){return online},get delay(){return delay},get code(){return code}}
 }
