@@ -12,6 +12,7 @@ export function populate(select) {
 
 // A common picture language for players who cannot yet read. All paths are local.
 const art={
+  forest:'<rect width="132" height="80" fill="#71dec2"/><path fill="#165841" d="M0 80L25 0l20 60L64 7l23 56 20-57 25 74Z"/><path stroke="#ffbb55" stroke-width="8" d="M0 33Q70 69 132 32"/>',
   falls:'<path fill="#acedfc" d="M0 80V30L37 3l27 31L92 1l40 42v37Z"/><path fill="#037bcc" d="M49 23h36v57H49Z"/><path stroke="white" stroke-width="5" d="M55 23v54m13-53v39m10-40v49"/>',
   glacier:'<path fill="#242865" d="M0 0h132v80H0Z"/><path fill="#42eddf" d="M0 0Q50 60 132 0V24Q56 66 0 22Z"/><path fill="white" d="M0 80 30 27 74 80 98 26 132 80Z"/>',
   oasis:'<path fill="#ffb267" d="M0 0h132v80H0Z"/><circle cx="87" cy="25" r="19" fill="#fff094"/><path fill="#ffd26c" d="M0 28Q24 11 54 47Q104 26 132 42V80H0Z"/><ellipse cx="78" cy="57" rx="57" ry="16" fill="#09babe"/><path stroke="#8d4c23" stroke-width="6" d="M18 58L25 23"/><path fill="#048561" d="M25 22Q8 4 2 30L22 24L11 43L27 27L44 39L32 23L52 26Q46 10 25 22"/>',
@@ -23,7 +24,7 @@ const art={
 }
 export const features={
   grass:[1,'🌱 小跳坡'],ranch:[2,'🌾 土路切弯'],bay:[2,'🌊 避开湿弯'],
-  harbor:[3,'🌉 对准窄桥'],canyon:[4,'🚧 躲闸门'],falls:[5,'🏔 冰桥切弯'],oasis:[4,'🚀 飞跃折返'],glacier:[5,'🧊 提前收油']
+  forest:[5,'🌲 飞上木桥'],harbor:[3,'🌉 对准窄桥'],canyon:[4,'🚧 躲闸门'],falls:[5,'🏔 冰桥切弯'],oasis:[4,'🚀 飞跃折返'],glacier:[5,'🧊 提前收油']
 }
 // Sample the actual closed course and fork instead of using a decorative outline.
 function outline(track){

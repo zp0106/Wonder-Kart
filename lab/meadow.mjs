@@ -1,3 +1,5 @@
+import {borders} from './verges.mjs'
+import {panels} from './forest.mjs'
 import {oasisScenery} from './oasis.mjs'
 import { coast, lighthouse } from './coast.mjs'
 import { harborDocks } from './harbor.mjs'
@@ -57,7 +59,29 @@ function pavement(scene, track) {
   const docks=track.id==='harbor'
   const ranch=track.id==='ranch'
   const grass = track.series==="polar"?[0xe4faff,0xd3f2ff,0xa9e8ff,0xbfeeff]:track.devices?[0xffcc71,0xf5bd5e,0xf2a448,0xf9b057]:[0xa9dd45, 0xa1d642, 0x90cf3a, 0x8dcc37]
-  for (let i = 0; i < slices.length; i++) {
+  if(track.id==='forest')panels(track,(s,end,l,r,h)=>{
+    const a=track.at(s),b=track.at(end)
+    const strip=(x,z,c,y=h)=>floor.quad(c,point(a,x,y),point(a,z,y),point(b,z,y),point(b,x,y))
+    if(h){
+      strip(l,r,s%4===1?0xea9b54:0xd98439,h+.015)
+      marks.quad(0x572c19,roadAt(s,l,h+.03),roadAt(s,r,h+.03),roadAt(s+.09,r,h+.03),roadAt(s+.09,l,h+.03))
+      return
+    }
+    for(const side of [-1,1]){
+      if(!r&&side===1)continue
+      const band=(x,z,c)=>side>0?strip(x,z,c):strip(-z,-x,c)
+      const roots=track.at(s,side*4).surface==='roots'
+      band(0,7.75,roots?s%4?0x976035:0xb37243:0xc58950)
+      band(7.75,8.1,s%8<4?0xffcd42:cream)
+      band(8.1,14,0x69b541)
+      const x=14*side
+      const face=side>0?[a,b]:[b,a]
+      const [u,v]=face
+      floor.quad(0x844725,point(u,x),point(v,x),point(v,x,-v.y-9),point(u,x,-u.y-9))
+    }
+    if(r&&s%8<4)strip(-.09,.09,cream,.03)
+  })
+  else for (let i = 0; i < slices.length; i++) {
     const a = slices[i], b = slices[(i+1) % slices.length]
     const tile = Math.floor((a.s + .0001)/step)
     const w = a.halfWidth, v = b.halfWidth
@@ -156,17 +180,6 @@ function pavement(scene, track) {
         const l = side * 2.1 - .06, r = l + .12
         marks.quad(0xe1e3e4,point(a,l),point(a,r),point(b,r),point(b,l))
       }
-      const front = side * track.rail
-      const back = front + side * .52
-      const edgeBand = (bottom,top,color) => {
-        const p = side > 0 ? a : b, q = side > 0 ? b : a
-        floor.quad(color,point(p,front,bottom),point(p,front,top),point(q,front,top),point(q,front,bottom))
-      }
-      edgeBand(-.06,.14,navy)
-      edgeBand(.14,.77, inRamp ? yellow : bridge ? 0xf45150 : Math.floor(tile/2) % 2 ? aqua : cream)
-      edgeBand(.77,.89,snow)
-      const left = Math.min(front,back), right = Math.max(front,back)
-      floor.quad(cream,point(a,left,.89),point(a,right,.89),point(b,right,.89),point(b,left,.89))
     }
   }
   // Start stripe and ramp warning chevrons, flush with the driving surface.
@@ -286,7 +299,8 @@ export function meadow(scene, track) {
   const {add,finish} = instances(scene)
   const coastal=track.series==='coast'
   const docks=track.id==='harbor'
-  if(!coastal) add(box,track.series==="polar"?0xb4deff:track.devices?0xeaa25a:0x96d73f,0,-1,0,1100,1,1100)
+  if(track.id==="forest") add(box,0x277647,0,-9,0,1200,1,1200)
+  else if(!coastal) add(box,track.series==="polar"?0xb4deff:track.devices?0xeaa25a:0x96d73f,0,-1,0,1100,1,1100)
   const plinth = track.rail + .7
   const start = track.at(track.arch)
   banner(scene,start)
@@ -348,9 +362,10 @@ export function meadow(scene, track) {
   for (const side of [-1,1]) {
     for (let s = -5; s < track.length-9; s+=9.5) {
       const p = track.at(s,side*(track.rail+1.55))
+      if(track.id==='forest'&&(s>120&&s<210||s%38>10))continue
       if (p.curvature || Math.abs(s-track.arch) < 3) continue
       const flag = local(p)
-      const stripe = Math.floor((s+5)/9.5) % 2 ? red : aqua
+      const stripe = track.id==="forest"?0x0b7c58:Math.floor((s+5)/9.5) % 2 ? red : aqua
       flag(tube,cream,0,2.52,0,.067,5.04,.067)
       flag(ball,yellow,0,5.11,0,.14,.14,.14)
       flag(box,stripe,side*.69,3.61,0,1.35,2.7,.054)
@@ -360,7 +375,8 @@ export function meadow(scene, track) {
 
   const kit={box,tube,cone,ball,shrub,dome,add,local,rand}
   const ranch=track.id==='ranch'
-  if(track.series==='polar'){
+  borders(kit,track)
+  if(track.id==='forest'){}else if(track.series==='polar'){
     lighthouse(kit,track.at(44,-41))
     for(let s=0;s<track.length;s+=11)for(const side of [-1,1]){
       const p=track.at(s,side*(21+rand()*6))

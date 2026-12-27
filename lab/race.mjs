@@ -77,6 +77,8 @@ export function createRace(track,player,options={}) {
   const drivers=Array.from({length:opponents+1},(_,i)=>i===self?player:createDriver(track))
   let seed=options.aiSeed??37
   function pick(n){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return Math.floor(seed/4294967296*n)}
+  // Keep the seeded V1.1 draw for legacy bodies. Two equiprobable buckets opt into the new pair.
+  function pickBody(){const legacy=pick(15),bucket=seed%17;return bucket<2?15+bucket:legacy}
   const rows=drivers.map((driver,i)=>{
     const slot=i===0?opponents:i-1
     const start=track.arch-5-5.6*Math.floor(slot/2)-(slot%2)*1.2
@@ -85,7 +87,7 @@ export function createRace(track,player,options={}) {
     const skill=difficulty==='mixed' ? (i*3+2)%5 : Number(difficulty)
     const team=kind==='team' ? (i%2?'blue':'red') : null
     const human=humans[i]
-    driver.look=human?.look ?? (i===self ? options.look : {body:pick(15),character:pick(14),color:pick(6),skin:pick(11),outfit:0})
+    driver.look=human?.look ?? (i===self ? options.look : {body:pickBody(),character:pick(16),color:pick(6),skin:pick(13),outfit:0})
     driver.setBody(driver.look?.body)
     driver.state.burn=0
     return {id:i,name:human?.name??names[i],driver,team,skill,
@@ -178,7 +180,7 @@ export function createRace(track,player,options={}) {
       const behind=clean && !state.cool && state.speed>14 && drivers.some(d=>{
         if(d===driver||d.finished||d.state.speed<13||!d.state.grounded)return false
         const gap=(d.state.s-state.s+track.length)%track.length
-        if(gap<5||gap>17||Math.abs(d.state.offset-state.offset)>1.8)return false
+        if(state.upper!==d.state.upper||gap<5||gap>17||Math.abs(d.state.offset-state.offset)>1.8)return false
         const a=driver.body.velocity,b=d.body.velocity
         return driver.body.position.distanceTo(d.body.position)<18 && a.dot(b)>.93*a.length()*b.length()
       })

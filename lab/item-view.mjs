@@ -196,6 +196,7 @@ function props(scene) {
     }
     for(const o of race.items.objects) {
       const p=track.at(o.s,o.offset)
+      if(o.upper)p.y+=4.8
       const {x,y,z}=p
       const u=1-o.life/o.duration
       const splash=o.type==='splash', gust=o.type==='gust', landing=o.type==='landing'

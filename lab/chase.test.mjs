@@ -203,6 +203,7 @@ test('race view uses rival world poses, clears the camera lane and isolates stre
   player.state.slip=.16
   player.state.charge=1
   rivals[3].state.boost=.5
+  rivals[3].state.thrust=1 // Active propulsion, not just unspent boost time.
   frame()
   assert.deepEqual(counts(),[22,5,5,20,5])
   assert.ok(effects.instanceMatrix.array.every(Number.isFinite))

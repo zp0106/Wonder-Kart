@@ -27,7 +27,7 @@ test('V0.9 raw and V1.0 export restore with confirmation, rollback and receipt u
 })
 test('reject damaged, unknown, stale and partial quota writes',()=>{
  const db=memory(),before=JSON.stringify(capture(db)),base=JSON.parse(before)
- for(const f of [null,{...base,version:2},{...wallet,coins:-1},{...wallet,paid:[1]},{...wallet,owned:[]},{...base,wish:{key:'body',i:15}},{...base,settings:{volume:102}}]){
+ for(const f of [null,{...base,version:2},{...wallet,coins:-1},{...wallet,paid:[1]},{...wallet,owned:[]},{...base,wish:{key:'body',i:17}},{...base,settings:{volume:102}}]){
   assert.throws(()=>restore(db,f,before))
   assert.equal(JSON.stringify(capture(db)),before)
  }

@@ -3,16 +3,27 @@ export const lateral=(d,time)=>d.x+(d.travel?d.travel*Math.sin(time*2*Math.PI/d.
 export function devices(track){
   return {time:0,broken:track.devices.map(()=>0)}
 }
-export function contact(track,field,k,body,dt){
+export function contact(track,field,k,body,dt,blocked=false){
   k.pad=Math.max(0,k.pad-dt)
   let touching=-1
   for(const [i,d] of track.devices.entries()){
+    if(!!k.upper!==!!d.upper)continue
     const pad=d.kind==='pad'
     if(Math.abs(k.s-d.s)>(pad?3:1.85)||!k.grounded) continue
+    const launcher=d.kind==="spring"||d.kind==="cliff"
     const dx=k.offset-lateral(d,field.time)
-    if(Math.abs(dx)>d.w/2+(pad?0:.78)) continue
+    if(Math.abs(dx)>d.w/2+(pad||launcher?0:.78)) continue
     touching=i
     if(k.touch===i || field.broken[i]>field.time) break
+    if(launcher){
+      const {yaw}=track.at(d.s),v=body.velocity
+      if(blocked||k.airPath||-Math.sin(yaw)*v.x-Math.cos(yaw)*v.z<24||Math.abs(Math.cos(yaw)*v.x-Math.sin(yaw)*v.z)>4)break
+      v.y=d.kind==='spring'?11.9:1.6
+      k.airPath=d.kind
+      k.pad=1.35
+      k.cue=d.kind;k.serial++
+      break
+    }
     k.cue=d.kind
     k.serial++
     if(pad) k.pad=1.25
@@ -35,7 +46,7 @@ export function contact(track,field,k,body,dt){
   k.touch=touching
 }
 export function safeLane(track,field,k,lane){
-  if(!field) return lane
+  if(!field||track.id==='forest') return lane
   for(const [i,d] of track.devices.entries()){
     const gap=d.s-k.s
     if(gap< -3||gap>36||field.broken[i]>field.time||d.x>8) continue

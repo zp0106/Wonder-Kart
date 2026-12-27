@@ -62,6 +62,7 @@ function routeImage(track) {
   g.beginPath()
   g.moveTo(x-12,y-13);g.lineTo(x,y-28);g.lineTo(x+12,y-13)
   g.closePath();g.fill();g.stroke()
+  if(track.id==='forest'){marker(145,'↗','#c56200');marker(420,'⇈','#c71174');marker(546,'↘','#476134')}
   if(track.jump)marker(track.jump.lip,'↗','#a336bb')
   if(track.shortcut)marker(track.shortcut.start+20,track.shortcut.offset<0?'↰':'↱','#147c55')
   for(const d of track.devices||[])if(d.kind==='pad')marker(d.s,'»','#007797')
@@ -105,7 +106,7 @@ function map(track,driver,race) {
     }
     markers.push([x,y])
     g.lineWidth=5
-    g.strokeStyle='#091938'
+    g.strokeStyle=row.driver.state.upper?'#ffe879':'#091938'
     g.beginPath()
     if(row.team && row.team===race.me.team) {
       g.rect(x-10,y-10,20,20)
@@ -127,7 +128,7 @@ function map(track,driver,race) {
   g.lineTo(0,10)
   g.lineTo(-16,16)
   g.closePath()
-  g.fillStyle='#ffdf00'
+  g.fillStyle=driver.state.upper?'#ff68be':'#ffdf00'
   g.fill()
   g.lineJoin='round'
   g.lineWidth=10
@@ -187,7 +188,7 @@ export function raceDisplay(sound) {
     const s=driver.state.s
     if(track.profile && race?.phase==="racing"){
       const hairpin=track.legs.find(l=>Math.abs(l.k)>.021 && l.s-s>3 && l.s-s<58)
-      el("routeTip").textContent=hairpin?(hairpin.k<0?"↷":"↶")+" 急弯 · 收油漂移":track.id==="glacier" && s>443 && s<518?"⬅ 安全  ⏱ 右闸":track.id==="falls" && s>477 && s<546?"⬅ 外线  ❄ 右切":track.id==="oasis" && s>565 && s<644?"⬅ 安全  🎯 右跳":""
+      el("routeTip").textContent=track.id==='forest'&&s>69&&s<145?'⬅ 缓降　右侧飞越溪谷 ↗':track.id==='forest'&&s>345&&s<420?'⬅ 林道　右侧弹射 ⇈':driver.state.upper?'🌲 树冠木桥':hairpin?(hairpin.k<0?"↷":"↶")+" 急弯 · 收油漂移":track.id==="glacier" && s>443 && s<518?"⬅ 安全  ⏱ 右闸":track.id==="falls" && s>477 && s<546?"⬅ 外线  ❄ 右切":track.id==="oasis" && s>565 && s<644?"⬅ 安全  🎯 右跳":""
     }else el("routeTip").textContent=""
     if(lap?.crossing && lap.left){
       show(lap.alert?'🚨 最后一圈！':'🏁 🏁 还剩2圈',lap.alert)

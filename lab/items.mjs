@@ -49,17 +49,19 @@ export function createItems(track,race,{random=Math.random,onEvent=()=>{}}={}) {
   })
   function event(r,type,item,other) {onEvent(r.id,type,item,other?.id)}
   function spawn(type,p,life,extra) {
-    const o={type,s:p.s,offset:p.offset,duration:life,life,...extra}
+    const o={upper:!!p.upper,type,s:p.s,offset:p.offset,duration:life,life,...extra}
     objects.push(o)
     return o
   }
   function warn(o,r) {
+    if(!!o.upper!==!!position(r).upper)return
     const seat=1<<r.id
     if((o.warned & seat) || !canAffect(o.type,o.owner,r)) return
     o.warned|=seat
     event(r,'warning',o.type,o.owner)
   }
   function strike(o,r) {
+    if(!!o.upper!==!!position(r).upper)return
     const {type,owner}=o, spec=itemRules[type]
     if(r.immune>0 || !canAffect(type,owner,r)) return false
     const state=position(r)
@@ -96,7 +98,7 @@ export function createItems(track,race,{random=Math.random,onEvent=()=>{}}={}) {
     let best, distance=Infinity
     for(const b of order) {
       const delta=b.score.distance-r.score.distance
-      if(delta>0 && delta<distance && delta<=spec.range && canAffect(type,r,b) && relation(r,b)==='enemy') {
+      if(!!position(b).upper===!!position(r).upper && delta>0 && delta<distance && delta<=spec.range && canAffect(type,r,b) && relation(r,b)==='enemy') {
         if(spec.leader) return b
         distance=delta
         best=b
@@ -107,7 +109,7 @@ export function createItems(track,race,{random=Math.random,onEvent=()=>{}}={}) {
     if(!best && spec.unlocked) {
       for(const b of order) {
         const behind=r.score.distance-b.score.distance
-        if(behind>=0 && behind<=40 && behind<distance && canAffect(type,r,b) && relation(r,b)==='enemy') {
+        if(!!position(b).upper===!!position(r).upper && behind>=0 && behind<=40 && behind<distance && canAffect(type,r,b) && relation(r,b)==='enemy') {
           distance=behind
           best=b
         }
@@ -136,10 +138,10 @@ export function createItems(track,race,{random=Math.random,onEvent=()=>{}}={}) {
       const travel=lead+Math.max(0,victim.speed)*spec.flight
       const o=spawn(type,p,spec.flight,{owner:r,start:p.s,from:p.offset,travel,to:victim.offset})
       // Fixed splash point lets drivers deliberately leave the projected blast.
-      spawn('landing',{s:(p.s+travel)%length,offset:o.to},spec.flight)
+      spawn('landing',{s:(p.s+travel)%length,offset:o.to,upper:p.upper},spec.flight)
       if(target) warn(o,target)
     } else if(type==='banana') {
-      spawn(type,{s:p.s-2.5,offset:p.offset},spec.life,{owner:r})
+      spawn(type,{s:p.s-2.5,offset:p.offset,upper:p.upper},spec.life,{owner:r})
     } else if(type==='boost' || type==='super') {
       // Super time runs first. Ordinary boost already earned is not overwritten.
       r.boost+=spec.life
@@ -189,6 +191,7 @@ export function createItems(track,race,{random=Math.random,onEvent=()=>{}}={}) {
     }
   }
   function animate(o,dt) {
+    if(o.upper && (o.s<455 || o.s>=556))o.upper=false
     o.life-=dt
     const spec=itemRules[o.type]
     if(o.type==='banana') {
@@ -206,7 +209,7 @@ export function createItems(track,race,{random=Math.random,onEvent=()=>{}}={}) {
         o.s=(o.s+spec.speed*dt)%length
         for(const r of rows) {
           const p=position(r)
-          if(Math.hypot(gap(o.s,p.s),p.offset-o.offset)<1.3 && relation(o.owner,r)==='enemy' && canAffect(o.type,o.owner,r)) {
+          if(!!o.upper===!!p.upper && Math.hypot(gap(o.s,p.s),p.offset-o.offset)<1.3 && relation(o.owner,r)==='enemy' && canAffect(o.type,o.owner,r)) {
             o.target=r
             o.life=o.duration=spec.flight
             warn(o,r)

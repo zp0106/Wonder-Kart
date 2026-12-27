@@ -3,7 +3,8 @@ import os, shutil, subprocess, sys, time, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
-duel='--duel' in sys.argv
+forest='--forest' in sys.argv
+duel=forest or '--duel' in sys.argv
 rtc='--rtc' in sys.argv
 
 # Observe both locally-created and remotely negotiated native channels.
@@ -172,11 +173,11 @@ try:
    aliases(A,D)
    frames=[page.query_selector('#raceFrame').content_frame() for page in (a,d)]
   else:a.screenshot(path=str(art/'paired-phone-host.png'),timeout=30000)
-  A.locator('#familyTrack').select_option('harbor' if duel else 'grass')
+  A.locator('#familyTrack').select_option('forest' if forest else 'harbor' if duel else 'grass')
   A.locator('#familyKind').select_option('team')
-  expect(D.locator('#familyTrack')).to_have_value('harbor' if duel else 'grass')
+  expect(D.locator('#familyTrack')).to_have_value('forest' if forest else 'harbor' if duel else 'grass')
   A.locator('#familyReady').click();D.locator('#familyReady').click()
-  if duel:
+  if duel and not forest:
    for frame in frames:frame.evaluate(observe)
   A.locator('#familyStart').click()
   try:
@@ -187,7 +188,13 @@ try:
     for frame in frames:print('detached' if frame.is_detached() else frame.evaluate("[document.querySelector('#bootError textarea')?.value,window.snapshot?.().race?.phase]"))
    raise
   print('PASS both players start a race using already established bridge',flush=True)
-  if duel:
+  if forest:
+   for frame in frames:
+    frame.wait_for_function("snapshot().track==='forest' && snapshot().race.elapsed>6 && snapshot().s>150",timeout=35000)
+   stats=[frame.evaluate("[snapshot().race.elapsed,snapshot().race.rows]") for frame in frames]
+   assert abs(stats[0][0]-stats[1][0])<1,stats
+   print('PASS forest team both players past first fork',stats,flush=True)
+  elif duel:
    try:combat(*frames)
    except Exception:
     for frame in frames:

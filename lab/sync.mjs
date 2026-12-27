@@ -2,7 +2,7 @@
 // All browsers render snapshots. Extrapolation is capped so a stalled socket cannot
 // send a kart through the next corner. No client-supplied poses or inventory.
 const q=n=>Math.round(n*1000)/1000
-const fields=['s','offset','speed','grounded','grass','charge','slip','drifting','boost','burn','impact','landing','thrust','surface','kick','tow','grade','jetWindow']
+const fields=['upper','airPath','s','offset','speed','grounded','grass','charge','slip','drifting','boost','burn','impact','landing','thrust','surface','kick','tow','grade','jetWindow']
 const packed=v=>typeof v==='number'?q(v):v
 const xyz=p=>[q(p.x),q(p.y),q(p.z)]
 export function snapshot(race) {
@@ -17,7 +17,7 @@ export function snapshot(race) {
         nitro:Math.floor(nitro*1000)/1000,retired,absent}
     }),
     boxes:items?.boxes.map(b=>q(b.cooldown)),
-    objects:items?.objects.map(o=>[o.type,q(o.s),q(o.offset),q(o.life),o.duration])}
+    objects:items?.objects.map(o=>[o.type,q(o.s),q(o.offset),q(o.life),o.duration,!!o.upper])}
 }
 function validFrame(race,f) {
   if(!f || !Array.isArray(f.cars) || f.cars.length!==race.rows.length ||
@@ -62,7 +62,7 @@ export function receiveFrame(race,f,now) {
   }
   if(race.items) {
     race.items.boxes.forEach((b,i)=>{b.cooldown=f.boxes[i]})
-    race.items.objects=f.objects.map(([type,s,offset,life,duration])=>({type,s,offset,life,duration}))
+    race.items.objects=f.objects.map(([type,s,offset,life,duration,upper])=>({type,s,offset,life,duration,upper}))
   }
   return true
 }

@@ -1,11 +1,11 @@
 // Shared by the lobby, local garage and race authority. No renderer or browser imports.
 const index=(n,count)=>Number.isInteger(n) && n>=0 && n<count ? n : 0
-export const outfitFor=[0,1,3,2,8,9,10,11,12,13]
+export const outfitFor=[0,1,3,2,8,9,10,11,12,13,14,15]
 export function sanitizeLook(look) {
-  const character=index(look?.character,14)
+  const character=index(look?.character,16)
   const outfit=index(look?.outfit,outfitFor.length+1)
   return {
-    character, body:index(look?.body,15), color:index(look?.color,6), skin:index(look?.skin,11), ...((look?.plate!==undefined)?{plate:index(look.plate,4)}:{}),
+    character, body:index(look?.body,17), color:index(look?.color,6), skin:index(look?.skin,13), ...((look?.plate!==undefined)?{plate:index(look.plate,7)}:{}),
     outfit:character===outfitFor[outfit-1] ? outfit : 0
   }
 }

@@ -55,7 +55,7 @@ const metrics = createMetrics(canvas, n=>{
   cars=n
   el('mode').textContent=n>1?' · '+n+' 车':' · 单车'
   suspend()
-},'V1.1')
+},'V1.2')
 
 function message(text,duration=1800) {
   el('notice').textContent=text
@@ -376,8 +376,8 @@ function advance(now) {
         if(document.hasFocus()) sound.update({...command,...state,impact,landing})
         if(state.serial!==lastCue){
           lastCue=state.serial
-          sound.item(state.cue,Number(el('deviceVolume').value)/100)
-          message(({trick:'🎯 精准落地！加速',pad:'⚡ 加速！',crate:'木箱破碎',gate:'小心移动路障',rock:'避开石墩'})[state.cue],650)
+          sound.item(["spring","cliff"].includes(state.cue)?"pad":state.cue,Number(el('deviceVolume').value)/100)
+          message(({spring:'⇈ 树冠弹射',cliff:'↗ 飞越峡谷',trick:'🎯 精准落地！加速',pad:'⚡ 加速！',crate:'木箱破碎',gate:'小心移动路障',rock:'避开石墩'})[state.cue],650)
         }
         render(dt)
         el('speed').textContent=Math.round(Math.abs(state.speed)*3.6)

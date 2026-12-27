@@ -17,9 +17,10 @@ export function deviceView(root,track){
       return m
     }
     const {kind,w}=d
-    if(kind==='pad'){
-      box(0x00abb4,0,.045,0,w,.055,6)
-      for(const z of [-1.8,0,1.8]) for(const side of [-1,1])
+    if(kind==='pad'||kind==='spring'||kind==='cliff'){
+      const lip=kind==="cliff"
+      box(kind==="spring"?0xd92385:lip?0xf07804:0x00abb4,0,.045,lip?1:0,w,.055,lip?4:6)
+      for(const z of lip?[.4,2]:[-1.8,0,1.8]) for(const side of [-1,1])
         box(0xffff77,side*w*.22,.089,z,w*.48,.036,.53).rotation.y=-side*.26
     }else if(kind==='crate'){
       for(const s of [-1,1]){
@@ -49,7 +50,7 @@ export function deviceView(root,track){
     return field=>{
       const time=field?.time??0
       const q=track.at(d.s,lateral(d,time))
-      g.position.set(q.x,q.y,q.z)
+      g.position.set(q.x,q.y+(d.upper?4.8:0),q.z)
       if(kind==='gate') g.children[g.children.length-1].visible=Math.sin(time*12)>0
       if(kind!=='crate')return
       const left=(field?.broken[track.devices.indexOf(d)]??0)-time

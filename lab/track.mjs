@@ -194,6 +194,7 @@ export function buildTrack(config) {
   }
   const safePoints = []
   for (let s = 0; s < length; s += config.resetSpacing) {
+    if(config.id==="forest" && s>125 && s<180)continue
     if (!config.jump || s < config.jump.start - 5 || s > config.jump.end + 10) { if(!config.devices?.some(d=>Math.abs(s-d.s)<6)) safePoints.push(s) }
   }
   return { ...config, legs, length, at, nearest, safePoints }
@@ -229,3 +230,5 @@ export const oasisConfig=ridge
 export const oasis=buildTrack(ridge)
 export const falls=buildTrack(fallsConfig)
 export const glacier=buildTrack(glacierConfig)
+import {forestConfig} from './forest.mjs'
+export const forest=buildTrack(forestConfig)

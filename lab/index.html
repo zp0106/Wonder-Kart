@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="奇趣飞车">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./kart-icon-192.png">
-<title>奇趣飞车 · 冰瀑雪谷 V1.1</title>
+<title>奇趣飞车 · 巨木森林 V1.2</title>
 <link rel="license" href="./NOTICES.txt">
 <link rel="icon" href="./kart-icon-192.png">
 <link rel="stylesheet" href="./style.css">
@@ -33,7 +33,7 @@
       try{sessionStorage.setItem('wk.safe11','1');location.reload();return}catch(e){}
     }
     var kind=err&&/^(Type|Syntax|Range|Reference|Security|Network)?Error$/.test(err.name)?err.name:'Error'
-    var info=['WK 1.1',stage,kind,mode,ios?'iOS '+((ua.match(/OS (\d+_?\d*)/)||[])[1]||'?'):/Android/.test(ua)?'Android':'other',
+    var info=['WK 1.2',stage,kind,mode,ios?'iOS '+((ua.match(/OS (\d+_?\d*)/)||[])[1]||'?'):/Android/.test(ua)?'Android':'other',
       'WebKit '+((ua.match(/AppleWebKit\/(\d+)/)||[])[1]||'-'),'GL2 API '+!!window.WebGL2RenderingContext,b.gl,b.low?'精简':'标准',navigator.onLine?'在线':'离线',innerWidth+'×'+innerHeight].join(' | ')
     var box=document.createElement('section')
     box.id='bootError'
@@ -85,7 +85,7 @@
       </div>
     </div>
   </section>
-  <span class="version">V1.1 试玩</span>
+  <span class="version">V1.2 试玩</span>
   <button class="course" id="route" aria-label="切换赛道"><i></i><span id="routeName">欢乐草原</span> ⇄</button>
   <p id="loading" role="status">正在载入赛道…</p>
 </main>

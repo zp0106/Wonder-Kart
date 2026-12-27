@@ -88,8 +88,12 @@ export function assisted(track,driver,raw,mode,itemSeat=-1) {
   const cut=fork(track,driver,manual*track.shortcut?.offset<0)
   const child=mode==='child'
   const s=driver.state.s
-  const safe=track.id==="glacier" && s>488 && s<637 || track.id==="falls" && s>515 && s<674 || track.id==="oasis" && s>620 && s<718
-  const lane=child && !manual && !cut ? safe ? -3 : itemSeat>=0 ? boxLane(track,s,itemSeat) : 0 : 0
+  const safe=track.id==="forest" && (s>65&&s<205||s>346&&s<620)||track.id==="glacier" && s>488 && s<637 || track.id==="falls" && s>515 && s<674 || track.id==="oasis" && s>620 && s<718
+  // A deliberate touch chooses the right fork. No input defaults to the safe left path.
+  const forkZone=track.id==='forest'&&(s>65&&s<205||s>346&&s<620)
+  if(!forkZone)k.forestRight=false
+  else if(child&&manual)k.forestRight=manual<0
+  const lane=child && !manual && !cut ? forkZone&&k.forestRight?4:safe ? -3 : itemSeat>=0 ? boxLane(track,s,itemSeat) : 0 : 0
   const {steer,bend}=guide(track,driver,lane,cut)
   const help=child ? (manual ? .54 : 1) : (manual ? .13 : .32)
   const command=manual*(1-help)+steer*help
@@ -119,6 +123,7 @@ export function createPilot(track,index,skill) {
     for (const other of drivers) {
       if(other===driver || other.finished) continue
       const b=other.state
+      if(track.id==="forest" && (k.upper!==b.upper || Math.abs(driver.body.position.y-other.body.position.y)>1.05))continue
       const ds=gap(k.s,b.s,track.length)
       if(ds>-8 && ds<29) traffic.push({ds,lateral:b.offset,speed:b.speed})
     }
@@ -168,7 +173,9 @@ export function createPilot(track,index,skill) {
     if(track.profile){
       if((k.burn>0||k.pad>0||k.boost>0)&&target>22)target=44
       target=Math.min(target,envelope(track,k.s,skill*.55))
-      if(track.id==='falls'&&k.s>514&&k.s<670)lane=skill>=2&&index%2?4:-3
+      if(track.id==='forest'&&(k.s>57&&k.s<205||k.s>343&&k.s<620))
+        lane=skill>=2&&index%2&&!k.rescue?4:-3.7
+      if(track.id==='falls' &&k.s>514&&k.s<670)lane=skill>=2&&index%2?4:-3
       if(bend && track.id!=='falls')lane=Math.max(-1.8,Math.min(1.8,lane))
       if(track.id==="oasis" && k.s>617 && k.s<770)lane=skill>=3&&(index+Math.floor(driver.field.time/65))%2?4:-3
       if(track.id==="glacier" && k.s>482 && k.s<647){

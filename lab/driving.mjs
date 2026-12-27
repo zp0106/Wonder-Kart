@@ -1,3 +1,4 @@
+import {panels,deck} from './forest.mjs'
 import {stunt} from './stunt.mjs'
 import {devices,contact} from './devices.mjs'
 // Every kart uses the same four-wheel cannon-es RaycastVehicle as the R1 strip.
@@ -24,6 +25,7 @@ export const tuning = Object.freeze({
   spring: 52, rest: .26, travel: .18, rebound: 4.2, compression: 5.1, roll: .08,
   road: { grip: 6.2, highSpeedGrip: 5.1, power: 1, resistance: 0 },
   ice:{grip:2.3,highSpeedGrip:1.65,power:1,resistance:.004},
+  roots:{grip:5,highSpeedGrip:4.5,power:.76,resistance:.18},
   quicksand:{grip:4.35,highSpeedGrip:3.9,power:.68,resistance:.21},
   puddle:{grip:5.4,highSpeedGrip:4.7,power:.98,resistance:.025},
   sand:{grip:4.8,highSpeedGrip:4,power:.84,resistance:.11},
@@ -47,7 +49,23 @@ function scenery(world, track, t) {
   const n = Math.ceil(track.length / t.floorSpan)
   // Bound both the suspension rays and underbody contact checks to short
   // sections. Adjacent sections share the same sampled edge vertices.
-  for (let base = 0; base < n; base += 32) {
+  if(track.id==='forest'){
+    let v=[],indices=[]
+    function flush(){
+      if(indices.length)world.addBody(new Body({shape:new Trimesh(v,indices),collisionFilterGroup:ground}))
+      v=[];indices=[]
+    }
+    panels(track,(a,b,l,r,h)=>{
+      const i=v.length/3
+      for(const s of [a,b])for(const x of [l,r]){
+        const p=track.at(s,x)
+        v.push(p.x,p.y+h,p.z)
+      }
+      indices.push(i,i+1,i+2,i+2,i+1,i+3)
+      if(indices.length>=192)flush()
+    })
+    flush()
+  }else for (let base = 0; base < n; base += 32) {
     const width = Math.min(32, n-base)
     const vertices = [], triangles = []
     for (let i = 0; i <= width; i++) {
@@ -135,7 +153,7 @@ export function createDriver(track, t = tuning) {
     if (impulse >= t.impactThreshold) state.impact = Math.max(state.impact,impulse)
   })
 
-  function reset(s = 0, offset = 0) {
+  function reset(s = 0, offset = track.id==="forest" && s>110 && s<620?-3:0) {
     const p = track.at(s,offset)
     const rest = t.rest - t.gravity / (4*t.spring)
     body.position.set(p.x,p.y+t.radius+rest,p.z)
@@ -153,7 +171,7 @@ export function createDriver(track, t = tuning) {
       w.raycastResult.reset()
     }
     Object.assign(state,{
-      flight:0,approach:false,settle:0,spent:false,pad:0,touch:-1,serial:state.serial??0,s:p.s, offset, surface:p.surface, grass:!p.onShortcut && Math.abs(offset)>p.halfWidth, speed:0, grounded:true,
+      forestRight:false,upper:false,airPath:"",flight:0,approach:false,settle:0,spent:false,pad:0,touch:-1,serial:state.serial??0,s:p.s, offset, surface:p.surface, grass:!p.onShortcut && Math.abs(offset)>p.halfWidth, speed:0, grounded:true,
       heldFor:0,turnSign:0,gas:false,jetWindow:0,kick:0,tow:0,wake:0,cool:0,grade:"",bias:0, drifting:false, slip:0, charge:0, boost:0, thrust:0, burn:0, impact:0, landing:0, rescue:''
     })
     rescue.clear(p.s)
@@ -169,7 +187,7 @@ export function createDriver(track, t = tuning) {
 
   function step({manualJet=false,drive=false,brake=false,reverse=false,steer=0,drift=false,turbo=false,superTurbo=false,slide=false,impaired=false} = {}) {
     state.rescue = ''
-    if(field) {contact(track,field,state,body,t.dt);if(state.pad>0) turbo=true}
+    if(field) {contact(track,field,state,body,t.dt,impaired||brake||reverse);if(state.pad>0) turbo=true}
     const speed = Math.abs(state.speed)
     const surface = state.grass ? t.grass : (t[state.surface] || t.road)
     const direction = Number(drive) - Number(reverse)
@@ -215,7 +233,7 @@ export function createDriver(track, t = tuning) {
     const vertical = body.velocity.y
     // Speed-dependent downforce keeps the tires loaded on hill crests and
     // keeps the fast jump short enough to land before the next bend.
-    body.force.y -= t.downforce * speed**2 * t.mass
+    if(!state.airPath)body.force.y -= t.downforce * speed**2 * t.mass
     world.step(t.dt)
 
     // On slopes the wheels still apply a tiny downhill impulse before the
@@ -228,6 +246,14 @@ export function createDriver(track, t = tuning) {
     }
     const road = track.nearest(body.position.x,body.position.z)
     const grounded = car.numWheelsOnGround > 0
+    if(track.id==='forest'){
+      const h=deck(road.s)
+      const above=h && road.offset>=-.8 && road.offset<=9.8 && body.position.y>=road.y+h
+      if(state.upper&&!above)state.airPath='drop'
+      state.upper=!!above
+      if(above){road.y+=h;road.surface='road'}
+      if(grounded && body.velocity.y<.5 && body.position.y-road.y<1.1)state.airPath=''
+    }
     if (grounded && !state.grounded) {
       const roadSpeed = -body.velocity.x * Math.sin(road.yaw) - body.velocity.z * Math.cos(road.yaw)
       const closing = roadSpeed*road.slope - vertical

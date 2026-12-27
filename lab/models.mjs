@@ -11,11 +11,11 @@ import { skins, projectWrap, livery } from './wraps.mjs'
 import { sanitizeLook, outfitFor } from './net/profile.mjs'
 export { skins }
 
-export const characters=['桃桃兔','橘子虎','豆苗龙','团子熊','泡泡海豹','闪电犬','航海企鹅','赤焰狐','沙丘狐','小骆驼','小北极熊','雪狐','绒绒企鹅','北极兔']
-export const outfits=['原装','桃桃兔·星星睡衣','橘子虎·冠军赛车服','团子熊·海盗船长','豆苗龙·星空骑士','沙丘狐·沙漠探险家','小骆驼·西部小牛仔','小北极熊·极地探险服','雪狐·极光星衣','企鹅·冰球队长','北极兔·风雪邮差']
-export const bodies=['闪电','泡泡','飞翼','小旋风','海湾巡航','烈风','极光飞翼','疾影','星辰王座','沙丘越野','赤焰沙暴','雪地越野车','极光飞驰','雪橇巡卫','冰刃闪驰']
-export const plates=['原厂蓝','薄荷双杠','烈日三杠','星夜金冠']
-const platesRGB=[0x2754ad,0x009882,0xe43d16,0x4b1f8a]
+export const characters=['桃桃兔','橘子虎','豆苗龙','团子熊','泡泡海豹','闪电犬','航海企鹅','赤焰狐','沙丘狐','小骆驼','小北极熊','雪狐','绒绒企鹅','北极兔','松鼠','猫头鹰']
+export const outfits=['原装','桃桃兔·星星睡衣','橘子虎·冠军赛车服','团子熊·海盗船长','豆苗龙·星空骑士','沙丘狐·沙漠探险家','小骆驼·西部小牛仔','小北极熊·极地探险服','雪狐·极光星衣','企鹅·冰球队长','北极兔·风雪邮差','松鼠·橡果游侠','猫头鹰·星月学士']
+export const bodies=['闪电','泡泡','飞翼','小旋风','海湾巡航','烈风','极光飞翼','疾影','星辰王座','沙丘越野','赤焰沙暴','雪地越野车','极光飞驰','雪橇巡卫','冰刃闪驰','林间跳豆','疾风隼']
+export const plates=['原厂蓝','薄荷双杠','烈日三杠','星夜金冠','森林徽章','蘑菇乐园','月夜猫头鹰']
+const platesRGB=[0x2754ad,0x009882,0xe43d16,0x4b1f8a,0x965022,0xfeefd1,0x162259]
 export const colors=['#ff381b','#ffab05','#11bf76','#00a3f3','#8c44eb','#ff4199']
 
 // Keep the dimensions and silhouette, reducing subdivisions for the field.
@@ -76,9 +76,9 @@ function tools(group) {
 
 const pink=0xff93b6, coral=0xfb3968, orange=0xff8c11, mint=0x26d49d
 const sky=0x50c9ff, chestnut=0xe45327, navy=0x18285d, biscuit=0xe69c53
-const fur=[pink,orange,mint,cream,sky,biscuit,ink,chestnut,0xffcd72,0xd79050,0xfffdf5,0xe0f5ff,0x475674,0xf2f8ff]
+const fur=[pink,orange,mint,cream,sky,biscuit,ink,chestnut,0xffcd72,0xd79050,0xfffdf5,0xe0f5ff,0x475674,0xf2f8ff,0xd46724,0x715290]
 function star(group,x,y,z,r,c=lemon) {
-  const {put,orb}=tools(group)
+  const {put,orb,box}=tools(group)
   for(let i=0;i<5;i++) {
     const a=i*2*Math.PI/5
     put(cone,c,x+r*.55*Math.sin(a),y+r*.55*Math.cos(a),z,r*.33,r*.93,r*.191).rotation.z=-a
@@ -87,7 +87,7 @@ function star(group,x,y,z,r,c=lemon) {
 }
 function costume(group,id) {
   const {put,orb,box}=tools(group)
-  const [coat,trim]=[[0x8656ec,0xffed93],[0xe52633,cream],[0x502782,lemon],[navy,0x67eafe],[0x207c66,0xffda84],[0x873718,0xff4023],[0xff5422,0xf6ffff],[0x422994,0x35ffd1],[0xc31e3d,white],[0x146b89,lemon]][id-1]
+  const [coat,trim]=[[0x8656ec,0xffed93],[0xe52633,cream],[0x502782,lemon],[navy,0x67eafe],[0x207c66,0xffda84],[0x873718,0xff4023],[0xff5422,0xf6ffff],[0x422994,0x35ffd1],[0xc31e3d,white],[0x146b89,lemon],[0x008454,lemon],[0x372262,0xffd347]][id-1]
   // A visible collar, sleeves and cap give a consistent look from both ends.
   orb(coat,0,.691,0,.481,.176,.415)
   orb(coat,0,.493,-.236,.406,.237,.226)
@@ -95,7 +95,17 @@ function costume(group,id) {
     orb(coat,s*.36,.41,-.401,.164,.157,.318).rotation.x=.22
     orb(trim,s*.331,.458,-.555,.157,.144,.083).rotation.x=.22
   }
-  if(id===9){
+  if(id===11){
+    orb(coat,0,1.52,0,.61,.17,.56)
+    put(cone,coat,0,1.79,0,.39,.55,.4)
+    orb(trim,.25,1.89,.02,.09,.28,.08).rotation.z=-.6
+    orb(trim,0,.74,.49,.18)
+  }else if(id===12){
+    box(coat,0,1.62,0,1.17,.11,.92).rotation.y=.52
+    box(trim,.49,1.4,.05,.056,.52,.06)
+    orb(trim,.49,1.14,.05,.083)
+    put(cone,coat,0,.68,.28,.65,.64,.4)
+  }else if(id===9){
     orb(coat,0,1.49,0,.59,.22,.55)
     box(trim,0,1.59,0,.12,.24,1.05)
     for(const s of [-1,1])box(coat,s*.54,1.28,0,.13,.38,.28)
@@ -157,8 +167,39 @@ function costume(group,id) {
   }
 }
 function makeHead(id,outfit=0) {
-  const group=new Group(), {put,orb}=tools(group)
+  const group=new Group(), {put,orb,box}=tools(group)
   put(head,fur[id],0,1.095,0,id===10?.63:id===11?.51:id===13?.49:.58,id===12?.55:id===11?.44:.495,.526)
+  if(id>=14){
+    const owl=id===15
+    orb(fur[id],0,.73,0,.5,.48,.44)
+    orb(cream,0,.72,-.33,.36,.33,.16)
+    for(const side of [-1,1]){
+      if(owl){
+        put(cone,0x40275b,side*.38,1.5,0,.21,.49,.17).rotation.z=-side*.51
+        orb(cream,side*.257,1.14,-.42,.298,.302,.139)
+        orb(lemon,side*.257,1.14,-.546,.19,.19,.069)
+        orb(ink,side*.257,1.14,-.592,.139,.139,.049)
+        orb(white,side*.257-.039,1.2,-.633,.047)
+        for(let i=0;i<3;i++)orb(i%2?0xb395dc:0x48346f,side*(.47+.06*i),.73,.15*i,.15,.36,.22).rotation.z=side*.38
+      }else{
+        orb(fur[id],side*.34,1.5,0,.174,.31,.136).rotation.z=-side*.35
+        orb(coral,side*.34,1.55,-.091,.086,.163,.069)
+        orb(cream,side*.18,.936,-.433,.232,.164,.138)
+        orb(ink,side*.223,1.17,-.503,.068,.093,.05)
+        orb(white,side*.223,1.2,-.55,.023)
+        box(white,side*.047,.843,-.54,.078,.163,.05)
+      }
+    }
+    if(owl)put(cone,orange,0,.971,-.573,.128,.247,.127).rotation.x=-2.57
+    else{
+      orb(ink,0,1.02,-.567,.086,.063,.065)
+      orb(0xad3d12,.43,.959,.53,.37,.646,.295).rotation.z=-.48
+      orb(0xffaa43,.65,1.38,.53,.336,.317,.237)
+      orb(cream,.48,1.28,.67,.187,.198,.154)
+    }
+    if(outfit)costume(group,outfit)
+    return batch(group)
+  }
   if(id===12){
     orb(0x71839c,0,.73,.09,.53,.51,.51)
     for(const s of [-1,1]){
@@ -360,7 +401,22 @@ function decorate(shell,id) {
     box(0xff3720,s*.531,-.03,1.492,.37,.091,.023)
     put(tube,lemon,s*.851,-.206,.47,.105,.17,.105)
   }
-  if(id===13){
+  if(id===15){
+    orb(paint,0,.19,-1,.83,.41,.69)
+    for(const s of [-1,1]){
+      orb(cream,s*.44,.3,-1.56,.19,.17,.11)
+      box(0x285b36,s*.87,.183,0,.43,.29,2.52)
+      put(tube,biscuit,s*.59,.32,1.1,.095,.65,.095)
+      orb(0x3eac53,s*.57,.69,1.11,.32,.105,.18).rotation.z=s*.43
+    }
+  }else if(id===16){
+    put(cone,paint,0,.17,-1.08,.55,1.54,.285).rotation.x=-Math.PI/2
+    for(const s of [-1,1]){
+      for(let i=0;i<3;i++)box(i===1?lemon:paint,s*(.69+.12*i),.17+i*.075,.42*i,.235,.165,1.68).rotation.y=s*.34
+      box(ink,s*.79,.32,1.15,.095,.74,.4).rotation.z=-s*.38
+      box(paint,s*.54,.66,1.22,1.13,.109,.46).rotation.z=s*.19
+    }
+  }else if(id===13){
     orb(paint,0,.19,-1.02,.91,.36,.694)
     for(const s of [-1,1]){
       box(navy,s*.93,-.34,0,.29,.12,3.18)
@@ -604,22 +660,75 @@ function makeBody(id) {
 const heads=[], shells=[]
 const face=(id,outfit=0)=>heads[outfit?characters.length+outfit-1:id] ??= makeHead(id,outfit)
 const shape=id=>shells[id] ??= makeBody(id)
+const plaques=[]
+function badgeFor(id){
+  if(plaques[id])return plaques[id]
+  const root=new Group(),{orb,box,put}=tools(root)
+  const c=platesRGB[id],rim=[white,ink,lemon,lemon,0x522508,coral,sky][id]
+  box(rim,0,0,0,.98,.396,.088,.042)
+  box(c,0,0,.051,.907,.325,.053)
+  for(const side of [-1,1]){
+    const x=side*.407
+    if(!id)orb(white,x,0,.083,.037)
+    if(id===1)box(white,x,0,.085,.065,.35,.044).rotation.z=-.44
+    if(id===2)for(let j=0;j<3;j++)box(lemon,x, .116*(j-1),.097,.304-.06*j,.06,.04).rotation.z=side*.19
+    if(id===3)put(cone,lemon,x,.19,.07,.101,.245,.05).rotation.z=-side*.45
+    if(id===4){
+      for(const y of [-.09,.05,.139])box(0xcd803c,0,y,.083,.811,.018,.01).rotation.z=.04
+      for(let i=0;i<4;i++)orb(i%2?0x79ce43:0x178340,x+.038*Math.cos(i),i*.11-.165,.11,.109,.057,.049).rotation.z=side*(i%2?.6:-.6)
+    }
+    if(id===5){
+      orb(coral,x,0,0,.172,.2,.08)
+      orb(cream,x,-.057,.106,.063,.121,.05)
+      orb(0xf12a1d,x,.073,.119,.16,.113,.064)
+      for(const dx of [-.061,.042])orb(white,x+dx,.09+dx*.5,.183,.028)
+    }
+    if(id===6){
+      orb(lemon,x,.03,.081,.125,.124,.049)
+      orb(c,x+.043,.061,.104,.104,.104,.044)
+      orb(white,x,-.105,.121,.024)
+      put(cone,sky,side*.08,.16,.085,.06,.137,.025)
+    }
+  }
+  if(id===6){
+    // Moonlit crest, feather tufts and four-point stars.
+    orb(navy,0,.236,.068,.163,.112,.06)
+    for(const s of [-1,1]){
+      put(cone,sky,s*.108,.316,.083,.057,.135,.033).rotation.z=-s*.35
+      orb(cream,s*.06,.237,.136,.056,.059,.021)
+      orb(ink,s*.06,.232,.155,.023)
+      box(white,s*.29,.099,.115,.011,.077,.013)
+      box(white,s*.29,.099,.115,.062,.012,.013)
+    }
+    put(cone,lemon,0,.191,.163,.034,.079,.021).rotation.z=Math.PI
+  }
+  if(id===3)put(cone,lemon,0,.205,.07,.14,.3,.034)
+  const glyphs=['1111110','0110000','1101101','1111001','0110011','1011011','1011111']
+  for(const [j,d] of [0,id].entries())for(const [i,on] of [...glyphs[d]].entries()){
+    if(+on)box(id===5?ink:white,j*.205-.103+[0,.066,.066,0,-.066,-.066,0][i],[.118,.059,-.059,-.118,-.059,.059,0][i],.119,i%3?.036:.139,i%3?.107:.034,.034)
+  }
+  const mesh=batch(root)
+  if(id===6)mesh.material.emissive.setHex(0x09173a)
+  return plaques[id]=mesh
+}
+
 export function customKart() {
   const chassis=new Group()
   const driver=face(0).clone()
   const [enamel,trim]=shape(0).children.map(part=>part.clone())
   enamel.material=enamel.material.clone()
-  const badge=new Group(), stamp=tools(badge)
-  stamp.box(ink,0,.11,1.55,.71,.29,.054)
-  const plate=stamp.box(white,0,.11,1.59,.65,.24,.04)
-  plate.material=plate.material.clone()
-  const bars=[-1,0,1].map(s=>stamp.box(white,s*.17,.11,1.62,.09,.157,.02))
+  const badge=badgeFor(0).clone()
+  badge.position.set(0,.09,1.64)
   chassis.add(enamel,trim,driver,badge)
   let pilot=0
   chassis.act=(seconds=0,state={})=>{
     // Small poses are visual only. Neither the input state nor the body is moved.
     const t=seconds,fast=state.thrust>0
-    if(pilot===12){
+    if(pilot===14){
+      driver.rotation.z=.124*Math.sin(t*6);driver.position.y=.068*Math.abs(Math.sin(t*6))
+    }else if(pilot===15){
+      driver.rotation.y=.39*Math.sin(t*2);driver.rotation.z=fast?.12:0
+    }else if(pilot===12){
       driver.rotation.z=.14*Math.sin(t*5)
       driver.rotation.x=fast?-.17:.04
     }else if(pilot===13){
@@ -643,12 +752,8 @@ export function customKart() {
     const {character,body,color,skin,outfit}=sanitizeLook(look)
     chassis.userData.wide=body===9||body===11||body===13
     const style=sanitizeLook(look).plate||0
-    plate.material.color.set(platesRGB[style])
-    bars.forEach((m,i)=>{
-      m.visible=style===0?i===1:style===1?i!==1:true
-      m.rotation.z=style===3?(1-i)*.65:0
-      m.material=paintPots.get(style===3?lemon:white)
-    })
+    badge.geometry=badgeFor(style).geometry
+    badge.material=badgeFor(style).material
     if(pilot!==character) {
       pilot=character
       driver.rotation.set(0,0,0)
@@ -675,7 +780,7 @@ export function previews(renderer) {
   if(icons) return icons
   const scene=new Scene()
   const cols=Math.max(characters.length,bodies.length)
-  const camera=new OrthographicCamera(0,cols,3,0,.01,20)
+  const camera=new OrthographicCamera(0,cols,4,0,.01,20)
   camera.position.z=5
   const key=new DirectionalLight(0xfff8f0,2.3)
   key.position.set(-4,7,6)
@@ -715,7 +820,8 @@ export function previews(renderer) {
     frame(car,i,0)
   }
 
-  const size=globalThis.wkBoot?.low?76:120,w=cols*size,h=3*size
+  plates.forEach((_,i)=>frame(badgeFor(i).clone(),i,3))
+  const size=globalThis.wkBoot?.low?76:120,w=cols*size,h=4*size
   const target=new WebGLRenderTarget(w,h,{samples:Math.min(renderer.capabilities.maxSamples,4)})
   target.texture.colorSpace=SRGBColorSpace
   const pixels=new Uint8Array(w*h*4)
@@ -758,14 +864,7 @@ export function previews(renderer) {
     ctx.putImageData(swatch,0,0)
     return tile.toDataURL()
   })
-  const badges=platesRGB.map((c,i)=>{
-    tile.width=120;tile.height=80
-    ctx.fillStyle='#'+c.toString(16).padStart(6,'0')
-    ctx.fillRect(2,16,116,48)
-    ctx.fillStyle=i===3?'#ffe338':'white'
-    ctx.textAlign='center';ctx.font='bold 31px sans-serif'
-    ctx.fillText(['Ⅰ','Ⅱ','Ⅲ','♛'][i],60,51)
-    return tile.toDataURL()
-  })
+  tile.width=tile.height=size
+  const badges=plates.map((_,i)=>icon(i,3))
   return icons={plates:badges,characters:portraits,bodies:karts,outfits:suits,skins:chips}
 }
