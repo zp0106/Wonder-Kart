@@ -1,3 +1,4 @@
+import {fitViewport,fullscreenControls,viewportSize} from './fullscreen.mjs'
 import {backups} from "./backup.mjs"
 import {orientation} from './orientation.mjs'
 import {devices} from './devices.mjs'
@@ -31,7 +32,7 @@ let race=null, config=null, command={}, receipt=null
 let menu=true, lost=false, cars=1, snap=true, dirty=true
 let seconds=0, previous=0, accumulator=0, noticeUntil=0
 const active = () => !menu && !lost && !document.hidden &&
-  !el('results').open && !el('paused').open && !el('preferences').open && !el('performance').open
+  !el('fullHelp').open && !el('results').open && !el('paused').open && !el('preferences').open && !el('performance').open
 function itemAction(name) {
   if(!active() || race?.phase!=='racing' || driver.finished) return
   if(name==='nitro' ? race.kind!=='pure' : !race.items) return
@@ -53,7 +54,7 @@ const metrics = createMetrics(canvas, n=>{
   cars=n
   el('mode').textContent=n>1?' · '+n+' 车':' · 单车'
   suspend()
-},'V1.0')
+},'V1.0.1')
 
 function message(text,duration=1800) {
   el('notice').textContent=text
@@ -148,7 +149,7 @@ function start(options) {
   lastCue=state.serial
   seconds=0
   snap=true
-  message(race?'':innerHeight>innerWidth?'推荐横屏，双手更好控制':track.name+' · 自由驾驶',2500)
+  message(race?'':viewportSize().height>viewportSize().width?'推荐横屏，双手更好控制':track.name+' · 自由驾驶',2500)
   updateHud()
 }
 
@@ -262,7 +263,7 @@ el('pause').onclick=el('resume').onclick=pause
 el('reset').onclick=recover
 el('home').onclick=el('resultHome').onclick=()=>{family.leave();home()}
 function home() {
-  for(const id of ['preferences','performance']) if(el(id).open) el(id).close()
+  for(const id of ['preferences','performance','fullHelp']) if(el(id).open) el(id).close()
   suspend()
   if(el('paused').open) el('paused').close()
   if(el('results').open) el('results').close()
@@ -280,24 +281,13 @@ el('meter').addEventListener('click', suspend)
 // discard new keys pressed between dismissal and the next frame.
 for(const id of ['paused','performance','preferences']) el(id).addEventListener('close',()=>{previous=0})
 
-const root=document.documentElement
-const full=el('fullscreen')
-const request=root.requestFullscreen || root.webkitRequestFullscreen
-const exit=document.exitFullscreen || document.webkitExitFullscreen
-const isFull=()=>document.fullscreenElement || document.webkitFullscreenElement
-full.hidden=!request || !exit || (document.fullscreenEnabled===false && !document.webkitFullscreenEnabled)
-full.onclick=async()=>{
-  try {
-    if(isFull()) await exit.call(document)
-    else await request.call(root)
-  } catch {message('当前浏览器请手动横屏')}
-}
-function resize() {
-  suspend()
+fullscreenControls(suspend)
+function resize(rotated=true) {
+  if(rotated)suspend()
   view.resize()
-  full.setAttribute('aria-label',isFull()?'退出全屏':'全屏')
+  dirty=true
 }
-window.addEventListener('resize',resize)
+fitViewport(resize)
 for (const type of ['orientationchange','pageshow','pagehide','blur']) window.addEventListener(type,suspend)
 document.addEventListener('visibilitychange',suspend)
 canvas.addEventListener('webglcontextlost',e=>{

@@ -25,7 +25,7 @@
 #familyPanel .familyMap:before{content:'⛰';font-size:19px}
 #instruments{position:absolute;left:var(--left);top:var(--top);display:grid;justify-items:start;gap:9px;pointer-events:none}
 .game #instruments #meter{position:static;pointer-events:auto}
-#map{display:block;inset:auto;position:static;width:clamp(95px,min(16vw,23vh),198px);height:auto;pointer-events:none;border-radius:16px;background:#09254f85;border:1px solid #ecfcff70}
+#map{display:block;inset:auto;position:static;width:clamp(95px,min(16vw,calc(23 * var(--wk-vh,1vh))),198px);height:auto;pointer-events:none;border-radius:16px;background:#09254f85;border:1px solid #ecfcff70}
 #speedLines{position:absolute;inset:0;overflow:hidden;pointer-events:none;--streak:#bef7ff;opacity:.76}
 #speedLines[data-power="4"]{--streak:#ffe35f}
 #speedLines[data-power="1"]{opacity:.48}
@@ -62,7 +62,7 @@
 .pads [data-act="drift"] svg{stroke:#b4fffd}
 .pads [data-act="drive"] svg{stroke:#fff7bd}
 @media(max-height:540px){
- #map{width:clamp(81px,26vh,135px)}
+ #map{width:clamp(81px,calc(26 * var(--wk-vh,1vh)),135px)}
  .game #setup,.game #results{width:min(710px,94vw);padding:11px 15px}
  #setup .raceHeading,#results .raceHeading{padding:6px 15px;margin:-11px -15px 9px}
  #setup .routes{margin-bottom:10px}
@@ -84,7 +84,7 @@
  #familyPanel .roster li .removeSeat{font-size:17px}
 }
 @media(orientation:landscape) and (pointer:coarse) and (min-width:660px) and (min-height:360px){
- .pads{--key:clamp(67px,min(10.2vw,19.6vh),98px)}
+ .pads{--key:clamp(67px,min(10.2vw,calc(19.6 * var(--wk-vh,1vh))),98px)}
 }
 @media(max-height:365px) and (orientation:landscape){
  #setup #raceTip{display:none}

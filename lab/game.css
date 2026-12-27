@@ -10,7 +10,7 @@
 .game button,.game a{font-weight:900;transition:background-color .1s;outline-offset:4px}
 .game :focus-visible{outline:3px solid #ffe565}
 #menu{position:absolute;inset:0;background:linear-gradient(0deg,#08244a88,transparent 19%),linear-gradient(95deg,#04639e48,transparent 58%)}
-.launch{--w:min(37vw,62vh,545px);width:var(--w);position:absolute;left:max(7vw,var(--left));top:47%;transform:translateY(-50%);font-size:calc(var(--w)*.053);text-align:center}
+.launch{--w:min(37vw,calc(62 * var(--wk-vh,1vh)),545px);width:var(--w);position:absolute;left:max(7vw,var(--left));top:47%;transform:translateY(-50%);font-size:calc(var(--w)*.053);text-align:center}
 .launch h1{margin:0 0 1.55em;position:relative;font-size:inherit;transform:skew(-10deg) rotate(-5deg);line-height:1}
 .title{display:flex;isolation:isolate;font-size:4.38em;letter-spacing:.005em;transform:scaleY(1.14);justify-content:center;white-space:nowrap}
 .title b{position:relative;font-weight:900;-webkit-text-stroke:0;text-shadow:none}
@@ -62,7 +62,7 @@
 .tools,.pads{position:absolute;right:var(--right);display:flex;gap:clamp(8px,1.5vmin,16px);align-items:center}
 .tools{top:var(--top)}
 .tools button{width:46px;height:46px;padding:0;border-radius:15px}
-.pads{left:var(--left);bottom:calc(var(--bottom) + 2.2vh);pointer-events:none;--key:clamp(58px,min(11vw,18vh),96px)}
+.pads{left:var(--left);bottom:calc(var(--bottom) + calc(2.2 * var(--wk-vh,1vh)));pointer-events:none;--key:clamp(58px,min(11vw,calc(18 * var(--wk-vh,1vh))),96px)}
 .pads button{pointer-events:auto;position:relative;width:var(--key);height:var(--key);border-radius:31%;font-size:clamp(17px,2.65vw,25px);padding:0;flex:none;white-space:nowrap}
 .pads [data-act=reverse]{margin-left:auto;font-size:clamp(14px,2vw,18px);width:calc(var(--key)*.78);height:calc(var(--key)*.78);border-radius:50%}
 .pads [data-act=brake]{margin-left:0}
@@ -76,22 +76,22 @@
   .pads button{font-size:18px}
 }
 @media(max-height:540px){
-  .launch{--w:min(40vw,66vh);top:46%}
+  .launch{--w:min(40vw,calc(66 * var(--wk-vh,1vh)));top:46%}
   .tools button{width:42px;height:42px;border-radius:14px}
   .game #meter{padding:7px 11px;border-radius:13px;min-width:100px}
   #notice{top:calc(var(--top) + 55px);font-size:12px;padding:6px 12px}
-  .pads{--key:clamp(54px,min(10.8vw,19vh),78px);bottom:calc(var(--bottom) + 7px);gap:clamp(8px,1.5vw,15px)}
+  .pads{--key:clamp(54px,min(10.8vw,calc(19 * var(--wk-vh,1vh))),78px);bottom:calc(var(--bottom) + 7px);gap:clamp(8px,1.5vw,15px)}
 }
 @media(max-aspect-ratio: 93/100){
-  .launch{--w:min(82vw,39vh,440px);width:100%;left:0;top:0;height:100%;transform:none;pointer-events:none}
+  .launch{--w:min(82vw,calc(39 * var(--wk-vh,1vh)),440px);width:100%;left:0;top:0;height:100%;transform:none;pointer-events:none}
   .launch>*{pointer-events:auto}
-  .launch h1{position:absolute;top:calc(var(--top) + 4vh);left:50%;transform:translateX(-50%) skew(-10deg) rotate(-5deg)}
-  .launchActions{position:absolute;bottom:calc(var(--bottom) + max(31px,4vh));width:var(--w);left:calc(50% - var(--w)/2)}
+  .launch h1{position:absolute;top:calc(var(--top) + calc(4 * var(--wk-vh,1vh)));left:50%;transform:translateX(-50%) skew(-10deg) rotate(-5deg)}
+  .launchActions{position:absolute;bottom:calc(var(--bottom) + max(31px,calc(4 * var(--wk-vh,1vh))));width:var(--w);left:calc(50% - var(--w)/2)}
   .game #meter{padding:8px 12px;min-width:100px}
   .game #meter b{font-size:32px}
   .tools{gap:7px}
   .tools button{width:42px;height:42px}
-  .pads{--key:clamp(48px,16.5vw,90px);bottom:calc(var(--bottom) + 3vh)}
+  .pads{--key:clamp(48px,16.5vw,90px);bottom:calc(var(--bottom) + calc(3 * var(--wk-vh,1vh)))}
   .pads [data-act=brake]{margin-left:auto}
   .pads [data-act=reverse]{position:absolute;right:calc(var(--key)*1.26);bottom:calc(100% + 10px);min-width:42px;min-height:42px}
   #notice{top:calc(var(--top) + 98px);font-size:13px}
@@ -99,7 +99,7 @@
 }
 
 @media (min-aspect-ratio: 93/100) and (max-width:560px){
-  .launch{--w:min(46vw,65vh);left:max(4vw,var(--left))}
+  .launch{--w:min(46vw,calc(65 * var(--wk-vh,1vh)));left:max(4vw,var(--left))}
   .options button,.options a{font-size:13px}
   .pads{--key:50px;gap:7px}
   .pads [data-act=reverse]{min-width:41px;min-height:41px}
@@ -196,33 +196,33 @@
 .launchPair #start,#garage{font-size:max(1em,14px);height:max(2.5em,42px)}
 #garage,#setupGarage{color:#102951;background:linear-gradient(#7bfcec,#11dcbe);border:2px solid #f2ffff;box-shadow:0 .2em #102951}
 #garage svg,#setupGarage svg{width:1.54em;height:1.54em}
-#workshop{position:fixed;inset:0 auto 0 max(5.5vw,var(--left));width:min(43vw,470px,84vh);padding:clamp(9px,2.3vh,22px);margin:auto 0;overflow:auto;user-select:none;-webkit-user-select:none;background:#103266f2;color:white;box-shadow:0 6px #061d48,0 12px 32px #001c554f;border:3px solid #fff;border-radius:24px}
+#workshop{position:fixed;inset:0 auto 0 max(5.5vw,var(--left));width:min(43vw,470px,calc(84 * var(--wk-vh,1vh)));padding:clamp(9px,calc(2.3 * var(--wk-vh,1vh)),22px);margin:auto 0;overflow:auto;user-select:none;-webkit-user-select:none;background:#103266f2;color:white;box-shadow:0 6px #061d48,0 12px 32px #001c554f;border:3px solid #fff;border-radius:24px}
 #workshop::backdrop{background:linear-gradient(95deg,#07367577,transparent 69%)}
-#workshop h2{font-size:clamp(16px,3.6vh,26px);display:flex;align-items:center;gap:.5em;justify-content:center;line-height:1}
+#workshop h2{font-size:clamp(16px,calc(3.6 * var(--wk-vh,1vh)),26px);display:flex;align-items:center;gap:.5em;justify-content:center;line-height:1}
 #workshop h2 svg{width:1.35em;height:1.35em}
-.pickers{margin:clamp(10px,2vh,20px) 0;display:grid;gap:clamp(10px,2vh,20px)}
+.pickers{margin:clamp(10px,calc(2 * var(--wk-vh,1vh)),20px) 0;display:grid;gap:clamp(10px,calc(2 * var(--wk-vh,1vh)),20px)}
 .pickers>div{display:flex;gap:clamp(6px,1vw,12px)}
-.pickers button{margin:0;min-width:0;position:relative;flex:1;padding:2px;overflow:visible;border-radius:18%;background:linear-gradient(#fff,#bbebff);height:clamp(42px,min(10vw,19vh),102px);box-shadow:0 3px #5983b8;border:2px solid white;touch-action:manipulation}
+.pickers button{margin:0;min-width:0;position:relative;flex:1;padding:2px;overflow:visible;border-radius:18%;background:linear-gradient(#fff,#bbebff);height:clamp(42px,min(10vw,calc(19 * var(--wk-vh,1vh))),102px);box-shadow:0 3px #5983b8;border:2px solid white;touch-action:manipulation}
 .pickers button img{width:100%;height:100%;object-fit:contain;pointer-events:none}
 #bodies button{border-radius:14px}
-#colors button{background-image:none;height:clamp(40px,min(7vw,13vh),62px);border-radius:36%;box-shadow:inset 0 .28em #ffffff44,inset 0 -.34em #0002,0 3px #031d47}
+#colors button{background-image:none;height:clamp(40px,min(7vw,calc(13 * var(--wk-vh,1vh))),62px);border-radius:36%;box-shadow:inset 0 .28em #ffffff44,inset 0 -.34em #0002,0 3px #031d47}
 .pickers button[aria-pressed=true]{outline:3px solid #ffd33a;outline-offset:0;border-color:#152f5b}
 .pickers button[aria-pressed=true]::after{position:absolute;bottom:-5px;right:-5px;content:"✓";background:#ffd12d;color:#102e5b;line-height:1.3;font-size:clamp(13px,2.3vmin,17px);font-weight:1000;width:1.3em;border-radius:50%;box-shadow:0 2px 2px #09245755}
-#garageDone{width:100%;height:clamp(40px,9vh,55px);margin-bottom:4px;border-radius:14px;touch-action:manipulation}
+#garageDone{width:100%;height:clamp(40px,calc(9 * var(--wk-vh,1vh)),55px);margin-bottom:4px;border-radius:14px;touch-action:manipulation}
 @media(max-height:350px){
   #workshop h2{display:none}
   .pickers{margin-top:2px}
 }
 @media(max-aspect-ratio:93/100){
   .garaging{background:#113663}
-  .garaging>canvas{transform:translateY(-22vh);-webkit-mask-image:linear-gradient(black 76%,transparent);mask-image:linear-gradient(black 76%,transparent)}
-  #workshop{inset:auto 0 var(--bottom);margin:0 auto;width:min(94vw,64vh,510px);padding:clamp(10px,2vh,20px)}
+  .garaging>canvas{transform:translateY(calc(-22 * var(--wk-vh,1vh)));-webkit-mask-image:linear-gradient(black 76%,transparent);mask-image:linear-gradient(black 76%,transparent)}
+  #workshop{inset:auto 0 var(--bottom);margin:0 auto;width:min(94vw,calc(64 * var(--wk-vh,1vh)),510px);padding:clamp(10px,calc(2 * var(--wk-vh,1vh)),20px)}
   #workshop::backdrop{background:linear-gradient(0deg,#073675aa,transparent 60%)}
   #workshop h2{display:none}
   .pickers{margin-top:0}
-  .pickers button{height:min(19vw,10.8vh,97px)}
-  #colors button{height:clamp(38px,6vh,60px)}
-  #garageDone{height:clamp(40px,6.5vh,52px)}
+  .pickers button{height:min(19vw,calc(10.8 * var(--wk-vh,1vh)),97px)}
+  #colors button{height:clamp(38px,calc(6 * var(--wk-vh,1vh)),60px)}
+  #garageDone{height:clamp(40px,calc(6.5 * var(--wk-vh,1vh)),52px)}
 }
 
 #kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
@@ -294,7 +294,7 @@
 }
 @media(max-height:375px) and (orientation:landscape){
  .launchActions{width:100%;gap:10px}
- .launch{top:48%;--w:max(210px,min(41vw,64vh))}
+ .launch{top:48%;--w:max(210px,min(41vw,calc(64 * var(--wk-vh,1vh))))}
  .launch h1{font-size:.82em;margin-bottom:1.29em}
  .version{font-size:11px;bottom:6px}
  .game .course{bottom:6px;height:36px}

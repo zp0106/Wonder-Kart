@@ -1,0 +1,8 @@
+PORTRAIT 奇趣飞车 · 极光冰川 V1.0.1
+[['menuFull', 234, 12, 69, 44, True], ['settings', 309, 12, 69, 44, True], ['race', 64, 438, 126, 61, True], ['family', 200, 438, 126, 61, True], ['garage', 64, 508, 126, 61, True], ['shop', 200, 508, 126, 61, True], ['start', 61, 579, 131, 41, True], ['route', 236, 629, 142, 37, True]]
+fullscreen fallback {'full': False, 'help': True}
+[['meter', 12, 12, 90, 85, True], ['reset', 287, 12, 42, 42, True], ['pause', 336, 12, 42, 42, True], ['left', 12, 577, 64, 64, True], ['right', 84, 577, 64, 64, True], ['nitro', 288, 438, 86, 53, True], ['drift', 314, 512, 64, 53, True], ['reverse', 247, 517, 50, 50, True], ['brake', 241, 577, 64, 64, True], ['drive', 314, 577, 64, 64, True]]
+[['meter', 12, 12, 100, 78, True], ['reset', 740, 12, 42, 42, True], ['pause', 790, 12, 42, 42, True], ['left', 12, 227, 54, 54, True], ['right', 82, 227, 54, 54, True], ['nitro', 678, 167, 73, 45, True], ['drift', 768, 167, 64, 45, True], ['reverse', 12, 170, 42, 42, True], ['brake', 699, 227, 54, 54, True], ['drive', 768, 227, 64, 54, True]]
+[['meter', 12, 12, 93, 85, True], ['reset', 287, 12, 42, 42, True], ['pause', 336, 12, 42, 42, True], ['left', 12, 577, 64, 64, True], ['right', 84, 577, 64, 64, True], ['nitro', 288, 438, 86, 53, True], ['drift', 314, 512, 64, 53, True], ['reverse', 247, 517, 50, 50, True], ['brake', 241, 577, 64, 64, True], ['drive', 314, 577, 64, 64, True]]
+PASS simulated portrait/landscape rotation, menu and racing hit targets, settings scroll, export and preserved balance; no page errors
+PASS simulated standalone mode and separate-context import

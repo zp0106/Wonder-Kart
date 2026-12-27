@@ -13,7 +13,7 @@ from threading import Thread
 from urllib.parse import urljoin
 from urllib.request import HTTPSHandler, ProxyHandler, build_opener
 
-from release import FILES, LAB, LIMIT, REPO, QuietHandler, manifest, revision, sha
+from release import FILES, WEBAPP, LAB, LIMIT, REPO, QuietHandler, manifest, revision, sha
 
 
 class Resources(HTMLParser):
@@ -32,7 +32,7 @@ class Resources(HTMLParser):
             if tag == 'a' and name == 'href' and value in ('?lab=1', './'):
                 self.paths.add(value)
                 continue
-            if value.removeprefix('./').split('?')[0] not in FILES:
+            if value.removeprefix('./').split('?')[0] not in FILES + WEBAPP:
                 raise ValueError('Expected a relative path to a packaged resource')
             self.paths.add(value)
 

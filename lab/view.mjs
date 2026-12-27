@@ -1,3 +1,4 @@
+import {viewportSize} from './fullscreen.mjs'
 import {deviceView} from './device-view.mjs'
 import { Group, Scene, Fog, WebGLRenderer, PerspectiveCamera, HemisphereLight, DirectionalLight, CanvasTexture, SRGBColorSpace } from 'three'
 import { meadow } from './meadow.mjs'
@@ -60,10 +61,11 @@ export function createView(canvas,track,limit) {
   }
   select(track)
   function resize() {
-    camera.aspect=innerWidth/innerHeight
+    const {width,height}=viewportSize()
+    camera.aspect=width/height
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,1500/Math.max(innerWidth,innerHeight)))
-    renderer.setSize(innerWidth,innerHeight,false)
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,1500/Math.max(width,height)))
+    renderer.setSize(width,height,false)
   }
   resize()
   function draw(driver,cars,seconds,dt,snap,menu,race=null) {

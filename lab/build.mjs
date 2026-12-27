@@ -37,11 +37,13 @@ if(single) {
   const standalone=html.replace('<link rel="stylesheet" href="./style.css">',()=>'<style>'+css+'</style>')
     .replace('<script type="module" src="./app.js"></script>','')
     .replace('<link rel="license" href="./NOTICES.txt">','')
+    .replace(/<link rel="(?:manifest|apple-touch-icon|icon)"[^>]*>/g,'')
     .replace('</body>',()=>'<script>'+source+'</script><!--'+notices.join('\n').replaceAll('--','- -')+'--></body>')
   if(Buffer.byteLength(standalone)>25_000_000) throw Error('Oversize')
   await writeFile(process.argv[process.argv.indexOf('--standalone')+1],standalone,{flag:'wx'})
 } else {
   files.set('style.css',Buffer.from(css))
+  for(const name of ['manifest.webmanifest','kart-icon-192.png','kart-icon-512.png'])files.set(name,await readFile(name))
   const peer=await readFile('vendor/peerjs.min.js')
   const verified=await readFile('net/verified-link.mjs')
   const gate=await readFile('family-gate.mjs','utf8')

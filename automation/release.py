@@ -18,6 +18,7 @@ from urllib.request import ProxyHandler, build_opener
 REPO = Path(__file__).resolve().parents[1]
 LAB = REPO / "lab"
 FILES = ("index.html", "app.js", "style.css", "NOTICES.txt")
+WEBAPP = ("manifest.webmanifest", "kart-icon-192.png", "kart-icon-512.png")
 PAIRING = ("family-connect.html", "family-gate.js", "family-peer.js", "verified-link.js")
 LIMIT = 25_000_000
 # Only report the file, never a matching credential.
@@ -36,7 +37,7 @@ def sha(data):
 def manifest(directory):
     names={p.name for p in directory.iterdir()}
     if directory.is_symlink() or not set(FILES)<=names or any(
-        not re.fullmatch(r"wk-[A-Z0-9]{8}\.(mp3|js)", n) for n in names-set(FILES + PAIRING)
+        not re.fullmatch(r"wk-[A-Z0-9]{8}\.(mp3|js)", n) for n in names-set(FILES + PAIRING + WEBAPP)
     ):
         raise ValueError("Expected only static game assets")
     result = {}
@@ -52,6 +53,16 @@ def manifest(directory):
         result[name] = sha(data)
     # Only permit chunks actually reachable from the entry point.
     found=set(FILES)
+    html=(directory/"index.html").read_text(encoding="utf-8")
+    if './manifest.webmanifest' in html:
+        if not set(WEBAPP)<=names:
+            raise ValueError("Missing web app assets")
+        app=json.loads((directory/WEBAPP[0]).read_text(encoding="utf-8"))
+        if app.get("scope")!="./" or app.get("start_url")!="./" or app.get("display")!="standalone":
+            raise ValueError("Invalid project-local app manifest")
+        if {i.get("src","").removeprefix("./") for i in app.get("icons",[])} != set(WEBAPP[1:]):
+            raise ValueError("Invalid app icons")
+        found.update(WEBAPP)
     pending=["app.js"]
     while pending:
         js=(directory/pending.pop()).read_bytes()
