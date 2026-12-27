@@ -5,6 +5,7 @@ import { createPilot, assisted } from './pilot.mjs'
 export const laps=3
 const names=['你','蓝鲸','紫电','青竹','柠檬','桃子','星河','薄荷']
 const dt=tuning.dt
+export const nitroSpec={chargeSeconds:1.8,duration:1.55}
 const wrap=(n,len)=>n-len*Math.round(n/len)
 
 // Measure signed progress from the painted stripe, independently of the geometry seam.
@@ -71,8 +72,8 @@ export function createRace(track,player,options={}) {
   if(!['pure','team','solo'].includes(kind) || (kind!=='pure' && !opponents) ||
       (kind==='team' && opponents%2!==1)) throw Error('Invalid race mode or unequal teams')
   if(!Number.isInteger(opponents)||opponents<0||opponents>7) throw Error('Invalid grid size')
-  const drivers=[player]
-  for(let i=0;i<opponents;i++) drivers.push(createDriver(track))
+  const {humans=[],self=0}=options
+  const drivers=Array.from({length:opponents+1},(_,i)=>i===self?player:createDriver(track))
   const rows=drivers.map((driver,i)=>{
     const slot=i===0?opponents:i-1
     const start=track.arch-5-5.6*Math.floor(slot/2)-(slot%2)*1.2
@@ -80,8 +81,12 @@ export function createRace(track,player,options={}) {
     driver.finished=false
     const skill=difficulty==='mixed' ? (i*3+2)%5 : Number(difficulty)
     const team=kind==='team' ? (i%2?'blue':'red') : null
-    return {id:i,name:names[i],driver,team,skill,lastS:driver.state.s,score:progress(track,driver.state.s),
-      pilot:i?createPilot(track,i,skill):null,ghost:0, best:-Infinity, stalled:0}
+    const human=humans[i]
+    driver.look=human?.look
+    driver.state.burn=0
+    return {id:i,name:human?.name??names[i],driver,team,skill,
+      nitro:0,mode:human?.mode??mode,controls:{},lastS:driver.state.s,score:progress(track,driver.state.s),
+      pilot:i&&!human?createPilot(track,i,skill):null,ghost:0, best:-Infinity, stalled:0}
   })
   const order=rows.slice()
   function compare(a,b){
@@ -90,8 +95,9 @@ export function createRace(track,player,options={}) {
     return bb.distance-aa.distance || a.id-b.id
   }
   order.sort(compare)
-  const race={kind,winner:null,drivers,opponents:drivers.slice(1),rows,order,rank:order.indexOf(rows[0])+1,
-    phase:'countdown', countdown:3, elapsed:0, tick, recover}
+  const me=rows[self]
+  const race={kind,self,me,winner:null,drivers,opponents:drivers.filter(d=>d!==player),rows,order,rank:order.indexOf(me)+1,
+    phase:'countdown', countdown:3, elapsed:0, tick, recover, nitro}
   if(kind!=='pure') race.items=createItems(track,race,options)
   let remaining=Math.round(3/dt), steps=0
   function recordRescue(row) {
@@ -112,15 +118,23 @@ export function createRace(track,player,options={}) {
     row.best=-Infinity
     row.stalled=0
     if(race.items) row.hit=row.boost=row.slip=0
+    driver.state.burn=0
     row.ghost=1
     score.update(row.lastS,race.elapsed,true)
   }
-  function recover(){
-    if(race.phase!=='racing') return
-    player.recover()
-    recordRescue(rows[0])
+  function nitro(id=self) {
+    const row=rows[id]
+    if(kind!=='pure' || race.phase!=='racing' || row.driver.finished || row.nitro<1) return false
+    row.nitro--
+    row.driver.state.burn+=nitroSpec.duration
+    return true
+  }
+  function recover(id=self){
+    if(race.phase!=='racing' || rows[id].driver.finished) return
+    rows[id].driver.recover()
+    recordRescue(rows[id])
     order.sort(compare)
-    race.rank=order.indexOf(rows[0])+1
+    race.rank=order.indexOf(me)+1
   }
   function tick(raw={}) {
     if(race.phase==='done') return
@@ -134,12 +148,18 @@ export function createRace(track,player,options={}) {
     for(const row of rows) {
       const {driver,pilot}=row
       if(driver.finished) continue
-      row.intent=pilot ? pilot(driver,drivers) : assisted(track,driver,raw,mode)
+      const {state}=driver
+      state.burn=Math.max(0,state.burn-dt)
+      if(pilot && !state.burn && !state.grass && !state.drifting && state.speed>15) nitro(row.id)
+      row.intent=row.absent ? {brake:true} : pilot ? pilot(driver,drivers) :
+        assisted(track,driver,row===me?raw:row.controls,row.mode)
     }
     for(const row of rows) {
       const {driver,score}=row
       if(driver.finished) continue
-      driver.step(race.items ? race.items.apply(row,row.intent) : row.intent)
+      driver.step(race.items ? race.items.apply(row,row.intent)
+        : driver.state.burn>0 ? {...row.intent,turbo:true} : row.intent)
+      if(kind==='pure' && driver.state.charging && !driver.state.rescue) row.nitro+=dt/nitroSpec.chargeSeconds
       // Reversing can free an AI from a wall, but alternating drive and reverse
       // must not bypass recovery forever. Only AI with no forward progress qualify.
       if(row.pilot) {
@@ -161,10 +181,13 @@ export function createRace(track,player,options={}) {
       for(let j=0;j<i;j++) if(!drivers[j].finished && !rows[j].ghost) bump(drivers[i],drivers[j])
     }
     order.sort(compare)
-    race.rank=order.indexOf(rows[0])+1
+    race.rank=order.indexOf(me)+1
     // Finish times are interpolated before choosing the first car, including ties in a tick.
     if(!race.winner && order[0].driver.finished) race.winner=order[0]
-    if(player.finished) race.phase=kind==='team' && order.some(r=>!r.driver.finished) ? 'finishing' : 'done'
+    if(humans.length) {
+      // The host keeps simulating for the other drivers after crossing the line.
+      if(rows.every(r=>r.driver.finished || r.retired)) race.phase='done'
+    } else if(player.finished) race.phase=kind==='team' && order.some(r=>!r.driver.finished) ? 'finishing' : 'done'
   }
   return race
 }

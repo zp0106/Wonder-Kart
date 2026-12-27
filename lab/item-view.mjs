@@ -139,7 +139,7 @@ function props(scene) {
     eye=camera
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-    const player=race.rows[0].driver.body
+    const player=(race.me||race.rows[0]).driver.body
     const inverse=q.copy(player.quaternion).invert()
     // Match the chase camera's blind spot so that a passed prop or opponent
     // does not briefly cover the player's kart.
@@ -193,12 +193,13 @@ function props(scene) {
     }
     for(const {driver,id,team,shield,teamShield,hit,boost} of race.rows) {
       const body=driver.body, p=body.position
-      if(driver.finished || !visible(p,80,3) || id && behind(p)) continue
+      const rival=body!==player
+      if(driver.finished || !visible(p,80,3) || rival && behind(p)) continue
       const distance=center.copy(p).distanceTo(camera.position)
       if(team) {
         center.set(0,.08,1.622).applyQuaternion(body.quaternion).add(p)
-        const r=id?Math.max(.385,.021*distance):.28
-        if(id) center.set(p.x,p.y+2.1+r,p.z)
+        const r=rival?Math.max(.385,.021*distance):.28
+        if(rival) center.set(p.x,p.y+2.1+r,p.z)
         stamp(signs[team],center.x,center.y,center.z,r,r,r,camera.quaternion)
       }
       if(distance>48) continue

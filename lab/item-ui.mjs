@@ -54,7 +54,7 @@ export function createItemUI({use,swap}) {
   return race=>{
     const active=!!race?.items
     if(inventory.hidden===active) inventory.hidden=!active
-    const player=active?race.rows[0]:null
+    const player=active?race.me:null
     if(player?.team!==lastTeam) {
       lastTeam=player?.team
       team.hidden=!lastTeam

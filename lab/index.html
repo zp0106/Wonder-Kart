@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1885df">
-<title>奇趣飞车 · 欢乐草原道具赛</title>
+<title>奇趣飞车 · 家庭联机与彩虹海湾</title>
 <link rel="license" href="./NOTICES.txt">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./style.css">
@@ -26,7 +26,8 @@
       <span class="ribbon"><i></i>WONDER KART<i></i></span>
     </h1>
     <div class="launchActions">
-      <button id="race" disabled><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8z"/></svg>开始竞速<span class="stripes"></span></button>
+      <div class="startPair"><button id="race" disabled><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8z"/></svg>开始竞速<span class="stripes"></span></button>
+      <button id="family" disabled><svg viewBox="0 0 32 32"><circle cx="12" cy="10" r="5"/><path d="M2 27v-3a10 9 0 0 1 20 0v3M22 6a5 5 0 0 1 0 10m8 11v-3q0-6-6-7"/></svg>家庭联机</button></div>
       <div class="launchPair">
         <button id="start" disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2.5"/><path d="M2 10l8 1m4 0 8-1M12 15v7"/></svg>自由驾驶</button>
         <button id="garage" aria-label="装扮角色和赛车"><svg viewBox="0 0 40 40"><use href="#palette"/></svg>装扮</button>
@@ -37,8 +38,8 @@
       </div>
     </div>
   </section>
-  <span class="version">V0.0.4</span>
-  <div class="course"><i></i>欢乐草原</div>
+  <span class="version">V0.0.5</span>
+  <button class="course" id="route" aria-label="切换赛道"><i></i><span id="routeName">欢乐草原</span> ⇄</button>
   <p id="loading" role="status">正在载入赛道…</p>
 </main>
 <dialog id="workshop" aria-labelledby="garageTitle">
@@ -75,6 +76,7 @@
       <span id="driftLabel"></span>
       <div><i id="driftFill"></i></div>
     </div>
+    <button id="nitro" hidden aria-label="氮气加速 N"><svg viewBox="0 0 32 32"><path fill="#fff" stroke="none" d="M20 1 4 18h10l-3 13 17-19H18Z"/></svg><span>氮气</span><i></i></button>
     <div id="inventory" hidden>
       <button id="swapItem" aria-label="切换道具 C"><i></i><b><svg viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg></b><kbd>C</kbd></button>
       <button id="useItem" aria-label="使用道具 E"><i></i><b>用</b><kbd>E</kbd></button>
@@ -84,12 +86,12 @@
     <button data-act="brake">刹车</button>
     <button data-act="drive">油门</button>
   </div>
-  <div id="keys">WASD / 方向键 驾驶　·　Shift 漂移　·　X 倒车　·　R 复位　·　Esc 暂停</div>
+  <div id="keys">WASD / 方向键 驾驶　·　Shift 漂移　·　N 氮气　·　X 倒车　·　R 复位　·　Esc 暂停</div>
 </section>
 <dialog id="setup" class="racePanel" aria-labelledby="raceTitle">
   <div class="raceHeading">
     <h2 id="raceTitle">竞速设置</h2>
-    <span>欢乐草原 · 3 圈</span>
+    <label class="selectTrack"><select id="track" aria-label="比赛赛道"><option value="grass">欢乐草原</option><option value="bay">彩虹海湾</option></select> · 3 圈</label>
   </div>
   <div id="kinds" role="group" aria-label="比赛类型">
     <button data-kind="pure" aria-pressed="true"><svg viewBox="0 0 32 32"><path d="M6 29V5c9-5 13 5 22 0v15c-9 5-13-5-22 0" fill="white"/><path d="M6 6q3-2 7-1v7q-4-1-7 1zm7 6 7 2v7l-7-2zm7-6q4 1 8-1v7q-4 2-8 2z" stroke="none" fill="currentColor"/></svg>纯竞速</button>
@@ -146,6 +148,7 @@
   <label class="toggle"><input type="checkbox" id="mute"> 静音</label>
   <p>推荐横屏双手操作，左手转向，右手加速与刹车。停车后按住倒车键脱困。</p>
   <p>转弯时按住漂移键或 Shift，蓄能后松开触发小喷。</p>
+  <p>纯竞速漂移可以积攒氮气，蓄满后点闪电或按 N。主菜单右下角可切换自由驾驶赛道。</p>
   <p>道具赛按 C 切换、E 使用。手机点双箭头切换，点亮框图标使用。团队赛红菱形与蓝圆形分队，水炸弹和香蕉皮也会影响队友。</p>
   <p>电脑使用 WASD 或方向键，空格刹车，X 倒车，R 复位，Esc 暂停。</p>
   <p>点速度表查看性能，自由驾驶可切换 1、4、8 车压力测试。直线与联机实验请进入「技术测试」。</p>

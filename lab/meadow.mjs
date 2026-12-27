@@ -1,3 +1,4 @@
+import { coast, lighthouse } from './coast.mjs'
 import {
   BoxGeometry, BufferGeometry, CanvasTexture, Color, CylinderGeometry,
   DodecahedronGeometry, IcosahedronGeometry, Float32BufferAttribute, InstancedMesh,
@@ -49,6 +50,7 @@ function pavement(scene, track) {
     const divisions = jump && s > jump.start-3 && s < jump.end+1 ? 6 : 1
     for (let j = 0; j < divisions; j++) slices.push(track.at(s + step*j/divisions))
   }
+  const bay=track.id==='bay'
   const grass = [0xa9dd45, 0xa1d642, 0x90cf3a, 0x8dcc37]
   for (let i = 0; i < slices.length; i++) {
     const a = slices[i], b = slices[(i+1) % slices.length]
@@ -56,21 +58,45 @@ function pavement(scene, track) {
     const w = a.halfWidth, v = b.halfWidth
     // Subtle colour falloff towards the tarmac edges.
     const band = (l,r,u,t,color) => floor.quad(color,point(a,l),point(a,r),point(b,t),point(b,u))
-    band(-w+.72,w-.72,-v+.72,v-.72,0x61697b)
+    const bridge=bay && a.s>22 && a.s<104
+    band(-w+.72,w-.72,-v+.72,v-.72,bay ? bridge ? 0x465776 : 0x516b82 : 0x61697b)
+    if (bay && a.pier!==null && b.pier!==null) {
+      // Wooden pier joins the right verge. Feather the ends where the two
+      // ribbons meet so the primary lane and its markings remain legible.
+      const d=track.shortcut.halfWidth
+      const lo=Math.max(w-.3,a.pier-d), hi=Math.max(lo,a.pier+d)
+      const endLo=Math.max(v-.3,b.pier-d),endHi=Math.max(endLo,b.pier+d)
+      if(hi>lo || endHi>endLo) {
+        const plank=(left,right,nextLeft,nextRight,paint,y)=>marks.quad(paint,
+          point(a,left,y),point(a,right,y),point(b,nextRight,y),point(b,nextLeft,y))
+        plank(lo,hi,endLo,endHi,tile%2 ? 0xdb8a44 : 0xe49c56,.018)
+        plank(Math.max(lo,hi-.22),hi,Math.max(endLo,endHi-.22),endHi,0xfff5cc,.027)
+        if(a.pier>d+w) plank(lo,lo+.2,endLo,endLo+.2,0xfff5cc,.027)
+      }
+    }
     for (const side of [-1,1]) {
       const span = (l,r,u,t,color) => side > 0 ? band(l,r,u,t,color) : band(-r,-l,-t,-u,color)
       span(w-.72,w-.5,v-.72,v-.5,0x5c6376)
       span(w-.5,w-.32,v-.5,v-.32,snow)
       span(w-.32,w,v-.32,v,0x474e61)
-      span(w,w+.64,v,v+.64,tile % 2 ? red : cream)
+      span(w,w+.64,v,v+.64,tile % 2 ? bay ? 0x0dbfc9 : red : cream)
       span(w+.64,w+.79,v+.64,v+.79,0x688c46)
       const stripe = Math.floor(tile / 2) % 2
-      span(w+.79,track.rail,v+.79,track.rail,grass[stripe])
-      span(track.rail,17,track.rail,17,grass[2+stripe])
-      // Continue the bank out to the meadow under the elevated parts.
-      const edge = p => point(p, side*31, -p.y-.55)
-      if (side > 0) floor.quad(0x94d047,point(a,17),edge(a),edge(b),point(b,17))
-      else floor.quad(0x94d047,edge(a),point(a,-17),point(b,-17),edge(b))
+      if (bay) {
+        const sand=bridge ? (stripe ? 0xbde1df : 0xb5d9de) : (stripe ? 0xffdb85 : 0xffdf95)
+        span(w+.79,track.rail,v+.79,track.rail,sand)
+        span(track.rail,16,track.rail,16,cream)
+        const edge=p=>point(p,side*((p.s>22 && p.s<104)?16:20+1.85*Math.sin(p.s/7)), -p.y-1.4)
+        if(side>0) floor.quad(0xedb469,point(a,16),edge(a),edge(b),point(b,16))
+        else floor.quad(0xedb469,edge(a),point(a,-16),point(b,-16),edge(b))
+      } else {
+        span(w+.79,track.rail,v+.79,track.rail,grass[stripe])
+        span(track.rail,17,track.rail,17,grass[2+stripe])
+        // Continue the bank out to the meadow under the elevated parts.
+        const edge = p => point(p, side*31, -p.y-.55)
+        if (side > 0) floor.quad(0x94d047,point(a,17),edge(a),edge(b),point(b,17))
+        else floor.quad(0x94d047,edge(a),point(a,-17),point(b,-17),edge(b))
+      }
 
       const inRamp = track.jump && a.s > track.jump.start-2 && a.s < track.jump.lip+1
       if (tile % 3 === 0 && !inRamp && Math.abs(a.s-track.arch) > 3) {
@@ -84,7 +110,7 @@ function pavement(scene, track) {
         floor.quad(color,point(p,front,bottom),point(p,front,top),point(q,front,top),point(q,front,bottom))
       }
       edgeBand(-.06,.14,navy)
-      edgeBand(.14,.77, inRamp ? yellow : Math.floor(tile/2) % 2 ? aqua : cream)
+      edgeBand(.14,.77, inRamp ? yellow : bridge ? 0xf45150 : Math.floor(tile/2) % 2 ? aqua : cream)
       edgeBand(.77,.89,snow)
       const left = Math.min(front,back), right = Math.max(front,back)
       floor.quad(cream,point(a,left,.89),point(a,right,.89),point(b,right,.89),point(b,left,.89))
@@ -107,6 +133,18 @@ function pavement(scene, track) {
           const u = s-Math.abs(a)*.35, v = s-Math.abs(b)*.35
           marks.quad(yellow,roadAt(u,a,.008),roadAt(v,b,.008),roadAt(v+.78,b,.008),roadAt(u+.78,a,.008))
         }
+      }
+    }
+  }
+  if (bay) {
+    for(const s of [85,93,101,125,146,168,182,188]){
+      const center=track.at(s).pier
+      for (const side of [-1,1]) {
+        const skew=s<103?.82:s>180?-.78:0
+        const half=[roadAt(s-.88,center+side*1.1-skew*.88,.045),
+          roadAt(s,center,.045),roadAt(s+.78,center+skew*.78,.045),
+          roadAt(s-.1,center+side*1.1-skew*.1,.045)]
+        marks.quad(cream,...(side>0?half.reverse():half))
       }
     }
   }
@@ -191,7 +229,8 @@ export function meadow(scene, track) {
   const shrub = new IcosahedronGeometry(1,0)
   const dome = new SphereGeometry(1,10,5)
   const {add,finish} = instances(scene)
-  add(box,0x96d73f,0,-1,0,1100,1,1100)
+  const bay=track.id==='bay'
+  if(!bay) add(box,0x96d73f,0,-1,0,1100,1,1100)
   const plinth = track.rail + .7
   const start = track.at(track.arch)
   banner(scene,start)
@@ -256,10 +295,16 @@ export function meadow(scene, track) {
     }
   }
 
+  const kit={box,tube,cone,ball,shrub,dome,add,local,rand}
+  if(bay) coast(kit,track)
+  else {
+    // The same harbour beacon is visible across the divide on both circuits.
+    lighthouse(kit,track.at(608,-47))
+  }
   // Two rings of hills. Radius is constrained by the nearest section, not
   // just the section used to place a hill, so the S-bend remains clear.
   const hills = [0x31aa78,0x81c846,0x70bd44,0x38b260]
-  for (const side of [-1,1]) {
+  if(!bay) for (const side of [-1,1]) {
     for (let s = 0; s < track.length; s += side < 0 ? 12 : 32) {
       const p = track.at(s,side*(43+17*rand()))
       const space = track.nearest(p.x,p.z)

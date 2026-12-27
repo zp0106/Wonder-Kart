@@ -1,4 +1,4 @@
-import { Scene, Fog, WebGLRenderer, PerspectiveCamera, HemisphereLight, DirectionalLight, CanvasTexture, SRGBColorSpace } from 'three'
+import { Group, Scene, Fog, WebGLRenderer, PerspectiveCamera, HemisphereLight, DirectionalLight, CanvasTexture, SRGBColorSpace } from 'three'
 import { meadow } from './meadow.mjs'
 import { createKarts } from './kart-view.mjs'
 import { previews } from './models.mjs'
@@ -21,10 +21,24 @@ export function createView(canvas,track,limit) {
   const sun=new DirectionalLight(0xfff5d2,2.02)
   sun.position.set(-10,17,8)
   scene.add(sun)
-  const animate=meadow(scene,track)
+  const worlds=new Map()
   const pose=createKarts(scene)
-  const items=createItemView(scene,track)
-  const follow=chase(camera,track,limit)
+  let animate,items,follow
+  function select(route) {
+    track=route
+    let world=worlds.get(track)
+    if(!world) {
+      const group=new Group()
+      scene.add(group)
+      world={group,animate:meadow(group,track),items:createItemView(group,track)}
+      worlds.set(track,world)
+    }
+    for(const w of worlds.values()) w.group.visible=w===world
+    animate=world.animate
+    items=world.items
+    follow=chase(camera,track,limit)
+  }
+  select(track)
   function resize() {
     camera.aspect=innerWidth/innerHeight
     camera.updateProjectionMatrix()
@@ -52,5 +66,5 @@ export function createView(canvas,track,limit) {
     if(typeof animate==='function') animate(seconds)
     renderer.render(scene,camera)
   }
-  return {draw,resize,customize:pose.customize,previews:()=>previews(renderer)}
+  return {draw,resize,select,customize:pose.customize,previews:()=>previews(renderer)}
 }

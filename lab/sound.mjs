@@ -8,7 +8,8 @@ const cues = {
   rocket:[340,1250,.3,.11,.38], water:[680,115,.25,.16,.16],
   banana:[445,260,.11,.14,.04], shield:[390,810,.28,.16,.12],
   team:[425,1160,.32,.15,.14], boost:[130,630,.32,.13,.43],
-  hit:[245,55,.24,.21,.39], block:[1480,680,.18,.14,.18]
+  hit:[245,55,.24,.21,.39], block:[1480,680,.18,.14,.18],
+  landed:[625,1870,.22,.2,.05], slip:[1250,145,.47,.14,.33]
 }
 
 function buildGraph(ctx) {
@@ -76,7 +77,30 @@ function buildGraph(ctx) {
     gain.setValueAtTime(0, t + duration)
   }
 
+  // Dedicated alarm so an immediate pickup or item release cannot silence the warning.
+  const alarm = ctx.createOscillator()
+  alarm.type = 'triangle'
+  const alert = channel(alarm)
+  alarm.start()
   function item(type) {
+    if (type==='warning') {
+      const t=ctx.currentTime
+      alarm.frequency.cancelScheduledValues(t)
+      alert.cancelScheduledValues(t)
+      for (const offset of [0,.17,.45]) {
+        const start=t+offset
+        alarm.frequency.setValueAtTime(880,start)
+        alarm.frequency.exponentialRampToValueAtTime(1350,start+.07)
+        alert.setValueAtTime(0,start)
+        alert.linearRampToValueAtTime(.26,start+.012)
+        alert.exponentialRampToValueAtTime(.0001,start+.13)
+      }
+      return
+    }
+    if (type==='block') {
+      alert.cancelScheduledValues(ctx.currentTime)
+      alert.setTargetAtTime(0,ctx.currentTime,.012)
+    }
     if (!Array.isArray(cues[type])) return
     const [from,to,length,level,air] = cues[type]
     const t = ctx.currentTime
@@ -127,7 +151,7 @@ function buildGraph(ctx) {
     gain.setValueAtTime(gain.value, t)
     gain.linearRampToValueAtTime(volume, t + .016)
     if (!volume) {
-      for (const param of [scrub, crunch, thud, blast, tone, breath]) {
+      for (const param of [scrub, crunch, thud, blast, tone, breath, alert]) {
         param.cancelScheduledValues(t + .016)
         param.setValueAtTime(0, t + .016)
       }
@@ -174,5 +198,5 @@ export function createSound() {
   function item(type) {
     if (active && volume>0 && ctx.state==='running') graph.item(type)
   }
-  return { unlock, setVolume, update, pause, item }
+  return { unlock, setVolume, update, pause, item, context:()=>ctx }
 }

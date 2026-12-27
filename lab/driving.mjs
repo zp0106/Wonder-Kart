@@ -129,7 +129,7 @@ export function createDriver(track, t = tuning) {
       w.raycastResult.reset()
     }
     Object.assign(state,{
-      s:p.s, offset, grass:Math.abs(offset)>p.halfWidth, speed:0, grounded:true,
+      s:p.s, offset, grass:!p.onShortcut && Math.abs(offset)>p.halfWidth, speed:0, grounded:true,
       bias:0, drifting:false, slip:0, charge:0, boost:0, impact:0, landing:0, rescue:''
     })
     rescue.clear(p.s)
@@ -202,7 +202,7 @@ export function createDriver(track, t = tuning) {
     state.s = road.s
     state.offset = road.offset
     state.grounded = grounded
-    state.grass = Math.abs(road.offset)>road.halfWidth
+    state.grass = !road.onShortcut && Math.abs(road.offset)>road.halfWidth
     body.vectorToWorldFrame(localRight,right)
     measureSlip(state,body.velocity.dot(right),body.angularVelocity.y,t)
     const reason = rescue.observe(t.dt,road,body,grounded,target !== 0)

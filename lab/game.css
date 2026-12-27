@@ -272,3 +272,31 @@
 @media(max-aspect-ratio:93/100){
   #inventory{bottom:calc(100% + var(--key) + 24px);right:6px}
 }
+
+/* One-click solo and family entrances, with an independent course selector. */
+.startPair{display:grid;grid-template-columns:1fr 1fr;gap:5%}
+.startPair button,.startPair #race{min-width:0;font-size:clamp(14px,1.1em,26px);padding:0;gap:.24em;height:max(3.15em,44px)}
+.startPair #race .stripes{display:none}
+.startPair svg{width:1.3em;height:1.3em;stroke-width:3}
+#family{border-color:white;background:linear-gradient(#8e65ff,#5c34cc);box-shadow:0 .21em #242354}
+.game .course{padding:0 14px;height:42px;font-size:clamp(14px,2.3vmin,20px);border-radius:18px;box-shadow:0 3px #041e49;background:#112950ec}
+.selectTrack{color:#ffdd55;font-weight:900;white-space:nowrap}
+#track{height:34px;padding:0 6px;border:1px solid #bde9ff80;border-radius:10px;background:#0a2b57;color:white;font:700 15px system-ui;touch-action:manipulation}
+.pads #nitro{position:absolute;bottom:calc(100% + 12px);right:calc(var(--key) + 14px);width:calc(1.34 * var(--key));height:max(42px,calc(.83 * var(--key)));border-radius:16px;box-shadow:0 4px #071e50;overflow:hidden;background:linear-gradient(90deg,#0271fa var(--fill),#102951e6 var(--fill));gap:1px;font-size:max(13px,calc(.22 * var(--key)))}
+#nitro svg{width:26%}
+.pads #nitro.ready{border-color:#ffcf28;background:linear-gradient(#12d7e3,#0268e3);box-shadow:0 3px #b97900,0 0 10px #ffe148}
+.pads #nitro.firing{background:linear-gradient(#ff8536,#e7332b)}
+#nitro i{position:absolute;bottom:3px;left:5%;width:var(--fill);max-width:90%;height:3px;background:#7fffff}
+@media(max-aspect-ratio:93/100){
+ .pads #nitro{bottom:calc(100% + var(--key) + 22px);right:4px}
+ .game .course{height:37px;bottom:max(env(safe-area-inset-bottom),8px)}
+ .launchActions{bottom:calc(var(--bottom) + 42px)}
+}
+@media(max-height:375px) and (orientation:landscape){
+ .launchActions{width:100%;gap:10px}
+ .launch{top:48%;--w:max(210px,min(41vw,64vh))}
+ .launch h1{font-size:.82em;margin-bottom:1.29em}
+ .version{font-size:11px;bottom:6px}
+ .game .course{bottom:6px;height:36px}
+}
+@media(max-width:370px){.selectTrack{font-size:12px}#track{font-size:13px}}

@@ -1,0 +1,12 @@
+2026-12-26T19:49:51.605438+00:00 Chromium 156.0.8078.79 SwiftShader http://127.0.0.1:5188
+Same cloud host, two browser contexts, desktop 720x396 and simulated touch 680x336
+CHECK open host
+CHECK open guest
+CHECK create and join with distinct seats
+CHECK configure and ready both players
+PASS grass pure 3 cars, host and guest, independently authenticated contexts
+CHECK guest brake travels to host, release and both cars advance
+PASS brake received by host, guest held near grid
+state both moving game clock skew (s) 0.0 max distance skew (m) 0.0
+guest control echo age (ms, includes sampling and rendering) 15
+PASS no browser exceptions; not a physical-device or geographic test

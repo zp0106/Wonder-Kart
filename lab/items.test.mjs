@@ -100,11 +100,16 @@ test('tracking follows an enemy across the seam, skips allies, shield absorbs ex
   enemy.shield=2
   fire('rocket')
   assert.equal(items.objects[0].target,enemy)
-  step(20)
+  assert.ok(events.some(e=>e[1]==='warning' && e[0]===enemy.id))
+  enemy.shield=0
+  step(96)
+  assert.equal(enemy.hit,0)
+  enemy.shield=2 // The defender can still react 1.6 s after lock-on.
+  step(10)
   assert.equal(enemy.shield,0)
   assert.equal(enemy.hit,0)
   assert.ok(events.some(e=>e[1]==='block'))
-  fire('rocket');step(16)
+  fire('rocket');step(105)
   assert.ok(enemy.hit>0)
   assert.equal(ally.hit,0)
   place(0,30); place(1,20);fire('rocket')

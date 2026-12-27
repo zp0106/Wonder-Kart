@@ -1,5 +1,5 @@
 """Chromium tests of the built game under /Wonder-Kart/. No room server or CDN.
-Run after npm run build. Optional positional cases: touch desktop tablet stress loop race drift inventory team. Set WK_SOAK=1 for a ten-minute loop.
+Run after npm run build. Optional positional cases: touch desktop tablet stress loop race drift inventory team nitro. Set WK_SOAK=1 for a ten-minute loop.
 Set CAPTURE to a directory for PNG evidence. Touch and safe areas are emulated.
 """
 import argparse
@@ -588,7 +588,32 @@ def team_case(page):
           page.locator('#resultTime').inner_text(),'phase',r['phase'],'remaining simulation advanced',round(end['elapsed']-r['elapsed'],2))
 
 
-CASES = dict(inventory=(LANDSCAPE,inventory_case), team=(LANDSCAPE,team_case), race=(LANDSCAPE,race_case), drift=(LANDSCAPE,drift_case), loop=(LANDSCAPE, loop_case), touch=(LANDSCAPE, touch_case), desktop=((1280,720), desktop_case),
+def nitro_case(page):
+    page.locator('#route').tap()
+    wait(page,"k.track==='bay'")
+    page.locator('#start').tap()
+    wait(page,"!k.race && !k.paused && k.track==='bay'")
+    assert not page.locator('#nitro').is_visible()
+    page.locator('#pause').tap()
+    page.locator('#home').tap()
+    page.locator('#race').tap()
+    page.locator('[data-kind=pure]').tap()
+    page.locator('#track').select_option('grass')
+    page.locator('#assist').select_option('child')
+    page.locator('#opponents').select_option('0')
+    page.locator('#go').tap()
+    wait(page,"k.track==='grass' && k.race?.nitro>=1")
+    assert page.locator('#nitro').is_visible()
+    page.keyboard.press('n')
+    wait(page,'k.burn>0')
+    print('PASS bay free drive, switch to grass, pure drift and keyboard nitro')
+    wait(page,'k.burn===0 && k.race.nitro>=1')
+    page.locator('#nitro').tap()
+    wait(page,'k.burn>0')
+    print('PASS second natural charge and touch nitro')
+
+
+CASES = dict(nitro=(LANDSCAPE,nitro_case), inventory=(LANDSCAPE,inventory_case), team=(LANDSCAPE,team_case), race=(LANDSCAPE,race_case), drift=(LANDSCAPE,drift_case), loop=(LANDSCAPE, loop_case), touch=(LANDSCAPE, touch_case), desktop=((1280,720), desktop_case),
              tablet=((768,1024), tablet_case), stress=(LANDSCAPE, stress_case))
 
 
@@ -623,7 +648,7 @@ def run(browser, origin, case):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('cases', nargs='*', help='inventory team race drift loop touch desktop tablet stress (default all)')
+    parser.add_argument('cases', nargs='*', help='nitro inventory team race drift loop touch desktop tablet stress (default all)')
     args = parser.parse_args()
     with TemporaryDirectory() as root, sync_playwright() as pw:
         app = Path(root) / 'Wonder-Kart'

@@ -1,7 +1,7 @@
 // Track coordinates use horizontal arc length s in metres. A positive offset is
 // to the driver's right. Positive turn angles in the layout turn right.
 export const grassland = {
-  name: '欢乐草原',
+  id: 'grass', name: '欢乐草原',
   // [straight length] or [radius, turn degrees]. The closing two straights
   // are calculated from the tangent positions, without a gap at the seam.
   legs: [[66], [44, 90], [14], [40, 53], [40, -53], [11], [41, 90],
@@ -20,6 +20,28 @@ export const grassland = {
   boxRows:[52,167,300,409,552],
   checkpoints: [.25,.5,.75], // ordered fractions of a lap after the checkered stripe
   mills: [[39,-23], [163,26], [312,-29], [453,24], [548,-24]]
+}
+
+// The inner pier is a second road within the same cross-sections. Its tighter
+// radius is shorter in world space but it passes all the normal timing gates.
+export const rainbowBay = {
+  id:'bay', name:'彩虹海湾',
+  legs:[[105],[51,110],[38,-65],[37,45],[25],[41,90],[26],
+    [39,56],[37,-56],[65],[41,90],['toX',40],[40,90],['toZ',0]],
+  halfWidth:5.9, rail:15,
+  widen:[[223,384,.75],[392,490,.68],[580,660,.48]],
+  hills:[[34,104,3.55],[231,363,3.7],[458,585,5.1]],
+  shortcut:{start:70,split:120,merge:172,end:221,offset:11.1,halfWidth:3.4},
+  obstacles:[123,137,151,165].map(s=>({s,offset:6.84,radius:.41})),
+  resetSpacing:15, arch:17, boxRows:[40,151,270,390,506,633],
+  checkpoints:[.185,.5,.75],
+  mills:[[615,-39],[649,-42],[681,-46]]
+}
+
+function branch(s, def) {
+  if (!def || s < def.start || s > def.end) return null
+  const t = Math.min(1,(s-def.start)/(def.split-def.start),(def.end-s)/(def.end-def.merge))
+  return def.offset*t*t*(3-2*t)
 }
 
 function project(leg, d) {
@@ -78,7 +100,9 @@ export function buildTrack(config) {
     const { x, z, yaw } = project(leg, s - leg.s)
     let halfWidth = config.halfWidth
     for (const extra of config.widen) halfWidth += bump(s, extra)
+    const pier=branch(s,config.shortcut)
     return {
+      pier, onShortcut:pier!==null && Math.abs(offset-pier)<=config.shortcut.halfWidth,
       s, offset, x: x + offset * Math.cos(yaw), z: z - offset * Math.sin(yaw),
       y: elevation(s), yaw, slope: (elevation(s + 0.01) - elevation(s - 0.01)) / 0.02,
       halfWidth, rail: config.rail, curvature: leg.k
@@ -114,3 +138,4 @@ export function buildTrack(config) {
 }
 
 export const track = buildTrack(grassland)
+export const bay = buildTrack(rainbowBay)
