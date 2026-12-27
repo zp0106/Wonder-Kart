@@ -1,5 +1,6 @@
 import {characters,bodies,colors,outfits,skins} from './models.mjs'
 import {prices,owns} from './collection.mjs'
+import {wishList} from './wish.mjs'
 import {motors} from './motors.mjs'
 
 const el=id=>document.getElementById(id)
@@ -32,7 +33,24 @@ function comparison(key,i,current) {
   }
 }
 
-export function createStore(wallet,previews,refresh) {
+export function createStore(wallet,previews,refresh,storage) {
+  const wishes=wishList(storage)
+  const wish=el('wish'),find=el('findWish')
+  function progress(){
+    const target=wishes.read(wallet.state)
+    if(!target)return ''
+    const {key,i,price,short}=target
+    return '💛 '+catalog[key][i]+' · '+wallet.state.coins+' / '+price+' 金币 · '+(short?'还差 '+short:'够啦！可去商店购买')
+  }
+  find.onclick=()=>{
+    const goal=wishes.read(wallet.state)
+    if(goal)tab(goal.key==='outfit'?'skin':goal.key,goal)
+  }
+  wish.onclick=()=>{
+    const {key,i}=current
+    wishes.save(wish.getAttribute('aria-pressed')==='true'?null:{key,i})
+    show(current)
+  }
   const store=el('store'),confirm=el('confirmOrder')
   let current,department,buttons
   function show(product,message='') {
@@ -45,6 +63,17 @@ export function createStore(wallet,previews,refresh) {
     comparison(key,i,wallet.state.look.body)
     el('shopStatus').textContent=message || wallet.warning || (owned?
       (cost?'已拥有':'免费'):(short>0?'还差 '+short+' 金币，参加比赛赢金币':'用比赛金币购买'))
+    const goal=wishes.read(wallet.state)
+    const selected=goal?.key===key && goal.i===i
+    find.hidden=!goal
+    find.title=progress()
+    wish.hidden=owned
+    wish.setAttribute('aria-pressed',String(selected))
+    wish.textContent=(selected?'💛 取消目标':goal?'♡ 换为目标':'♡ 设为目标')+(wishes.session?' · 临时':'')
+    if(!owned && !message && !wallet.warning)
+      el('shopStatus').textContent=short>0?'还差 '+short+' 金币':'还差 0 金币 · 已攒够'
+    for(const entry of buttons)
+      entry.btn.classList.toggle('wished',entry.key===goal?.key && entry.i===goal.i)
     const buy=el('purchase')
     buy.disabled=owned || (!owned && short>0)
     buy.textContent=using?'✓ 已装备':owned?'✓ 已拥有':cost+' 金币购买'
@@ -109,5 +138,5 @@ export function createStore(wallet,previews,refresh) {
     store.showModal()
     store.scrollTop=0
   }
-  return {close(){confirm.close();store.close()}}
+  return {progress,close(){confirm.close();store.close()}}
 }

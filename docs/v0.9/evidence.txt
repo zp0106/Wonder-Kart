@@ -1,0 +1,114 @@
+V0.9 • lab • Node / local deterministic scenarios, no production data
+v24.22.3
+node --test --test-concurrency=2 oasis.test.mjs oasis-rules.test.mjs collection.test.mjs devices.test.mjs sync.test.mjs net/profile.test.mjs hit-view.test.mjs menu-preview.test.mjs sound.test.mjs
+✔ All five rates, mixed, human-only, team victory and non-finishes (1.406332ms)
+✔ Persistent receipt across reload, concurrent tabs, no free coins on rematch (1.978095ms)
+✔ Migration, ownership, prices, equipment, all cosmetics, double buy and insufficient funds (61.795517ms)
+✔ Write error or unreadable wallet does not commit a debit or replace the save (0.563017ms)
+✔ 心愿独立于旧档，结算进度不扣款、不换装 (0.614735ms)
+pad vs control, m/s and activations [ 28.576843564579157, 1 ] [ 25.109354399343598, 0 ]
+rock 20 m/s -> 4.998834320358024
+crate 20 m/s -> 13.408306100877018
+crate 20 m/s -> 13.333893895737535
+gate 20 m/s -> 4.972820541848515
+rock 20 m/s -> 4.999374770998596
+✔ automatic boost outpaces the same straight and cannot stack (732.75187ms)
+✔ obstacles, respawn and authority replication (696.916538ms)
+✔ two human seats, defensive shield and reciprocal hits on canyon (1504.058164ms)
+✔ 卡丁车和轮胎同步翻转、旋转与打滑，友伤按实际时长播放，物理与镜头锚点不移动 (4.544119ms)
+✔ 本人和对手的六种受击特效可见，受击结束后清除 (175.528601ms)
+✔ menu kart and wheels clear the road: 欢乐草原 portrait (374.74936ms)
+✔ menu kart and wheels clear the road: 欢乐草原 landscape (11.732801ms)
+✔ menu kart and wheels clear the road: 风车牧场 portrait (14.734314ms)
+✔ menu kart and wheels clear the road: 风车牧场 landscape (12.606673ms)
+✔ menu kart and wheels clear the road: 彩虹海湾 portrait (74.315456ms)
+✔ menu kart and wheels clear the road: 彩虹海湾 landscape (41.296768ms)
+✔ menu kart and wheels clear the road: 海港码头 portrait (61.644094ms)
+✔ menu kart and wheels clear the road: 海港码头 landscape (10.516557ms)
+✔ menu kart and wheels clear the road: 落日峡谷 portrait (11.114933ms)
+✔ menu kart and wheels clear the road: 落日峡谷 landscape (11.761891ms)
+✔ menu kart and wheels clear the road: 绿洲飞跃 portrait (11.240114ms)
+✔ menu kart and wheels clear the road: 绿洲飞跃 landscape (14.479927ms)
+✔ room aliases preserve text, punctuation and emoji, fallback instead of blocking a seat (9.98509ms)
+✔ room appearance handles legacy saves, cross-body wraps, bound outfits and no tuning input (2.558304ms)
+reward vs normal m/s 39.020681557157125 31.948314826988643
+quicksand vs dry m/s 12.629807450107354 26.42203219075006
+✔ gate count, reverse, rescue, last lap once and free drive (34.584579ms)
+✔ real jump reward vs identical ramp with reward disabled, midair rescue and bounce (1797.681742ms)
+✔ quicksand costs speed, tyre particles only on surface and grounded (228.792327ms)
+{
+  mainLength: 1109.1943776995395,
+  passes: 3,
+  lines: [ Set(2) { 'main', 'cut' }, Set(1) { 'cut' }, Set(1) { 'main' } ],
+  awards: [ 130, 46, 39 ],
+  length: 1085.4097487008335,
+  main: Set(2) { 0, 2 },
+  cut: Set(2) { 1, 0 },
+  pads: Set(3) { 1, 2, 0 },
+  tricks: [ 3, 3, 3 ],
+  surfaces: Set(3) { 'road', 'puddle', 'quicksand' },
+  resets: 0,
+  flights: 34,
+  times: [ 100.97209374122171, 111.02271215926424, 112.3344507123771 ]
+}
+✔ 三圈、主路、近道与特技快照 (19425.186216ms)
+✔ sound waits for unlock, reuses the graph and respects mute, pause and volume (10.852086ms)
+✔ engine revs with speed, tire noise requires ground, impact and landing differ (1.981907ms)
+✔ closed or unavailable audio can retry without leaking a partially built context (4.994218ms)
+✔ drift scrub follows charge and grounded state, boost decays and mutes (2.044829ms)
+✔ item sweeps reuse the unlocked graph, stop on pause and respect mute (6.395278ms)
+✔ attacker, victim, skid, defense and warning each produce distinct cues (1.228348ms)
+nitro uses 3 short boost steps 169 charge during nitro 205 peak km/h 149.0078732079505
+8 seats, 20 recent cues, sample bytes 5274
+matched launch after 1s m/s normal vs nitro 9.416513584880162 20.8964468269164
+nitro powered frames at 60 Hz 207
+✔ pure racing banks drift independently of short boosts and allows consecutive releases (862.775543ms)
+✔ replicas retain official standings, exact clocks and independent slots on all six tracks (8742.162088ms)
+✔ eight human grid on the bay fits a family frame, including recent effects (1193.382002ms)
+✔ nitro lasts 3.45 s and outpaces ordinary full throttle with the same kart (115.647658ms)
+ℹ tests 38
+ℹ suites 0
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22813.577423
+Compared to 3a082cc (old track.mjs) at 1 m intervals
+PASS track 645.7785490788758 configuration, reset points and 1 m samples -11/0/11
+PASS ranch 861.7918380616827 configuration, reset points and 1 m samples -11/0/11
+PASS bay 766.3793833026842 configuration, reset points and 1 m samples -11/0/11
+PASS harbor 911.6540614248954 configuration, reset points and 1 m samples -11/0/11
+PASS canyon 864.6349521442783 configuration, reset points and 1 m samples -11/0/11
+Chromium / SwiftShader, synthetic wallet, localhost, qa/oasis.py before final icon changes
+store [] [['store', 0, 0]]
+{"coins":100,"owned":["body:3","body:9"],"paid":["old"],"look":{"character":1,"body":3,"color":2,"skin":0,"outfit":0}}
+pick [] [['setup', 0, 0]]
+wide [] [['setup', 0, 0]]
+drive [] []
+jump [] []
+PASS ['oasis', 160.1377530216521, 'trick', 5.733333333333333]
+Final selection UI, 390 x 844 and 844 x 390, horizontal and vertical dialog overflow in pixels
+pick [] [['setup', 0, 0]]
+wide [] [['setup', 0, 0]]
+PASS six cards and revised icons
+python -B automation/pages.py --output (temporary directory)
+2026-12-27T12:16:08.418629+00:00 loopback HTTPS with temporary test CA
+200 /Wonder-Kart/ 13143 B e46b90cb53567d40f4a5d577ffeaa4bdcfb4d5de84b48d45d830cba22362a474
+200 /Wonder-Kart/NOTICES.txt 5988 B 91ac223c5a14fec415c57a4b9cecab085d73dde5f3c1463e0ca5dc75f7cd3d74
+200 /Wonder-Kart/app.js?v=802dc5486f89 2491 B 802dc5486f89f81270b50149db59894f740d66abe396c7b2440b64cc741c9996
+200 /Wonder-Kart/style.css?v=f489420ef586 50805 B f489420ef586d7be7247cb47aca8d2fbe9f7dd07a32bf5a415c125c5399bbabd
+200 /Wonder-Kart/?lab=1 13143 B e46b90cb53567d40f4a5d577ffeaa4bdcfb4d5de84b48d45d830cba22362a474
+200 /Wonder-Kart/family-connect.html 2318 B 6ba0dee5c9dbb08d468dbc40a48bfba3957fec97db615773771d74ba160a4214
+200 /Wonder-Kart/family-gate.js 6729 B 4cbeba67ce32ec397a7ec7f5696a72ae2cbaa89ac0757e84d73faefd7b3281d0
+200 /Wonder-Kart/family-peer.js 86909 B 95f57b9e94e1b96c829145b3f3ef0d04b332c9bda0567e144bed70d13712e3d0
+200 /Wonder-Kart/verified-link.js 1523 B eae3e349d7e774c0dfd4abd58bcd091bf2f40992dc868e2adde6c254c4f7feee
+200 /Wonder-Kart/wk-DRGNXAHT.js 179879 B 38561651c5befdf1263944ea29033c515f99067f5a353b4667c62a82c178c111
+200 /Wonder-Kart/wk-H4NK32VE.js 14425 B 1d9970c02121d9186300e15f9fe71d4f3da6d9aba51818b0874f9ea63031312c
+200 /Wonder-Kart/wk-OWZXNGBF.mp3 771805 B 897f7cb73b7e2b9a92738b801dbf4a2247feee04e5fda466ba1e7068dbc828cb
+200 /Wonder-Kart/wk-SO3HLKUZ.mp3 207350 B 2e478a88563da75eab92c87c9d034c5355910a0cc496081929e12f4d354925db
+200 /Wonder-Kart/wk-TIIAKX2D.mp3 149252 B 93e9e956114f984fd0881d76097bacff9e675f7289ee0e5e39fff07a656d5341
+200 /Wonder-Kart/wk-W2XZNVQV.js 637748 B a6d8833b3446d3857a82fefc9a201585f8e48eb5d39ba22ab85a803190b64e5f
+200 /Wonder-Kart/wk-XKZBB24M.mp3 114308 B a0413cc90aa8dfd4887823fbddeda7aa4fee945d3209d2020763ed511805eefd
+Verified packaged files 15
+PASS project subpath, snapshot 7d5b381020933977907ee2ac91658ee17dfca34ed0a1b727d6ef3a9337fc7c5e

@@ -117,6 +117,7 @@ export function createPilot(track,index,skill) {
         if(track.strips) {
           const surface=track.at(k.s+18,option).surface
           if(surface==='wet') cost+=7
+          if(surface==='quicksand' && skill>=2) cost+=3
           if(surface==='launch' && skill>=2) cost-=3
         }
         for(const t of traffic) {

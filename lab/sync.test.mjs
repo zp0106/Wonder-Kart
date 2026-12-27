@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {track,bay,ranch,harbor,canyon} from './track.mjs'
+import {track,bay,ranch,harbor,canyon,oasis} from './track.mjs'
 import {createDriver} from './driving.mjs'
 import {createRace,nitroSpec} from './race.mjs'
 import {snapshot,receiveFrame,smooth} from './sync.mjs'
@@ -30,9 +30,9 @@ test('pure racing banks drift independently of short boosts and allows consecuti
   assert.ok(spent>=2 && short && chargeDuringBurn && peak>118)
 })
 
-test('replicas retain official standings, exact clocks and independent slots on all five tracks',()=>{
+test('replicas retain official standings, exact clocks and independent slots on all six tracks',()=>{
   const humans=[{name:'A',mode:'expert'},{name:'B',mode:'child'}]
-  for(const route of [track,bay,ranch,harbor,canyon]) for(const kind of ['pure','solo','team']){
+  for(const route of [track,bay,ranch,harbor,canyon,oasis]) for(const kind of ['pure','solo','team']){
     const options={humans,opponents:1,kind}
     const host=createRace(route,createDriver(route),options)
     const guest=createRace(route,createDriver(route),{...options,self:1})

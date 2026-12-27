@@ -1,3 +1,4 @@
+import {oasisScenery} from './oasis.mjs'
 import { coast, lighthouse } from './coast.mjs'
 import { harborDocks } from './harbor.mjs'
 import { ranchFields, barn } from './ranch.mjs'
@@ -92,7 +93,13 @@ function pavement(scene, track) {
       const {lo,hi,surface}=zone
       const patch=(l,r,color,y)=>marks.quad(color,
         point(a,l,y),point(a,r,y),point(b,r,y),point(b,l,y))
-      if(surface==='sand') patch(lo,hi,tile%2?0xe9ad57:0xffc777,.021)
+      if(surface==='puddle'){
+        patch(lo,hi,tile%2?0x39c7db:0x56d8e2,.022)
+        patch(lo+.4+(tile%3),lo+1.9+(tile%3),0xc2fffa,.03)
+      } else if(surface==='quicksand'){
+        patch(lo,hi,tile%2?0xd28332:0xf2b24c,.02)
+        patch(hi-1.7-(tile%4),hi-.8-(tile%4),0xa55b23,.03)
+      } else if(surface==='sand') patch(lo,hi,tile%2?0xe9ad57:0xffc777,.021)
       else if(surface==='wet'){
         patch(lo,hi,tile%3 ? 0x479dc1 : 0x4595c1,.019)
         const x=lo+.63*(tile%4)
@@ -342,7 +349,8 @@ export function meadow(scene, track) {
 
   const kit={box,tube,cone,ball,shrub,dome,add,local,rand}
   const ranch=track.id==='ranch'
-  if(track.id==='canyon'){
+  if(track.id==='oasis') oasisScenery(kit,track,lighthouse)
+  else if(track.id==='canyon'){
     lighthouse(kit,track.at(42,-46))
     for(let s=0;s<track.length;s+=13) for(const side of [-1,1]){
       const p=track.at(s,side*(22+rand()*6))

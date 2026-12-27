@@ -1,3 +1,4 @@
+import {stunt} from './stunt.mjs'
 import {devices,contact} from './devices.mjs'
 // Every kart uses the same four-wheel cannon-es RaycastVehicle as the R1 strip.
 // Metres, radians, kilograms, seconds. +Y up, local -Z forward, +X right.
@@ -22,6 +23,8 @@ export const tuning = Object.freeze({
   downforce: .0075, linearDamping: .055, angularDamping: .68,
   spring: 52, rest: .26, travel: .18, rebound: 4.2, compression: 5.1, roll: .08,
   road: { grip: 6.2, highSpeedGrip: 5.1, power: 1, resistance: 0 },
+  quicksand:{grip:4.35,highSpeedGrip:3.9,power:.68,resistance:.21},
+  puddle:{grip:5.4,highSpeedGrip:4.7,power:.98,resistance:.025},
   sand:{grip:4.8,highSpeedGrip:4,power:.84,resistance:.11},
   dirt: { grip: 4.9, highSpeedGrip: 4.1, power: .94, resistance: .035 },
   wet: { grip: 3.2, highSpeedGrip: 2.35, power: .87, resistance: .09 },
@@ -149,7 +152,7 @@ export function createDriver(track, t = tuning) {
       w.raycastResult.reset()
     }
     Object.assign(state,{
-      pad:0,touch:-1,serial:state.serial??0,s:p.s, offset, surface:p.surface, grass:!p.onShortcut && Math.abs(offset)>p.halfWidth, speed:0, grounded:true,
+      flight:0,approach:false,settle:0,spent:false,pad:0,touch:-1,serial:state.serial??0,s:p.s, offset, surface:p.surface, grass:!p.onShortcut && Math.abs(offset)>p.halfWidth, speed:0, grounded:true,
       bias:0, drifting:false, slip:0, charge:0, boost:0, thrust:0, burn:0, impact:0, landing:0, rescue:''
     })
     rescue.clear(p.s)
@@ -157,7 +160,9 @@ export function createDriver(track, t = tuning) {
   }
 
   function recover(reason = '手动复位') {
+    const spent=state.spent
     reset(rescue.safeS)
+    state.spent=spent
     state.rescue = reason
   }
 
@@ -235,6 +240,7 @@ export function createDriver(track, t = tuning) {
     const capped = Math.max(-t.reverseLimit,Math.min(cap,longitudinal))
     if (grounded && capped !== longitudinal) body.velocity.addScaledVector(capped-longitudinal,forward,body.velocity)
     state.speed = body.velocity.dot(forward)
+    if(track.jump?.stunt) stunt(state,road,body,grounded,t.dt,track.jump,impaired)
     state.s = road.s
     state.offset = road.offset
     state.grounded = grounded

@@ -3,7 +3,7 @@ import { Color, DynamicDrawUsage, InstancedMesh, MeshBasicMaterial, Object3D, Oc
 import { driftSpec } from './drift.mjs'
 
 export function createEffects(scene) {
-  const dots=new InstancedMesh(new OctahedronGeometry(1),new MeshBasicMaterial(),8*2*(8+3))
+  const dots=new InstancedMesh(new OctahedronGeometry(1),new MeshBasicMaterial(),8*2*(8+3+5))
   dots.instanceMatrix.setUsage(DynamicDrawUsage)
   dots.frustumCulled=false
   dots.visible=false
@@ -11,12 +11,15 @@ export function createEffects(scene) {
   const spark=new Object3D()
   const blue=new Color(0x00b6ff), ice=new Color(0x94faff), hot=new Color(0xff8f00)
   const gold=new Color(0xffdf36), white=new Color(0xfffee3)
+  const dust=new Color(0xe99e40),foam=new Color(0x8aeeff)
   let count=0
 
   function emit(hull,state,t) {
     const sliding=state.drifting && state.grounded && Math.abs(state.slip)>driftSpec.minimumSlip
     const boost=Math.max(state.boost,state.thrust>1?.25:0)
-    if(!sliding && !boost) return
+    const wet=state.surface==='puddle'
+    const spray=state.grounded && state.speed>4 && (wet || state.surface==='quicksand')
+    if(!sliding && !boost && !spray) return
     hull.updateMatrix()
     function shard(x,y,z,r,length,pitch,yaw,color) {
       spark.position.set(x,y,z)
@@ -27,6 +30,11 @@ export function createEffects(scene) {
       dots.setColorAt(count++,color)
     }
     for(const side of [-1,1]) {
+      if(spray) for(let j=0;j<5;j++){
+        const u=(j*.21+t*2.8)%1,r=(wet?.085:.14)*(1-.65*u)
+        shard(side*(.91+u*.85),-.31+(wet?2.6:1.7)*u*(1-u),.87+u*1.92,
+          r,r*1.58,u*2,side*.4,wet?(j%2?foam:white):dust)
+      }
       if(sliding) {
         const charged=state.charge>=driftSpec.ready
         for(let j=0;j<8;j++) {

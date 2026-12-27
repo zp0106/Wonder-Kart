@@ -4,6 +4,8 @@ const clamp = v => Math.max(0, Math.min(1, v))
 // One short pitch bend and a filtered burst per event, both under the master gain.
 // Start Hz, end Hz, seconds, tone level, noise level.
 const cues = {
+  finalLap:[640,1760,.41,.21,.04],trick:[320,1540,.4,.18,.22],
+  puddle:[1460,320,.25,.04,.35],quicksand:[296,94,.43,.05,.33],
   pad:[175,950,.43,.15,.35],crate:[520,62,.19,.18,.58],rock:[155,42,.29,.2,.42],gate:[820,120,.24,.14,.38],
   pickup:[690,1520,.16,.16,.04], swap:[550,780,.075,.09,0],
   rocket:[340,1250,.3,.11,.38], water:[680,115,.25,.16,.16],

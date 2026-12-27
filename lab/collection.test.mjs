@@ -98,3 +98,28 @@ test('Write error or unreadable wallet does not commit a debit or replace the sa
   assert.ok((await collection(db).settle('r4',finish(),config)).error)
   assert.equal(db.getItem(saveKey),'broken')
 })
+
+import {wishList} from './wish.mjs'
+test('心愿独立于旧档，结算进度不扣款、不换装',async()=>{
+  const db=storage()
+  const look={character:8,body:9,skin:5,color:4,outfit:5}
+  const old=JSON.stringify({coins:6400,look,paid:['old'],owned:['body:9','character:8','skin:5','outfit:5']})
+  db.setItem(saveKey,old)
+  const wallet=collection(db)
+  for(const key of ['character','skin','outfit','body']){
+    wishList(db).save({key,i:key==='body'?10:key==='character'?9:6})
+    assert.equal(wishList(db).read(wallet.state).key,key)
+  }
+  assert.equal(wishList(db).read(wallet.state).short,100)
+  assert.equal(db.getItem(saveKey),old)
+  await wallet.settle('new',finish(),config)
+  await wallet.settle('new',finish(),config)
+  assert.equal(wallet.state.coins,6500)
+  assert.deepEqual(wallet.state.paid,['old','new'])
+  assert.equal(wishList(db).read(wallet.state).short,0)
+  assert.ok(!owns(wallet.state,'body',10))
+  await wallet.select('body',10,true)
+  assert.equal(wishList(db).read(wallet.state),null)
+  assert.deepEqual(collection(db).state.look,look)
+  assert.equal(collection(db).state.coins,0)
+})

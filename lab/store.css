@@ -160,3 +160,46 @@
 #products span{font-size:clamp(10px,1.65vh,14px)}
 #workshop :is(#skins,#outfits) button{min-width:44px}
 #orientation:focus-visible{outline:3px solid #ffbc25}
+
+/* V0.9 — keep the lap prompt within the existing instrument strip. */
+#flags{font-style:normal;display:block;min-height:1.1em}
+#raceHud #lap{font:900 clamp(13px,2vmin,18px)/1.1 system-ui}
+#raceHud #lapBox.final{background:#ffcf3a;color:#172647;border-radius:8px}
+#lapBox.final #lap{color:#132652}
+.routes small,.routes em{display:block;font:800 12px/1.2 system-ui;letter-spacing:0;margin:0;padding-bottom:3px;white-space:nowrap;color:#fff}
+.routes small{color:#ffe074}
+.routes [aria-pressed=true] :is(em,small){color:#123360}
+.routes button{height:auto;justify-content:start}
+#setup .routes .postcard{max-width:100%}
+#findWish,#wish{background:#174271;border-radius:12px;font-size:14px;min-height:34px;padding:4px 9px}
+#wish[aria-pressed=true],#findWish{background:#006957}
+#products .wished:before{content:'💛';position:absolute;left:2px;top:2px;background:#113764;border-radius:50%;font-size:15px}
+#goalProgress{text-align:center;color:#17375a;padding:7px;font-size:14px;background:#ffecaa;border-radius:12px}
+@media(max-width:490px){
+ .routes{gap:5px}
+ .routes section,.routes section:last-child{min-width:100px;gap:4px}
+ .routes b,.routes em,.routes small{font-size:11px}
+ #setup,#atlas{padding-inline:12px}
+ #setup .raceHeading,#atlas .raceHeading{margin-inline:-12px}
+ #store .shopHeading{gap:5px}
+ #findWish{padding-inline:6px;font-size:12px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #setup .routes button{gap:0;height:auto}
+ #setup .routes :is(small,b,em){padding:1px;font-size:12px}
+ #setup .routes svg.postcard{height:clamp(25px,8vh,42px)}
+ #setup #raceTip{display:none}
+ #setup .routes{margin-bottom:8px}
+ #wish{min-height:31px}
+ #store #offer{gap:4px}
+ #raceHud span{padding-inline:6px}
+}
+.routes em i{display:inline-block;font:normal 22px/1.08 system-ui;vertical-align:middle;margin-right:2px}
+.routes button[aria-pressed=true]:after{width:15px;height:15px;right:0;top:0;font-size:11px}
+@media(max-width:490px){
+ .routes button[aria-pressed=true]:after{display:none}
+ .routes em i{display:block;font-size:25px;margin:1px 0}
+}
+@media(orientation:landscape) and (max-height:365px){
+ #setup .routes em i{font-size:17px}
+}

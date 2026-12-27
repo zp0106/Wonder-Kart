@@ -617,7 +617,7 @@ def nitro_case(page):
 
 def festival_case(page):
     page.locator('#family:enabled').wait_for()
-    assert page.locator('#raceRoutes [data-course]').count()==5
+    assert page.locator('#raceRoutes [data-course]').count()==6
     assert page.locator('#raceRoutes section').count()==3
     page.locator('#race').tap()
     page.locator('#raceRoutes [data-course=ranch]').tap()
