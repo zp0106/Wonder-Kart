@@ -7,11 +7,23 @@ const skills = [
   // Nominal corner speed, braking distance, reaction steps and drift practice
   [20,30,8,false], [23,26,7,false], [26,22,5,false], [29,19,4,true], [32,16,3,true]
 ]
-function guide(track,driver,lane) {
+// Once a driver chooses the fork, steer towards that ribbon through the
+// whole turn. Both lines use normal throttle, steering, tyre forces and gates.
+function fork(track,driver,choose) {
+  const cut=track.shortcut
+  if(!cut) return false
+  const {s,offset,rescue}=driver.state
+  if(rescue || s<cut.start-12 || s>=cut.end) driver.takeCut=false
+  else if(s<cut.start+16 && choose) driver.takeCut=true
+  else if(s>=cut.split && s<=cut.merge) driver.takeCut=offset/cut.offset>.6
+  return !!driver.takeCut
+}
+
+function guide(track,driver,lane,cut=false) {
   const {state,body}=driver
   const speed=Math.abs(state.speed)
   const look=12+.12*speed
-  const next=track.at(state.s+look,lane)
+  const next=track.at(state.s+look,cut ? track.at(state.s+look).pier??0 : lane)
   const dx=body.position.x-next.x, dz=body.position.z-next.z
   const q=body.quaternion, v=body.velocity
   const yaw=speed>5 && state.speed>0 ? Math.atan2(-v.x,-v.z)
@@ -32,13 +44,14 @@ function driftTurn(driver,steer,bend) {
 
 export function assisted(track,driver,raw,mode) {
   if (mode==='expert' || raw.reverse || driver.state.speed<-.5) return raw
-  const {steer,bend}=guide(track,driver,0)
-  const child=mode==='child'
   const manual=raw.steer??0
+  const cut=fork(track,driver,manual*track.shortcut?.offset<0)
+  const {steer,bend}=guide(track,driver,0,cut)
+  const child=mode==='child'
   const help=child ? (manual ? .54 : 1) : (manual ? .13 : .32)
   const command=manual*(1-help)+steer*help
   return {...raw, drive:raw.drive || (child && !raw.brake),
-    steer:command, drift:raw.drift || (child && !raw.brake && driftTurn(driver,command,bend))}
+    steer:command, drift:raw.drift || (child && !cut && !raw.brake && driftTurn(driver,command,bend))}
 }
 
 export function createPilot(track,index,skill) {
@@ -65,12 +78,25 @@ export function createPilot(track,index,skill) {
       const ds=gap(k.s,b.s,track.length)
       if(ds>-8 && ds<29) traffic.push({ds,lateral:b.offset,speed:b.speed})
     }
+    // Commit before the split. Alternate lines to avoid bunching, and take
+    // the shorter route to pass a slower rival unless the entry is occupied.
+    const side=Math.sign(track.shortcut?.offset)
+    const blocked=traffic.some(t=>t.ds>-4 && t.ds<14 && t.lateral*side>3)
+    const pass=traffic.some(t=>t.ds>0 && t.speed<speed-2)
+    const cut=fork(track,driver,!blocked && (pass || (index%2 && skill>=2)))
+    if(cut) target=Math.min(target,22+skill*1.7)
     // Pick the least obstructed passing line. Commit briefly instead of weaving.
     if(hold<=0) {
       const preference=home*.68+style*.7-Math.sign(bend)*1.1
       let best=Infinity
       for(const option of [-3.45,0,3.45,preference]) {
         let cost=Math.abs(option-preference)*.6 + Math.abs(option-goal)*.95
+        // Prefer dry tarmac over the slick inside apex when space permits.
+        if(track.strips) {
+          const surface=track.at(k.s+18,option).surface
+          if(surface==='wet') cost+=7
+          if(surface==='launch' && skill>=2) cost-=3
+        }
         for(const t of traffic) {
           const clearance=Math.abs(t.lateral-option)
           if (clearance>=2.85) continue
@@ -88,9 +114,9 @@ export function createPilot(track,index,skill) {
       if(room<Math.max(1,(speed-t.speed)*.45)) target=Math.min(target,Math.max(0,t.speed+room*.7))
     }
     lane+=clamp((goal-lane)/(elapsed*4.6))*elapsed*4.6
-    const line=guide(track,driver,k.grass?0:lane)
+    const line=guide(track,driver,k.grass?0:lane,cut)
     if(k.grass || line.wrong) target=12
-    else if(Math.abs(line.steer)>.93 && speed>20) target=Math.min(target,23)
+    else if(!cut && Math.abs(line.steer)>.93 && speed>20) target=Math.min(target,23)
     trapped = speed<1 && command.drive ? trapped+elapsed : 0
     if(trapped>1.1) {reverse=.68; trapped=0}
     if(reverse>0) {
@@ -99,7 +125,7 @@ export function createPilot(track,index,skill) {
     }
     const brake=speed>target+1.6 && k.boost<=0
     command={drive:speed<target && !brake,brake,steer:line.steer,
-      drift:canDrift && !brake && driftTurn(driver,line.steer,line.bend)}
+      drift:canDrift && !cut && !brake && driftTurn(driver,line.steer,line.bend)}
     return command
   }
 }

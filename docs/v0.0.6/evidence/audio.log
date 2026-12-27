@@ -1,0 +1,5 @@
+2026-12-27T02:10:13.100062+00:00 Chromium 156.0.8078.79 cloud Web Audio fixture
+PASS decoded MP3 with nonzero waveform, loop length 16 buffer seconds 16.239977324263037
+PASS decoded MP3 with nonzero waveform, loop length 21 buffer seconds 21.239977324263037
+PASS coast loop 25.6s and same theme does not restart
+PASS gesture, menu/race switch, independent sliders and mute gain, five feedback states, pause, return to menu

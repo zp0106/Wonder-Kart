@@ -9,7 +9,7 @@ name: Wonder Kart static site
         required: true
         type: string
       approved_snapshot:
-        description: Reviewed four-file snapshot digest from automation/pages.py
+        description: Reviewed static snapshot digest from automation/pages.py
         required: true
         type: string
 
@@ -35,6 +35,7 @@ jobs:
           persist-credentials: false
       - name: Build, test and verify the approved static snapshot
         env:
+          WK_FAMILY_URL: ${{ vars.WK_FAMILY_URL }}
           APPROVED_SNAPSHOT: ${{ inputs.approved_snapshot }}
         run: |
           set -eu

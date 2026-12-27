@@ -1,7 +1,9 @@
-import { track as grass,bay } from './track.mjs'
+import { courses, series } from './courses.mjs'
+import { setupCourses } from './course-ui.mjs'
+import { raceDisplay } from './festival.mjs'
 import { createFamily } from './family.mjs'
 import { createAudioUI } from './music.mjs'
-let track=grass
+let track=courses.grass
 import { createDriver, tuning } from './driving.mjs'
 import { createRace, laps } from './race.mjs'
 import { createGarage,raceOptions } from './garage.mjs'
@@ -19,6 +21,7 @@ const view = createView(canvas,track,tuning.limit)
 const garage = createGarage(view)
 let driver = createDriver(track)
 const sound = createSound()
+const display=raceDisplay(sound)
 const audioUI=createAudioUI(sound)
 let { state } = driver
 let race=null, config=null, command={}
@@ -46,7 +49,7 @@ const metrics = createMetrics(canvas, n=>{
   cars=n
   el('mode').textContent=n>1?' · '+n+' 车':' · 单车'
   suspend()
-},'V0.0.5')
+},'V0.0.6')
 
 function message(text,duration=1800) {
   el('notice').textContent=text
@@ -55,11 +58,11 @@ function message(text,duration=1800) {
 function itemEvent(id,event,type,source) {
   if(driver.finished || !race) return
   if(id!==race.self) {
-    if(source===race.self && event==='hit') audioUI.event('landed')
+    if(source===race.self && event==='hit') audioUI.event('landed',type)
     return
   }
   if(event==='hit' || event==='block' || event==='warning') {
-    audioUI.event(event==='hit' && type==='banana' ? 'slip':event)
+    audioUI.event(event==='hit' && type==='banana' ? 'slip':event,type)
     return
   }
   if(event==='swap') return sound.item('swap')
@@ -69,18 +72,16 @@ function itemEvent(id,event,type,source) {
   sound.item(event==='use'?type:event==='protect'?'team':event)
 }
 function selectRoute(id) {
-  const next=id==='bay'?bay:grass
+  const next=courses[id] || courses.grass
+  markRoute(next.id)
   if(next===track) return
   track=next
   view.select(track)
   driver=createDriver(track)
   state=driver.state
   dirty=snap=true
-  el('track').value=track.id
-  el('routeName').textContent=track.name
 }
-el('route').onclick=()=>selectRoute(track===grass?'bay':'grass')
-el('track').onchange=()=>selectRoute(el('track').value)
+const markRoute=setupCourses(selectRoute)
 function suspend() {
   release()
   // A browser interruption is not a deliberate drift exit.
@@ -102,6 +103,7 @@ function clock(value) {
   return pad(Math.floor(n/6000))+':'+pad(Math.floor(n/100)%60)+'.'+pad(n%100)
 }
 function start(options) {
+  display.reset()
   suspend()
   sound.unlock()
   menu=false
@@ -118,7 +120,7 @@ function start(options) {
   el('restart').hidden=net && options.self!==0
   el('restart').textContent=net?'结束比赛并返回房间':'重新开始'
   el('retry').hidden=net && options.self!==0
-  el('retry').textContent=net?'返回房间再赛':'再赛一场'
+  el('retry').textContent=net?'↻ 返回房间再赛':'↻ 再赛一场'
   el('home').textContent=net?'退出房间':'返回主菜单'
   el('resultHome').textContent=net?'退出房间':'主菜单'
   el('paused').querySelector('h2').textContent=net?'联机比赛仍在进行':'已暂停'
@@ -155,13 +157,12 @@ function updateHud() {
     el('driftFill').style.width=ratio*100+'%'
     el('driftFill').style.background=ready||!drifting?'#ffca34':'#61eaff'
   }
-  el('countdown').hidden=!race || race.elapsed>.68
+  display.update(track,driver,race)
   el('reset').disabled=race?.phase==='countdown'
   if(!race) return
   el('rank').textContent=race.rank+'/'+race.rows.length
   el('lap').textContent=Math.min(laps,race.me.score.completed+1)+'/'+laps
   el('clock').textContent=clock(race.me.score.time??race.elapsed)
-  if(!el('countdown').hidden) el('countdown').textContent=race.countdown>0?String(Math.ceil(race.countdown)):'GO!'
 }
 
 function winnerText() {
@@ -171,8 +172,8 @@ function winnerText() {
 }
 let nextBoard=0
 function results() {
+  display.finish(race)
   suspend()
-  el('resultTitle').textContent=race.rows.length===1?'三圈完成':'第 '+race.rank+' 名'
   el('resultTime').textContent=clock(race.me.score.time)
   el('victory').textContent=(race.items || family.playing) && race.winner ? winnerText() : ''
   standings()
@@ -180,6 +181,7 @@ function results() {
   el('results').scrollTop=0
 }
 function standings() {
+  display.standings(race)
   nextBoard=race.phase==='done'?Infinity:race.elapsed+.4
   el('standings').replaceChildren(...race.order.map(({name,id,score,team,retired,absent},i)=>{
     const item=document.createElement('li')
@@ -241,6 +243,7 @@ function home() {
   suspend()
   if(el('paused').open) el('paused').close()
   if(el('results').open) el('results').close()
+  if(el('atlas').open) el('atlas').close()
   race=config=null
   driver.finished=false
   el('freeModeRow').hidden=false
@@ -291,7 +294,7 @@ function frame(now) {
   const dt=previous?Math.min(.15,Math.max(0,(now-previous)/1000)):0
   previous=now
   const playing=active()
-  audioUI.scene(menu?'menu':playing?'race':'paused')
+  audioUI.scene(menu?'menu':playing?series[track.series].music:'paused')
   if(!lost && !document.hidden) {
     const network=family.playing
     if(network) family.update(dt)

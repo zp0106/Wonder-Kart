@@ -2,9 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="wk-family" content="">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1885df">
-<title>奇趣飞车 · 家庭联机与彩虹海湾</title>
+<title>奇趣飞车 · 赛道扩展与竞速体验强化版</title>
 <link rel="license" href="./NOTICES.txt">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./style.css">
@@ -38,10 +39,14 @@
       </div>
     </div>
   </section>
-  <span class="version">V0.0.5</span>
+  <span class="version">V0.0.6</span>
   <button class="course" id="route" aria-label="切换赛道"><i></i><span id="routeName">欢乐草原</span> ⇄</button>
   <p id="loading" role="status">正在载入赛道…</p>
 </main>
+<dialog id="atlas" class="racePanel">
+  <div class="raceHeading"><h2>选择赛道</h2><button id="closeAtlas" aria-label="关闭">×</button></div>
+  <div class="routes"></div>
+</dialog>
 <dialog id="workshop" aria-labelledby="garageTitle">
   <h2 id="garageTitle"><svg viewBox="0 0 40 40"><use href="#palette"/></svg>我的赛车</h2>
   <div class="pickers">
@@ -52,17 +57,21 @@
   <button id="garageDone" class="primary"><svg viewBox="0 0 24 24"><path d="m3 12 6 6L21 5" stroke-width="4"/></svg>选好了</button>
 </dialog>
 <section id="hud" hidden>
+  <div id="instruments">
   <button id="meter" title="性能检测" aria-label="速度与性能检测">
     <span><b id="speed">0</b> <span id="gear"></span> KM/H</span>
     <span class="bar"><i></i></span>
     <span class="perf"><span id="fps">–</span> FPS <span id="mode"> · 单车</span></span>
   </button>
+  <canvas id="map" width="320" height="238" aria-label="赛道位置图"></canvas>
+  </div>
   <div id="raceHud" hidden>
     <span><i id="myTeam" hidden></i>名次<b id="rank"></b></span>
     <span>圈数<b id="lap"></b></span>
     <span>用时<b id="clock"></b></span>
   </div>
-  <div id="countdown" hidden role="status"></div>
+  <button id="countdown" hidden aria-label="隐藏起跑灯"><span></span><i></i><i></i><i></i></button>
+  <div id="speedLines" hidden aria-hidden="true"></div>
   <div class="tools">
     <button id="fullscreen" aria-label="全屏" title="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
     <button id="reset" aria-label="安全复位" title="安全复位 R"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8.3 8.3 0 1 1 2.5 7"/></svg></button>
@@ -81,18 +90,19 @@
       <button id="swapItem" aria-label="切换道具 C"><i></i><b><svg viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg></b><kbd>C</kbd></button>
       <button id="useItem" aria-label="使用道具 E"><i></i><b>用</b><kbd>E</kbd></button>
     </div>
-    <button data-act="drift" title="漂移 Shift">漂移</button>
-    <button data-act="reverse">倒车</button>
-    <button data-act="brake">刹车</button>
-    <button data-act="drive">油门</button>
+    <button data-act="drift" title="漂移 Shift"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19C3 7 14 17 14 6m-4 14c0-9 11-3 11-15M9 6l5-4 4 4"/></svg>漂移</button>
+    <button data-act="reverse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 7 7-7M5 13l7 7 7-7"/></svg>倒车</button>
+    <button data-act="brake"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5Z"/></svg>刹车</button>
+    <button data-act="drive"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17l7-7 7 7M5 10l7-7 7 7"/></svg>油门</button>
   </div>
   <div id="keys">WASD / 方向键 驾驶　·　Shift 漂移　·　N 氮气　·　X 倒车　·　R 复位　·　Esc 暂停</div>
 </section>
 <dialog id="setup" class="racePanel" aria-labelledby="raceTitle">
   <div class="raceHeading">
     <h2 id="raceTitle">竞速设置</h2>
-    <label class="selectTrack"><select id="track" aria-label="比赛赛道"><option value="grass">欢乐草原</option><option value="bay">彩虹海湾</option></select> · 3 圈</label>
+    <label class="selectTrack"><select id="track" aria-label="比赛赛道"></select> · 3 圈</label>
   </div>
+  <div class="routes" id="raceRoutes"></div>
   <div id="kinds" role="group" aria-label="比赛类型">
     <button data-kind="pure" aria-pressed="true"><svg viewBox="0 0 32 32"><path d="M6 29V5c9-5 13 5 22 0v15c-9 5-13-5-22 0" fill="white"/><path d="M6 6q3-2 7-1v7q-4-1-7 1zm7 6 7 2v7l-7-2zm7-6q4 1 8-1v7q-4 2-8 2z" stroke="none" fill="currentColor"/></svg>纯竞速</button>
     <button data-kind="solo" aria-pressed="false"><svg viewBox="0 0 32 32"><rect x="4" y="4" width="24" height="24" rx="6" transform="rotate(-9 16 16)" fill="#ffca36"/><path d="M11 12c0-6 11-6 10-.5-.4 3.5-5 2.5-5 6m0 5h.1" stroke-width="3.5"/></svg>个人道具</button>
@@ -122,7 +132,7 @@
   <div class="raceActions">
     <button id="cancelSetup">返回</button>
     <button id="setupGarage"><svg viewBox="0 0 40 40"><use href="#palette"/></svg>装扮</button>
-    <button id="go" class="primary">发车</button>
+    <button id="go" class="primary">▶ 发车</button>
   </div>
 </dialog>
 <dialog id="results" class="racePanel" aria-labelledby="resultTitle">
@@ -131,10 +141,11 @@
     <span id="resultTime"></span>
   </div>
   <div id="victory"></div>
+  <div id="podium" aria-label="前三名领奖台"></div>
   <ol id="standings" aria-label="比赛名次"></ol>
   <div class="raceActions">
     <button id="resultHome">主菜单</button>
-    <button id="retry" class="primary">再赛一场</button>
+    <button id="retry" class="primary">↻ 再赛一场</button>
   </div>
 </dialog>
 <dialog id="preferences">

@@ -121,7 +121,7 @@ test('water is an area hit with partial friendly fire. Banana hits an ally and i
   const {items,me,enemy,ally,other,place,fire,step}=fixture()
   place(0,110);place(1,119);place(2,119,3);place(3,150)
   fire('water')
-  for(let i=0;i<42 && !enemy.hit;i++) step()
+  for(let i=0;i<90 && !enemy.hit;i++) step()
   console.log('impact duration enemy, ally',enemy.hit,ally.hit)
   assert.ok(enemy.hit>0 && ally.hit===enemy.hit*itemRules.water.friendly)
   assert.equal(me.hit+other.hit,0)
@@ -129,6 +129,8 @@ test('water is an area hit with partial friendly fire. Banana hits an ally and i
   step(90)
   place(2,107.5)
   fire('banana');step()
+  assert.equal(ally.hit,0)
+  step(52)
   assert.ok(ally.hit && items.apply(ally,{}).slide)
   assert.ok(!items.objects.some(o=>o.type==='banana'))
   step(40)
@@ -198,7 +200,9 @@ test('three-lap 4v4: independent inventories, attacks, teammates, locked winner 
     'uses by car',usage,'hits',events.filter(e=>e[1]==='hit').length,'blocks',events.filter(e=>e[1]==='block').length)
   assert.ok(usage.every(Boolean))
   assert.ok(events.some(e=>e[1]==='protect' && e[3]>0))
-  assert.equal(new Set(actions.map(e=>e[2])).size,6)
+  const usedByAI=[...new Set(actions.filter(e=>e[0]!==0).map(e=>e[2]))].sort()
+  console.log('AI used from collected boxes',usedByAI)
+  assert.deepEqual(usedByAI,Object.keys(itemRules).filter(k=>itemRules[k].weights).sort())
 })
 test('solo three laps: an AI can lock the win before the player and no team-only drop appears',()=>{
   const {race,events,rows}=setup('solo',1)
@@ -229,4 +233,113 @@ test('blue AI wins 1v1, the red player keeps racing and cannot change the winner
   assert.equal(race.winner.team,'blue')
   assert.ok(rows[1].score.time<rows[0].score.time)
   console.log('1v1, blue AI and red player finish times',rows[1].score.time,rows[0].score.time)
+})
+
+test('the six offensive items respect warning, shield and team rules',()=>{
+  for(const type of ['ice','cloud','tornado','rocket','water','banana']) {
+    const {enemy,ally,place,fire,step,events,items}=fixture()
+    place(0,100)
+    place(1,type==='banana'?97.5:109)
+    place(2,125)
+    place(3,35)
+    fire(type)
+    const duration=itemRules[type].flight||itemRules[type].arm
+    step(Math.floor((duration-.1)/tuning.dt))
+    assert.equal(enemy.hit,0,type)
+    assert.equal(events.filter(([id,event,key])=>id===1 && key===type && event==='warning').length,1,type)
+    enemy.slots[0]='shield'
+    assert.ok(items.use(enemy.id),type)
+    step(10)
+    assert.equal(enemy.hit,0,type)
+    assert.equal(enemy.shield,0,type)
+    assert.equal(ally.hit,0,type)
+    assert.ok(items.objects.some(o=>o.type==='shieldBreak'),type)
+    assert.ok(events.some(([id,event,key,owner])=>id===1 && key===type && event==='block' && owner===0),type)
+  }
+})
+
+test('tornado splash spins neighbours at half strength for allies; team shield breaks once',()=>{
+  const {enemy,ally,other,place,fire,step,items}=fixture()
+  place(0,125);place(1,147);place(2,148,2);place(3,161)
+  fire('tornado')
+  step(105)
+  assert.equal(enemy.hitType,'tornado')
+  assert.equal(ally.hit,enemy.hit*.5)
+  assert.equal(Math.abs(ally.slip),Math.abs(enemy.slip)*.5)
+  assert.ok(items.apply(enemy,{}).slide)
+  assert.equal(other.hit,0)
+  step(90)
+  fire('team')
+  fire('tornado')
+  step(105)
+  assert.equal(ally.hit,0)
+  assert.equal(ally.shield,0)
+  assert.ok(items.objects.some(o=>o.type==='teamBreak'))
+})
+
+test('cloud blocks drift of leading opponent, ice briefly limits steering of a closer opponent',()=>{
+  const {race,enemy,ally,other,place,fire,step,items}=fixture()
+  place(0,101);place(1,148);place(2,183);place(3,165)
+  race.order.sort((a,b)=>b.score.distance-a.score.distance)
+  fire('cloud');fire('ice')
+  assert.equal(items.objects.find(o=>o.type==='cloud').target,other)
+  assert.equal(items.objects.find(o=>o.type==='ice').target,enemy)
+  step(118)
+  assert.equal(ally.hit,0)
+  assert.equal(enemy.hitType,'ice')
+  assert.equal(other.hitType,'cloud')
+  const command={drive:true,steer:1,drift:true}
+  const cold=items.apply(enemy,command)
+  assert.equal(cold.drive,false)
+  assert.ok(cold.steer>0 && cold.steer<1)
+  step(46)
+  assert.equal(items.apply(enemy,command),command)
+  assert.equal(items.apply(other,command).drive,true)
+  assert.equal(items.apply(other,command).drift,false)
+  step(60)
+  assert.equal(items.apply(other,command),command)
+})
+
+test('stationary water landing can be escaped, absent and retired cars neither collect nor attract attacks',()=>{
+  const {enemy,other,place,fire,step,items}=fixture()
+  place(0,98);place(1,106);place(2,125);place(3,141)
+  fire('water')
+  step(8)
+  assert.ok(items.objects.some(o=>o.type==='landing' && o.s===106))
+  place(1,118)
+  step(70)
+  assert.equal(enemy.hit,0)
+  enemy.absent=true
+  other.retired=true
+  place(1,track.boxRows[1]);place(3,track.boxRows[1],2.4)
+  step()
+  assert.deepEqual(enemy.slots,[null,null])
+  assert.deepEqual(other.slots,[null,null])
+  fire('ice')
+  assert.equal(items.objects.find(o=>o.type==='ice').target,null)
+})
+
+test('super reserves longer thrust, then resumes remaining normal boost without erasing it',()=>{
+  const {me,place,fire,step,items}=fixture()
+  place(0,20)
+  fire('boost');fire('super')
+  const standard=createDriver(track)
+  standard.reset(20)
+  for(const driver of [me.driver,standard]) {
+    driver.body.velocity.z=-31
+    driver.state.speed=31
+  }
+  assert.ok(items.apply(me,{}).superTurbo)
+  for(let i=0;i<45;i++) {
+    me.driver.step(items.apply(me,{drive:true}))
+    standard.step({drive:true,turbo:true})
+    step()
+  }
+  console.log('normal / super km/h after .75s',standard.state.speed*3.6,me.driver.state.speed*3.6)
+  assert.ok(me.driver.state.speed>standard.state.speed && standard.state.speed>tuning.limit)
+  step(Math.ceil(itemRules.super.life/tuning.dt)-44)
+  assert.ok(items.apply(me,{}).turbo)
+  assert.ok(!items.apply(me,{}).superTurbo)
+  step(Math.ceil(itemRules.boost.life/tuning.dt))
+  assert.ok(!items.apply(me,{}).turbo)
 })

@@ -1,13 +1,20 @@
-// All distances in metres along the racing line. Only boxes introduce inventory.
+// Distances are measured along the circuit. Only boxes introduce inventory.
 export const itemRules = {
   boxes: {lanes:[-4.8,-2.4,0,2.4,4.8],respawn:2.5,reach:1.32},
-  // Relative sampling weights at the front and back, interpolated by position.
-  rocket:{name:'追踪弹',weights:[4,32],hit:.53,speed:62,flight:1.75,range:145,unlocked:.85,targets:['enemy'],blocked:true,retain:.58},
-  water:{name:'水炸弹',weights:[12,20],hit:.43,flight:.65,range:12,radius:10,targets:['enemy','ally'],friendly:.5,blocked:true,retain:.64},
-  banana:{name:'香蕉皮',weights:[33,4],hit:.55,life:12,radius:1.65,targets:['enemy','ally','self'],friendly:1,blocked:true,retain:.74,slip:1.1},
-  shield:{name:'防御护盾',weights:[34,12],life:7,targets:['self']},
-  boost:{name:'加速器',weights:[10,29],life:1.65,targets:['self']},
-  team:{name:'团队护盾',weights:[20,14],life:5,targets:['ally','self'],teamOnly:true},
+  // Sampling weights at the front and back are interpolated by rank.
+  // A lock always grants its full flight interval, even at point-blank range.
+  rocket:{name:'追踪弹',weights:[4,26],hit:.53,speed:62,flight:1.75,range:145,unlocked:.85,targets:['enemy'],blocked:true,retain:.58},
+  water:{name:'水炸弹',weights:[11,18],hit:.43,flight:1.25,range:15,radius:10,targets:['enemy','ally'],friendly:.5,blocked:true,retain:.64},
+  banana:{name:'香蕉皮',weights:[30,4],hit:.55,life:12,arm:.85,radius:1.65,targets:['enemy','ally','self'],friendly:1,blocked:true,retain:.74,slip:1.1},
+  shield:{name:'防御护盾',weights:[32,12],life:7,targets:['self']},
+  boost:{name:'加速器',weights:[10,24],life:2.2,targets:['self']},
+  team:{name:'团队护盾',weights:[18,14],life:5,targets:['ally','self'],teamOnly:true},
+  tornado:{name:'龙卷风',weights:[5,15],hit:.57,speed:52,flight:1.75,range:95,unlocked:1.2,radius:5.6,slip:.85,
+    targets:['enemy','ally'],friendly:.5,blocked:true,retain:.76},
+  cloud:{name:'乌云',weights:[2,12],hit:1.65,speed:50,flight:1.95,range:320,unlocked:1.2,leader:true,
+    targets:['enemy'],blocked:true,retain:.8},
+  ice:{name:'冰冻弹',weights:[4,17],hit:.72,speed:65,flight:1.7,range:115,unlocked:.85,targets:['enemy'],blocked:true,retain:.48},
+  super:{name:'超级加速器',weights:[2,22],life:3.2,targets:['self']},
   immunity:1.15
 }
 const ids=Object.keys(itemRules).filter(k=>itemRules[k].weights)
@@ -21,7 +28,8 @@ export function rollItem(fraction,team,random=Math.random) {
   return 'boost'
 }
 const relation=(a,b)=>a===b?'self':a.team && a.team===b.team?'ally':'enemy'
-const canAffect=(type,a,b)=>itemRules[type].targets.includes(relation(a,b)) && !b.driver.finished && !b.ghost
+const active=r=>!r.driver.finished && !r.ghost && !r.absent && !r.retired
+const canAffect=(type,a,b)=>active(b) && itemRules[type].targets.includes(relation(a,b))
 const position=r=>r.driver.state
 const loaded=r=>r.slots[r.selected]
 
@@ -32,7 +40,7 @@ export function createItems(track,race,{random=Math.random,onEvent=()=>{}}={}) {
   const boxes=track.boxRows.flatMap(s=>itemRules.boxes.lanes.map(offset=>({s,offset,cooldown:0})))
   const objects=[]
   for(const r of rows) Object.assign(r,{
-    slots:[null,null],selected:0,shield:0,boost:0,hit:0,slip:0,immune:0,
+    slots:[null,null],selected:0,shield:0,boost:0,superBoost:0,hit:0,hitType:'',slip:0,immune:0,
     think:0,lock:0,source:null
   })
   function event(r,type,item,other) {onEvent(r.id,type,item,other?.id)}
@@ -41,39 +49,50 @@ export function createItems(track,race,{random=Math.random,onEvent=()=>{}}={}) {
     objects.push(o)
     return o
   }
+  function warn(o,r) {
+    const seat=1<<r.id
+    if((o.warned & seat) || !canAffect(o.type,o.owner,r)) return
+    o.warned|=seat
+    event(r,'warning',o.type,o.owner)
+  }
   function strike(o,r) {
     const {type,owner}=o, spec=itemRules[type]
     if(r.immune>0 || !canAffect(type,owner,r)) return false
     const state=position(r)
-    spawn('spark',state,.32)
     if(r.shield>0 && spec.blocked) {
       r.shield=0
+      spawn(r.teamShield?'teamBreak':'shieldBreak',state,.47)
       event(r,'block',type,owner)
       return true
     }
+    spawn(type==='ice'?'frost':'spark',state,.36)
     const scale=relation(owner,r)==='enemy'?1:spec.friendly
     r.hit=spec.hit*scale
-    r.immune=itemRules.immunity
-    r.boost=state.boost=state.charge=0
+    r.hitType=type
+    r.immune=Math.max(itemRules.immunity,r.hit)
+    r.boost=r.superBoost=state.boost=state.charge=0
     state.drifting=false
     const body=r.driver.body, v=body.velocity
     const retain=1-(1-spec.retain)*scale
     v.x*=retain
     v.z*=retain
     if(spec.slip) {
-      r.slip=(state.offset>0 ? 1 : -1)*spec.slip
+      r.slip=(state.offset>0 ? 1 : -1)*spec.slip*scale
       body.angularVelocity.y+=r.slip
     }
     event(r,'hit',type,owner)
     return true
   }
 
-  // Only target opponents ahead in this race. Passing the stripe wraps world coordinates.
+  // Pick the next enemy ahead, except the rain cloud which seeks the highest
+  // ranked opponent in range. Distances are unwrapped at the finish line.
   function ahead(r,type) {
+    const spec=itemRules[type]
     let best, distance=Infinity
-    for(const b of rows) {
+    for(const b of order) {
       const delta=b.score.distance-r.score.distance
-      if(delta>0 && delta<distance && canAffect(type,r,b) && relation(r,b)==='enemy') {
+      if(delta>0 && delta<distance && delta<=spec.range && canAffect(type,r,b) && relation(r,b)==='enemy') {
+        if(spec.leader) return b
         distance=delta
         best=b
       }
@@ -81,31 +100,34 @@ export function createItems(track,race,{random=Math.random,onEvent=()=>{}}={}) {
     return best
   }
   function swap(r) {
-    if((race.phase!=='racing' && race.phase!=='finishing') || r.driver.finished) return
+    if((race.phase!=='racing' && race.phase!=='finishing') || r.driver.finished || r.retired || r.absent) return
     r.selected=1-r.selected
     event(r,'swap',loaded(r))
   }
   function use(r) {
     const type=loaded(r)
-    if(!type || (race.phase!=='racing' && race.phase!=='finishing') || r.driver.finished) return false
+    if(!type || (race.phase!=='racing' && race.phase!=='finishing') || r.driver.finished || r.retired || r.absent) return false
     const spec=itemRules[type],p=position(r)
-    if(type==='rocket') {
-      const next=ahead(r,type)
-      const target=next && next.score.distance-r.score.distance<=spec.range ? next : null
-      // A leader can fire without lock, so two missiles never block both slots.
-      spawn(type,p,target?spec.flight:spec.unlocked,{owner:r,target})
-      if(target) event(target,'warning',type,r)
+    if(spec.unlocked) {
+      const target=ahead(r,type)
+      // A leader can fire without lock, so two projectiles never clog both slots.
+      const o=spawn(type,p,target?spec.flight:spec.unlocked,{owner:r,target:target||null})
+      if(target) warn(o,target)
     } else if(type==='water') {
       const target=ahead(r,type)
-      const delta=target?target.score.distance-r.score.distance:Infinity
-      const lead=delta<=spec.range ? delta : spec.range*.65
-      const victim=delta<=spec.range ? position(target) : p
-      const travel=lead+Math.max(5,victim.speed)*spec.flight
-      spawn(type,p,spec.flight,{owner:r,start:p.s,from:p.offset,travel,to:victim.offset})
+      const lead=target?target.score.distance-r.score.distance:spec.range*.65
+      const victim=target ? position(target) : p
+      const travel=lead+Math.max(0,victim.speed)*spec.flight
+      const o=spawn(type,p,spec.flight,{owner:r,start:p.s,from:p.offset,travel,to:victim.offset})
+      // Fixed splash point lets drivers deliberately leave the projected blast.
+      spawn('landing',{s:(p.s+travel)%length,offset:o.to},spec.flight)
+      if(target) warn(o,target)
     } else if(type==='banana') {
       spawn(type,{s:p.s-2.5,offset:p.offset},spec.life,{owner:r})
-    } else if(type==='boost') {
+    } else if(type==='boost' || type==='super') {
+      // Super time runs first. Ordinary boost already earned is not overwritten.
       r.boost+=spec.life
+      if(type==='super') r.superBoost+=spec.life
     } else {
       for(const b of rows) if(canAffect(type,r,b)) {
         b.teamShield=type==='team'
@@ -138,34 +160,53 @@ export function createItems(track,race,{random=Math.random,onEvent=()=>{}}={}) {
     r.think=.27+(4-r.skill)*.14
     event(r,'pickup',type)
   }
-
+  function area(o,center,radius) {
+    for(const b of rows) {
+      const p=position(b)
+      if(Math.hypot(gap(center.s,p.s),center.offset-p.offset)<=radius) strike(o,b)
+    }
+  }
+  function forecast(o,center,radius) {
+    for(const b of rows) {
+      const p=position(b)
+      if(Math.hypot(gap(center.s,p.s+p.speed*o.life),center.offset-p.offset)<=radius) warn(o,b)
+    }
+  }
   function animate(o,dt) {
     o.life-=dt
+    const spec=itemRules[o.type]
     if(o.type==='banana') {
+      const age=o.duration-o.life
       for(const b of rows) {
         const p=position(b)
-        if(!p.grounded || (b===o.owner && o.duration-o.life<.6)) continue
-        if(Math.hypot(gap(o.s,p.s),o.offset-p.offset)<=itemRules.banana.radius && strike(o,b)) return false
+        if(!p.grounded || (b===o.owner && age<1.2)) continue
+        const delta=gap(p.s,o.s), lateral=Math.abs(o.offset-p.offset)
+        if(lateral>spec.radius) continue
+        if(delta>=-1 && delta<=Math.max(1,p.speed) && delta>=p.speed*(spec.arm-age)-1) warn(o,b)
+        if(age>=spec.arm && Math.hypot(delta,lateral)<=spec.radius && strike(o,b)) return false
       }
-    } else if(o.type==='rocket') {
+    } else if(spec?.unlocked) {
       if(!o.target) {
-        o.s=(o.s+itemRules.rocket.speed*dt)%length
+        o.s=(o.s+spec.speed*dt)%length
         for(const r of rows) {
           const p=position(r)
-          if(Math.hypot(gap(o.s,p.s),p.offset-o.offset)<1.3 && canAffect('rocket',o.owner,r)) {
+          if(Math.hypot(gap(o.s,p.s),p.offset-o.offset)<1.3 && relation(o.owner,r)==='enemy' && canAffect(o.type,o.owner,r)) {
             o.target=r
-            o.life=o.duration=itemRules.rocket.flight
-            event(r,'warning','rocket',o.owner)
+            o.life=o.duration=spec.flight
+            warn(o,r)
             break
           }
         }
         return o.life>0
       }
-      if(o.target.driver.finished) return false
+      if(!active(o.target)) return false
       const p=position(o.target), delta=gap(o.s,p.s), side=p.offset-o.offset
-      // The lock, including at point-blank range, always gives a full reaction window.
+      if(o.type==='tornado') forecast(o,{s:p.s+p.speed*o.life,offset:p.offset},spec.radius)
       if(o.life<=1e-8) {
-        strike(o,o.target)
+        if(o.type==='tornado') {
+          spawn('gust',p,.5)
+          area(o,p,spec.radius)
+        } else strike(o,o.target)
         return false
       }
       const fraction=dt/(dt+o.life)
@@ -175,42 +216,48 @@ export function createItems(track,race,{random=Math.random,onEvent=()=>{}}={}) {
       const f=1-Math.max(0,o.life/o.duration)
       o.s=(o.start+f*o.travel)%length
       o.offset=o.from+(o.to-o.from)*f
-      if(o.life<=0) {
+      forecast(o,{s:o.start+o.travel,offset:o.to},spec.radius)
+      if(o.life<=1e-8) {
         spawn('splash',o,.46)
-        for(const b of rows) {
-          const p=position(b)
-          if(Math.hypot(gap(o.s,p.s),o.offset-p.offset)<=itemRules.water.radius) strike(o,b)
-        }
+        area(o,o,spec.radius)
+        return false
       }
     }
     return o.life>0
   }
 
-  // The same inventory and action handlers are used by pilots and humans.
-  // Skilled pilots can save a shield for an incoming missile or prioritise an ally.
+  // AI picks up the same boxes, weighs its two ordinary slots, and can react to
+  // a forecast for itself or a teammate. Nothing grants it extra inventory.
   function pilot(r) {
     if(r.think>0 || r.lock>0 || r.hit>0) return
     r.think=.12+(4-r.skill)*.125
     if(!r.slots.some(Boolean)) return
-    const threat=objects.find(o=>o.type==='rocket' && o.target &&
-      (o.target===r || relation(r,o.target)==='ally') && !o.target.shield)
-    const enemy=ahead(r,'rocket')
-    const distance=enemy?enemy.score.distance-r.score.distance:Infinity
-    const p=position(r)
+    const threatened=who=>!who.shield && objects.some(o=>(o.warned & (1<<who.id)) &&
+      (o.type!=='banana' || Math.abs(gap(o.s,position(who).s))<28))
+    const myself=threatened(r)
+    const p=position(r), full=r.slots.every(Boolean)
     function priority(type) {
       if(!type) return 0
-      if(type==='team') return threat?12:rows.some(b=>canAffect(type,r,b) && !b.shield)?6:0
-      if(type==='shield') return r.shield?0:threat?.target===r?11:4
-      if(type==='rocket') return distance>itemRules.rocket.range ? Number(r.slots.every(Boolean)) : r.skill>=3 && enemy.shield ? 2 : 7
-      if(type==='boost') return r.boost || p.grass || p.speed<5 ? 0 : distance>20?8:5
-      if(type==='water') return distance<14 ? 8 : r.slots.every(Boolean) || r.skill<2 ? 2 : 0
+      if(type==='team') return rows.some(b=>canAffect(type,r,b) && threatened(b)) ? 12 :
+        rows.some(b=>canAffect(type,r,b) && !b.shield)?6:0
+      if(type==='shield') return r.shield?0:myself?11:4
+      if(type==='boost' || type==='super') {
+        if(r.boost || p.grass || p.speed<5) return 0
+        return type==='super'?9:6
+      }
       if(type==='banana') {
         const follower=order[order.indexOf(r)+1]
         if(r.skill>=2 && follower && relation(r,follower)==='ally' &&
-            r.score.distance-follower.score.distance<10 && !r.slots.every(Boolean)) return 0
+            r.score.distance-follower.score.distance<10 && !full) return 0
         return 5
       }
-      return 0
+      const enemy=ahead(r,type)
+      if(!enemy) return full || r.skill<2 ? 2 : 0
+      if(r.skill>=3 && enemy.shield) return 2
+      const radius=itemRules[type].radius
+      if(radius && r.skill>=2 && rows.some(b=>relation(r,b)==='ally' &&
+        Math.abs(b.score.distance-enemy.score.distance)<radius)) return full ? 2 : 0
+      return radius ? 8 : 7
     }
     const a=priority(loaded(r)), b=priority(r.slots[1-r.selected])
     if(!a && !b) return
@@ -221,20 +268,23 @@ export function createItems(track,race,{random=Math.random,onEvent=()=>{}}={}) {
     for(const b of boxes) if(b.cooldown>0) b.cooldown=Math.max(0,b.cooldown-dt)
     for(const r of rows) {
       for(const key of timers) if(r[key]>0) r[key]=Math.max(0,r[key]-dt)
-      if(!r.hit) r.slip=0
+      if(!r.hit) {r.slip=0;r.hitType=''}
     }
     for(let i=objects.length-1;i>=0;i--) if(!animate(objects[i],dt)) objects.splice(i,1)
-    // A car nearer the front reaches a given row of boxes first.
     for(const r of order) {
-      if(r.driver.finished || r.ghost) continue
+      if(!active(r)) continue
       pickup(r)
       if(r.pilot) pilot(r)
     }
   }
-  const timers=['hit','boost','immune','shield','think','lock']
+  const timers=['hit','boost','superBoost','immune','shield','think','lock']
   function apply(r,command) {
-    if(r.hit>0) return {...command,drive:false,drift:false,steer:r.slip || command.steer,slide:!!r.slip}
-    return r.boost>0 ? {...command,turbo:true} : command
+    if(r.hit>0) {
+      if(r.hitType==='cloud') return {...command,drive:command.drive && r.hit<=1,drift:false}
+      if(r.hitType==='ice') return {...command,drive:false,reverse:false,steer:.42*(command.steer||0),drift:false}
+      return {...command,drive:false,drift:false,steer:r.slip || command.steer,slide:!!r.slip}
+    }
+    return r.boost>0 ? {...command,turbo:true,superTurbo:r.superBoost>0} : command
   }
   return {step,apply,boxes,objects,swap:(id=0)=>swap(rows[id]),use:(id=0)=>use(rows[id])}
 }

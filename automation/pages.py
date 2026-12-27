@@ -1,4 +1,4 @@
-"""Check a built project site over loopback HTTPS and optionally export its four files."""
+"""Check a built project site over loopback HTTPS and optionally export its static files."""
 import argparse
 from datetime import datetime, timezone
 from functools import partial
@@ -32,7 +32,7 @@ class Resources(HTMLParser):
             if tag == 'a' and name == 'href' and value in ('?lab=1', './'):
                 self.paths.add(value)
                 continue
-            if value.removeprefix('./') not in FILES:
+            if value.removeprefix('./').split('?')[0] not in FILES:
                 raise ValueError('Expected a relative path to a packaged resource')
             self.paths.add(value)
 
@@ -42,7 +42,7 @@ def check_site(root, hashes):
     paths = Resources()
     paths.feed((site / 'index.html').read_text(encoding='utf-8'))
     paths.close()
-    if not set(FILES[1:]) <= {p.removeprefix('./') for p in paths.paths}:
+    if not set(FILES[1:]) <= {p.removeprefix('./').split('?')[0] for p in paths.paths}:
         raise ValueError('Missing stylesheet, script or notice link')
 
     # The short-lived test certificate and key stay outside the document root.
@@ -62,8 +62,8 @@ def check_site(root, hashes):
         thread.start()
         try:
             base = f'https://127.0.0.1:{server.server_port}/Wonder-Kart/'
-            for link in ['', *sorted(paths.paths)]:
-                name = 'index.html' if link in ('', './', '?lab=1') else link.removeprefix('./')
+            for link in ['', *sorted(paths.paths), *sorted(set(hashes)-set(FILES))]:
+                name = 'index.html' if link in ('', './', '?lab=1') else link.removeprefix('./').split('?')[0]
                 url = urljoin(base, link)
                 with client.open(url, timeout=5) as r:
                     data = r.read(LIMIT + 1)
@@ -85,7 +85,7 @@ def check(output, expected=None):
         root = Path(folder)
         site = root / 'www' / 'Wonder-Kart'
         site.mkdir(parents=True)
-        for name in FILES:
+        for name in hashes:
             shutil.copyfile(source / name, site / name)
         if manifest(site) != hashes:
             raise ValueError('Build changed during copy')
@@ -96,7 +96,7 @@ def check(output, expected=None):
             shutil.copytree(site, output)
             if manifest(output) != hashes:
                 raise ValueError('Export changed during copy')
-            print('Export verified, only index.html, app.js, style.css and NOTICES.txt')
+            print('Verified packaged files',len(hashes))
     print('PASS project subpath, snapshot', revision(hashes))
 
 

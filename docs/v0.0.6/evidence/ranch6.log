@@ -1,0 +1,21 @@
+grass main m 646.53 best branch m 646.53 peak m 5.6
+bay main m 767.49 best branch m 751.97 peak m 5.1
+ranch main m 865.16 best branch m 849.38 peak m 8.5
+grass jump, normal, right lane, super { kmh: 114.27, landing: 362.46 } { kmh: 138.51, landing: 365.48 } { kmh: 153.86, landing: 368.57 }
+bay chicane entry, wet/dry kmh 25.51 30.72
+ranch road/cut/road cumulative s [ 28.58, 54.93, 81.47 ]
+ranch solo laps [ 1, 1 ] simulation s 34.7 ai cut true
+ranch team laps [ 3, 3 ] simulation s 92.65 ai cut true
+✔ three connected courses have distinct main lines and legal ribbons (371.623242ms)
+✔ grassland | ramp approach lane changes real speed and landing, super stays upright (1101.208339ms)
+✔ bay | boosted turn-in over the arch retains front-wheel steering and reaches the pier (554.490069ms)
+✔ ranch | child free drive, left steering chooses the shortcut in lap 2, normal input completes three laps (4087.532608ms)
+✔ ranch | AI use of the cut and item play with independent human and AI standings (11697.119832ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18081.710257

@@ -1,6 +1,23 @@
 // Small original vector pictograms. Only redraw a slot when its item changes.
 const icons={
   empty:['空槽','<path d="M13 24h22M24 13v22" stroke="#bdeaff99" stroke-width="4"/>'],
+  tornado:['龙卷风',`<path fill="#9a67ff" d="M3 12C3 4 14 3 24 3s21 2 21 9c0 11-13 11-13 18s-7 12-17 14q8-6 6-10T9 24Z"/>
+    <ellipse cx="24" cy="12" rx="20" ry="7.7" fill="#dfcaff"/>
+    <path d="M10 11q17-8 26 1-4 6-16 1" fill="none" stroke="#7444cd" stroke-width="3"/>
+    <path d="M8 22q10 6 30-1M15 30q9 5 16-1" fill="none" stroke="#fff" stroke-width="4"/>`],
+  cloud:['乌云',`<path fill="#7676b0" d="M11 28C-2 25 1 11 13 12c3-12 22-10 23 2 13-1 13 15 2 15Z"/>
+    <path d="M9 17q3-4 7-2 4-11 13-6" fill="none" stroke="#d6dfff" stroke-width="3"/>
+    <path fill="#ffcf34" d="M23 19h10l-6 10h7L17 46l4-12h-6Z"/>
+    <path d="M11 32l-4 6m33-5-4 7" stroke="#40f2ff" stroke-width="5" stroke-linecap="round"/>`],
+  ice:['冰冻弹',`<path d="m5 18 13-13h13l12 13v13L31 43H18L5 31Z" fill="#52e5ff"/>
+    <path fill="#208dff" stroke="none" d="m7 30 30-19 5 13-13 17H18Z"/>
+    <g fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round">
+      <path d="M24 8v32M10 16l28 16m0-16L10 32m9-21 5 5 5-5M19 37l5-5 5 5M11 22l6-2-2-6m18 0-2 6 6 2M11 26l6 2-2 6m18 0-2-6 6-2"/>
+    </g>`],
+  super:['超级加速器',`<path fill="#ff378b" d="M3 32 13 9h20L19 42H8l4-10Z"/>
+    <path fill="#fff" d="m23 2-13 25h10l-9 18 23-24H23L34 2Z"/>
+    <path fill="#ffde28" d="M35 6 23 29h7l-8 16 23-23H34L45 6Z"/>
+    <path fill="#fff" d="m8 3 1 4 5 2-5 1-1 6-2-6-5-1 5-2Z" stroke="none"/>`],
   rocket:['追踪弹',`<g transform="rotate(41 24 24)">
     <path fill="#ff6036" d="M19 20Q7 25 11 38l11-5h4l11 5q4-13-8-18Z"/>
     <path fill="#fff5d8" d="M18 34C13 23 16 10 24 3q13 11 6 31Z"/>
@@ -26,6 +43,11 @@ const icons={
     <path fill="#fff" d="M20 12h8v7h6v8h-6v7h-8v-7h-6v-8h6Z"/>`]
 }
 
+export function itemIcon(type) {
+  if(!Object.hasOwn(icons,type)) return ''
+  return '<svg viewBox="0 0 48 48" aria-hidden="true">'+icons[type][1]+'</svg>'
+}
+
 function control(id,press) {
   const button=document.getElementById(id)
   // Touch must also work as a non-primary pointer while steering or drifting.
@@ -37,13 +59,15 @@ function control(id,press) {
   }
   button.onclick=e=>{if(e.detail===0) press()}
   button.oncontextmenu=e=>e.preventDefault()
+  const label=button.getAttribute('aria-label')
   return item=>{
     const key=item||'empty'
     if(button.dataset.item===key) return
-    const [title,art]=icons[key]
+    const [title]=icons[key]
     button.dataset.item=key
-    button.title=button.getAttribute('aria-label')+' · '+title
-    button.querySelector('i').innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true">'+art+'</svg>'
+    button.title=label+' · '+title
+    button.setAttribute('aria-label',button.title)
+    button.querySelector('i').innerHTML=itemIcon(key)
   }
 }
 

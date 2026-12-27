@@ -1,0 +1,105 @@
+/* V6 | Family track postcards and in-race feedback */
+.game #setup,.game #atlas,.game #results{width:min(560px,94vw);border-radius:24px}
+.game #atlas{width:min(704px,94vw)}
+#closeAtlas{height:36px;width:36px;padding:0;background:#ffffff24;font-size:24px}
+.routes{display:flex;gap:8px;margin:0 0 16px}
+.routes section{min-width:0;display:flex;gap:6px;align-items:center;position:relative;padding-top:25px}
+.routes strong{position:absolute;top:0;left:0;right:0;font-size:12px;font-weight:900;text-align:center;color:var(--theme);display:flex;align-items:center;gap:7px}
+.routes strong:before,.routes strong:after{content:"";height:3px;flex:1;background:var(--theme);opacity:.4}
+.routes button{display:flex;flex-direction:column;overflow:hidden;background:#12335d;gap:0;flex:1;min-width:0;border:2px solid #12335d;padding:0;margin:0;border-radius:14px;height:auto;position:relative;box-shadow:0 3px #9ac1e0;touch-action:manipulation}
+.routes svg.postcard{display:block;width:100%;height:auto;stroke:none;fill:none}
+.routes b{font-size:clamp(12px,2.25vw,16px);color:white;padding:4px 0;white-space:nowrap}
+.routes button[aria-pressed=true]{outline:3px solid #ffbd00;background:#ffe150;box-shadow:0 4px #c97509}
+.routes button[aria-pressed=true] b{color:#112851}
+.routes button[aria-pressed=true]:after{content:'✓';position:absolute;right:3px;top:3px;border-radius:50%;background:#ffdb14;color:var(--blue);border:2px solid #143369;width:1.25em;height:1.25em;line-height:1.15}
+#setup .gridOptions{grid-template-columns:minmax(158px,1.75fr) 1fr 1fr;gap:8px}
+#setup .gridOptions label:first-child{grid-column:auto}
+#setup .gridOptions select{padding:0 3px}
+#setup #raceTip{min-height:1.2em}
+#workshop .pickers button:active{transform:scale(.9)}
+#workshop .pickers button[aria-pressed=true]{border-color:#ffcd20;outline:2px solid #ffcd20}
+#familyPanel .roster li{position:relative}
+#familyPanel .roster .removeSeat{position:absolute;top:0;right:0;margin:0;border:0;box-shadow:none;width:30px;height:30px;min-width:0;border-radius:12px;font-size:20px;background:#d8eafa;color:#163667;padding:0}
+#familyPanel .roster li:has(.removeSeat){padding-right:31px}
+#familyPanel .familyMap{width:auto;justify-self:start;font-size:14px;height:36px;display:flex;gap:7px;color:white;background:#117a56}
+#familyPanel .familyMap:before{content:'⛰';font-size:19px}
+#instruments{position:absolute;left:var(--left);top:var(--top);display:grid;justify-items:start;gap:9px;pointer-events:none}
+.game #instruments #meter{position:static;pointer-events:auto}
+#map{display:block;inset:auto;position:static;width:clamp(95px,min(16vw,23vh),198px);height:auto;pointer-events:none;border-radius:16px;background:#09254f85;border:1px solid #ecfcff70}
+#speedLines{position:absolute;inset:0;overflow:hidden;pointer-events:none;--streak:#bef7ff;opacity:.76}
+#speedLines[data-power="4"]{--streak:#ffe35f}
+#speedLines[data-power="1"]{opacity:.48}
+#speedLines:before,#speedLines:after{content:"";position:absolute;inset:-4%;background:repeating-conic-gradient(from 6deg,transparent 0deg 6.7deg,var(--streak) 6.88deg 7.22deg,transparent 7.4deg 14deg);mask-image:radial-gradient(ellipse at 50% 48%,transparent 55%,#000 77%,transparent 89%);animation:wind .58s linear infinite}
+#speedLines:after{animation-delay:-.29s;rotate:5deg}
+@keyframes wind{from{transform:scale(.84);opacity:0}40%{opacity:.8}to{transform:scale(1.37);opacity:0}}
+#countdown{height:auto;display:grid;grid-template-columns:repeat(3,1fr);padding:0 8px 9px;border:0;background:none;box-shadow:none;white-space:nowrap;pointer-events:auto;gap:6px}
+#countdown span{grid-column:1/4}
+#countdown i{justify-self:center;width:clamp(17px,4.4vmin,28px);aspect-ratio:1;border-radius:50%;background:#ff4940;border:3px solid #0b2147;box-shadow:inset 0 3px #fff8,0 2px #fff}
+#countdown[data-light="3"] i+i,#countdown[data-light="2"] i+i+i{background:#496789}
+#countdown[data-light="GO!"]{color:#82ff7c}
+#countdown[data-light="GO!"] i{background:#52ffac}
+#countdown[data-light="GO!"] span{animation:launchFlash .45s both}
+@keyframes launchFlash{0%{scale:.6}55%{scale:1.26}100%{scale:1}}
+.game #podium{display:flex;justify-content:center;align-items:end;gap:4px;margin:12px 0 16px}
+#podium div{flex:0 1 29%;min-width:0;text-align:center;color:var(--blue);font-weight:900}
+#podium b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+#podium div:before{content:"";display:block;box-sizing:border-box;margin:auto;width:32px;height:28px;background:linear-gradient(#fff5,transparent 26%,#123669 27% 62%,transparent 65%),var(--paint);border:2px solid var(--blue);border-radius:16px 16px 8px 8px}
+#podium strong{display:block;background:#c5dded;border:2px solid #15396b;border-radius:8px 8px 3px 3px;height:36px;font:italic 900 24px/1.2 system-ui;box-shadow:0 4px #142d54}
+#podium [data-rank="1"] strong{height:54px;background:#ffcb16}
+#podium [data-rank="3"] strong{height:30px;background:#ffa36b;font-size:20px}
+#results.winner .raceHeading{background:linear-gradient(100deg,#08377a,#1777ba)}
+#results.winner h2{color:#ffdf37}
+#results .raceHeading:before{content:"";background:repeating-conic-gradient(#fff 0 25%,#10213e 25% 50%) 0 0/13px 13px;transform:skew(-10deg);width:32px;height:24px}
+#results.celebrate #podium div{animation:hop .45s both}
+#results.celebrate #podium [data-rank="1"]{animation-delay:.12s}
+#results.celebrate.winner:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 3px 6px,#ff623b 94%,transparent) 0 0/51px 67px, radial-gradient(circle 4px,#ffda10 95%,transparent) 12px 15px/85px 56px,radial-gradient(ellipse 5px 3px,#2fdda7 96%,transparent) 15px 1px/97px 72px;animation:confetti 1.25s both}
+@keyframes hop{0%{transform:translateY(14px);opacity:.2}65%{transform:translateY(-6px)}to{transform:none}}
+@keyframes confetti{from{background-position:0 -100px,10px 0,12px 30px}to{background-position:-32px 250px,60px 300px,48px 240px;opacity:0}}
+#wkFeedback svg{height:1.65em;width:1.65em;vertical-align:middle;stroke:#122957;stroke-width:2.5;margin-right:5px}
+.pads [data-act]:not([data-act="left"],[data-act="right"]){flex-direction:column;gap:1px;line-height:1.05;font-size:clamp(12px,calc(var(--key)*.235),21px)}
+.pads [data-act]:not([data-act="left"],[data-act="right"]) svg{width:46%;height:42%;stroke-width:3.5}
+.pads [data-act="brake"] svg{fill:#ff6858}
+.pads [data-act="drift"] svg{stroke:#b4fffd}
+.pads [data-act="drive"] svg{stroke:#fff7bd}
+@media(max-height:540px){
+ #map{width:clamp(81px,26vh,135px)}
+ .game #setup,.game #results{width:min(710px,94vw);padding:11px 15px}
+ #setup .raceHeading,#results .raceHeading{padding:6px 15px;margin:-11px -15px 9px}
+ #setup .routes{margin-bottom:10px}
+ #setup .routes section{padding-top:19px}
+ #setup .routes button{flex-direction:row;height:54px;gap:3px}
+ #setup .postcard{height:100%;width:auto;max-width:55%;object-fit:cover}
+ #setup .routes b{font-size:14px}
+ #setup .gridOptions label{font-size:12px}
+ #setup .gridOptions select{margin-top:0;height:38px}
+ #setup .raceActions button{height:41px}
+ #setup .racePanel p{margin:6px 0}
+ #setup #raceTip{margin:6px 0}
+ #results #podium{margin:4px 0 10px}
+ #podium div{display:grid;grid-template-columns:26px auto;align-items:center}
+ #podium div:before{width:23px;height:20px}
+ #podium div strong{grid-column:1/3;height:25px;font-size:18px}
+ #podium [data-rank="1"] strong{height:32px}
+ #podium [data-rank="3"] strong{height:21px;font-size:15px}
+ #familyPanel .roster li .removeSeat{font-size:17px}
+}
+@media(orientation:landscape) and (pointer:coarse) and (min-width:660px) and (min-height:360px){
+ .pads{--key:clamp(67px,min(10.2vw,19.6vh),98px)}
+}
+@media(max-height:365px) and (orientation:landscape){
+ #setup #raceTip{display:none}
+ #setup .routes button{height:44px}
+ #setup .gridOptions{margin-bottom:9px}
+ #setup .raceHeading{padding-block:4px}
+ #setup .gridOptions label{font-size:0}
+ #map{width:85px}
+}
+@media(max-width:540px){
+ #setup .gridOptions{grid-template-columns:1fr 1fr}
+ #setup .gridOptions label:first-child{grid-column:1/-1}
+ #map{width:clamp(87px,28vw,132px);}
+}
+@media(prefers-reduced-motion:reduce){
+ #speedLines,#results.celebrate.winner:after{display:none}
+ #countdown span,#results.celebrate #podium div{animation:none}
+}

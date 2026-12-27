@@ -1,0 +1,28 @@
+3D main, pier line, savings (m) 767.4913453942697 751.967185232859 15.524160161410691
+pier traversals 3 three laps (s) 70.54971976588864
+team race finish times (s) [ 75.81291759741868, 91.26365029301344 ]
+✔ Rainbow Bay | closed graded bridge, opposing turns and a shorter legal pier (166.630416ms)
+✔ Rainbow Bay | driving the pier via regular controls counts three laps without clipping the island (2158.04563ms)
+✔ Rainbow Bay | team items and independent AI finish on the main course (4601.058299ms)
+{
+  horizontal: 645.7785490788758,
+  spatial: 646.5271308401029,
+  high: 5.5999999268165634,
+  up: 0.1734169536309671,
+  down: -0.14584957855208192,
+  widest: 7.399999982214324,
+  straights: 6,
+  curves: 6,
+  safePoints: 41
+}
+✔ closed layout, two-way curves, straights and graded sections (49.163777ms)
+✔ surface projections round-trip on both verges and across the seam (25.433951ms)
+✔ reject geometry with open seam or impossible rail radius (1.310128ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7435.10799

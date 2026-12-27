@@ -1,0 +1,20 @@
+Chromium 156.0.8078.79 SwiftShader, cloud CPU, CSS viewport and touch emulation
+2026-12-27T02:06:52.311200+00:00 festival viewport 844 390 touch True
+setup overflow x,y 844 390 [0, 0]
+setup overflow x,y 568 320 [0, 0]
+setup overflow x,y 390 844 [0, 0]
+setup overflow x,y 768 1024 [0, 0]
+setup overflow x,y 1280 720 [0, 0]
+PASS graphical selection, two series, skippable lights, 4 karts on ranch
+HUD collisions 844 390 []
+HUD collisions 568 320 []
+HUD collisions 390 844 []
+HUD collisions 768 1024 []
+HUD collisions 1280 720 []
+PASS map rendered, no blocked controls, orientations and assistance
+PASS alternate course to free driving
+PASS /Wonder-Kart/ static, no errors, no sockets, no external resources
+2026-12-27T02:07:32.000521+00:00 nitro viewport 844 390 touch True
+PASS bay free drive, switch to grass, pure drift and keyboard nitro
+PASS second natural charge and touch nitro
+PASS /Wonder-Kart/ static, no errors, no sockets, no external resources

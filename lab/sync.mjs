@@ -1,19 +1,19 @@
-// Only the host advances the official clocks, physics, pickups and standings.
-// Guests render snapshots. Extrapolation is capped so a stalled socket cannot
+// Only the room server advances the official clocks, physics, pickups and standings.
+// All browsers render snapshots. Extrapolation is capped so a stalled socket cannot
 // send a kart through the next corner. No client-supplied poses or inventory.
 const q=n=>Math.round(n*1000)/1000
-const fields=['s','offset','speed','grounded','grass','charge','slip','drifting','boost','burn','impact','landing']
+const fields=['s','offset','speed','grounded','grass','charge','slip','drifting','boost','burn','impact','landing','thrust','surface']
 const packed=v=>typeof v==='number'?q(v):v
 const xyz=p=>[q(p.x),q(p.y),q(p.z)]
 export function snapshot(race) {
   const {elapsed,countdown,phase,items,order,winner}=race
   return {elapsed:q(elapsed),countdown:q(countdown),phase,order:order.map(r=>r.id),winner:winner?.id??null,
-    cars:race.rows.map(({driver,score,slots,selected,shield,teamShield,boost,hit,nitro,retired,absent})=>{
+    cars:race.rows.map(({driver,score,slots,selected,shield,teamShield,boost,hit,hitType,superBoost,nitro,retired,absent})=>{
       const {body,state}=driver
       return {p:xyz(body.position),v:xyz(body.velocity),r:[...xyz(body.quaternion),q(body.quaternion.w)],
         wheels:driver.car.wheelInfos.map(w=>[q(w.rotation),q(w.steering),q(w.suspensionLength)]),
         state:fields.map(k=>packed(state[k])),score:[q(score.distance),score.completed,score.time],
-        slots:slots?.slice(),selected,shield:packed(shield),teamShield,boost:packed(boost),hit:packed(hit),
+        slots:slots?.slice(),selected,shield:packed(shield),teamShield,boost:packed(boost),hit:packed(hit),hitType,superBoost:packed(superBoost),
         nitro:Math.floor(nitro*1000)/1000,retired,absent}
     }),
     boxes:items?.boxes.map(b=>q(b.cooldown)),
@@ -44,13 +44,13 @@ export function receiveFrame(race,f,now) {
     body.quaternion.set(...c.r)
     body.quaternion.normalize()
     ;[score.distance,score.completed,score.time]=c.score
-    driver.finished=score.time!==null
+    driver.finished=score.time!==null || !!c.retired
     if(jumped || driver.finished) body.position.set(...c.p)
     fields.forEach((k,j)=>{state[k]=c.state[j]})
     c.wheels.forEach(([rotation,steering,suspensionLength],j)=>{
       Object.assign(car.wheelInfos[j],{rotation,steering,suspensionLength})
     })
-    for(const k of ['slots','selected','shield','teamShield','boost','hit','nitro','absent','retired']) row[k]=c[k]
+    for(const k of ['slots','selected','shield','teamShield','boost','hit','hitType','superBoost','nitro','absent','retired']) row[k]=c[k]
   }
   if(race.items) {
     race.items.boxes.forEach((b,i)=>{b.cooldown=f.boxes[i]})

@@ -9,6 +9,7 @@ const types = new Map([
 const server = createServer(async (req, res) => {
   const path = req.url.split('?')[0] || '/'
   const file = path === '/' ? '/index.html' : path
+  if(/^\/wk-[A-Z0-9]{8}\.(js|mp3)$/.test(file)) types.set(file,file.endsWith('.mp3')?'audio/mpeg':'text/javascript')
   if (!types.has(file) || !['GET', 'HEAD'].includes(req.method)) {
     return res.writeHead(404).end()
   }

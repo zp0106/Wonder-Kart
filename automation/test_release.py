@@ -74,6 +74,17 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.stage()
 
+    def test_packaged_chunks_are_reachable_and_complete(self):
+        extra=self.source / "wk-AAAAAAAA.mp3"
+        self.assertFalse(extra.exists())
+        extra.write_bytes(b"orphan")
+        with self.assertRaisesRegex(ValueError, "Unreferenced"):
+            self.stage()
+        extra.unlink()
+        next(self.source.glob("wk-*.mp3")).unlink()
+        with self.assertRaisesRegex(ValueError, "Missing chunk"):
+            self.stage()
+
     def test_filter_rejects_size_and_credentials(self):
         with self.css.open("wb") as file:
             file.truncate(release.LIMIT + 1)
