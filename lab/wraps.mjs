@@ -3,7 +3,7 @@
 import {DataTexture, Float32BufferAttribute, LinearFilter, LinearMipmapLinearFilter,
   RepeatWrapping, SRGBColorSpace} from 'three'
 
-export const skins=['原色','彩虹糖涂装','海浪涂装','烈焰雷霆涂装','梦幻星河涂装']
+export const skins=['原色','彩虹糖涂装','海浪涂装','烈焰雷霆涂装','梦幻星河涂装','流金沙纹','落日烈焰']
 
 // The merged shell has no UVs. Project each triangle along its dominant normal
 // in kart space so the same motif covers the deck, sides and rear spoilers.
@@ -43,7 +43,9 @@ const masks=[
     const star=(x,y)=>Math.abs(x*y)<.004 && Math.abs(x)+Math.abs(y)<.223
     return star(u-.3,v-.332)?0xffd520:star(u-.734,v-.683)?0xf9f7ff:
       (u+v)%1<.23?null:(u+v)%1<.36?0x824ffc:0x28236d
-  }
+  },
+  (u,v)=>[0xffcb44,null,0xffef99,0xb25b14][Math.floor(12*(1+v+.09*Math.sin(tau*u)))%4],
+  (u,v)=>v<.26+.22*Math.cos(tau*u*3)?0xffcf29:v<.58+.28*Math.cos(tau*u*3)?0xff4220:null
 ]
 
 // 64² pixels per selected combination. No assets to fetch and no per-frame work.

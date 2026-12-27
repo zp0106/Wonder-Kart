@@ -1,3 +1,4 @@
+import {safeLane} from './devices.mjs'
 // Steering, assists and rivals provide only driver commands. All vehicles use driving.tuning.
 import { tuning } from './driving.mjs'
 import { itemRules } from './items.mjs'
@@ -24,6 +25,7 @@ function guide(track,driver,lane,cut=false) {
   const {state,body}=driver
   const speed=Math.abs(state.speed)
   const look=12+.12*speed
+  if(!cut) lane=safeLane(track,driver.field,state,lane)
   const next=track.at(state.s+look,cut ? track.at(state.s+look).pier??0 : lane)
   const dx=body.position.x-next.x, dz=body.position.z-next.z
   const q=body.quaternion, v=body.velocity

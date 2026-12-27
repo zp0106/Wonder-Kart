@@ -7,13 +7,19 @@ export const motors=[stock,stock,stock,
   [126,119,111,105,106,104], // 烈风
   [129,120,113,110,118,106], // 极光飞翼
   [133,125,116,112,121,114], // 疾影
-  [138,130,120,115,126,118]  // 星辰王座
+  [138,130,120,115,126,118],  // 星辰王座
+  [124,116,112,105,106,103], // 沙丘越野
+  [131,122,115,111,120,110] // 赤焰沙暴
 ].map(([speed,power,grip,turn,charge,jet])=>Object.freeze({speed,power,grip,turn,charge,jet}))
 
 export function tune(base,id) {
   if(!Number.isInteger(id) || id<3 || !motors[id]) return base
   const m=motors[id]
-  return {...base,limit:m.speed/3.6,engine:base.engine*m.power/100,steering:base.steering*m.turn/100,
+  const terrain=id===9?{
+    sand:{grip:5.6,highSpeedGrip:4.9,power:1,resistance:.03},
+    dirt:{grip:5.7,highSpeedGrip:5,power:1,resistance:.02}
+  }:{}
+  return {...base,...terrain,limit:m.speed/3.6,engine:base.engine*m.power/100,steering:base.steering*m.turn/100,
     traction:m.grip/100,chargeRate:m.charge/100,
     drift:{...base.drift,chargeTime:base.drift.chargeTime*100/m.charge,
       power:base.drift.power*m.jet/100,extraSpeed:base.drift.extraSpeed*m.jet/100}}

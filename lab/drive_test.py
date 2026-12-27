@@ -617,8 +617,8 @@ def nitro_case(page):
 
 def festival_case(page):
     page.locator('#family:enabled').wait_for()
-    assert page.locator('#raceRoutes [data-course]').count()==4
-    assert page.locator('#raceRoutes section').count()==2
+    assert page.locator('#raceRoutes [data-course]').count()==5
+    assert page.locator('#raceRoutes section').count()==3
     page.locator('#race').tap()
     page.locator('#raceRoutes [data-course=ranch]').tap()
     page.locator('[data-kind=team]').tap()
@@ -686,7 +686,7 @@ def shop_case(page):
     page.locator('#race:enabled').wait_for()
     page.locator('#shop').tap()
     assert page.locator('#purchase').is_disabled()
-    assert page.locator('#products button').count()==9
+    assert page.locator('#products button').count()==11
     for w,h in [(844,390),(568,320),(390,844),(1280,720)]:
         page.set_viewport_size(dict(width=w,height=h))
         page.wait_for_timeout(90)
@@ -725,14 +725,17 @@ def shop_case(page):
     assert money()==4100
     buy('body',3,1000)
     page.locator('[data-tab=character]').tap()
-    assert page.locator('#products button').count()==8
+    assert page.locator('#products button').count()==10
     buy('character',4,500)
     page.locator('[data-tab=skin]').tap()
-    assert page.locator('#products button').count()==8
+    assert page.locator('#products button').count()==12
     buy('outfit',3,800)
     buy('skin',2,800)
     page.locator('#closeStore').tap()
     page.locator('#garage').tap()
+    assert state(page)["choice"]["body"]==0
+    page.locator('[data-outfit="3"]').tap()
+    page.locator('[data-skin="2"]').tap()
     page.locator('[data-body="0"]').tap()
     wait(page,'k.choice.body===0 && k.choice.skin===2')
     page.locator('[data-body="3"]').tap()
@@ -779,14 +782,10 @@ def stocked_case(page):
     tap('[data-color="5"]')
     wait(page,'k.choice.body===8 && k.choice.skin===4 && k.choice.character===7 && k.choice.color===5')
     assert page.locator('#workshop').evaluate('e=>e.clientWidth>=e.scrollWidth')
-    tap('#garageShop')
-    tap('[data-tab=skin]')
-    tap('[data-product=outfit-4]')
-    tap('#purchase')
+    tap('[data-outfit="4"]')
     wait(page,'k.choice.outfit===4 && k.choice.character===2')
-    tap('#closeStore')
     tap('#garageDone')
-    print('PASS final packaged build · 568x320 touch, fully stocked garage, paging to 9th kart/8th driver, six colors, shop-to-garage suit + matching character, wrap retained')
+    print('PASS final packaged build · 568x320 touch, fully stocked garage, paging to 9th kart/8th driver, six colors, garage suit + matching character, wrap retained')
 
 
 CASES = dict(stocked=((568,320),stocked_case),shop=(LANDSCAPE,shop_case),festival=(LANDSCAPE,festival_case),nitro=(LANDSCAPE,nitro_case), inventory=(LANDSCAPE,inventory_case), team=(LANDSCAPE,team_case), race=(LANDSCAPE,race_case), drift=(LANDSCAPE,drift_case), loop=(LANDSCAPE, loop_case), touch=(LANDSCAPE, touch_case), desktop=((1280,720), desktop_case),

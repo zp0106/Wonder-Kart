@@ -1,0 +1,192 @@
+Lab / Node 24.22.3 • local fixtures only • no real accounts or devices
+Old configurations against f0bee4e at 1 m intervals
+PASS track 645.7785490788758 same configuration, anchors and 1m samples at -11/0/11
+PASS ranch 861.7918380616827 same configuration, anchors and 1m samples at -11/0/11
+PASS bay 766.3793833026842 same configuration, anchors and 1m samples at -11/0/11
+PASS harbor 911.6540614248954 same configuration, anchors and 1m samples at -11/0/11
+node --test canyon.test.mjs motors.test.mjs collection.test.mjs models.test.mjs sync.test.mjs impacts.test.mjs net/grand-prix.test.mjs
+{
+  meters: 835.3713326487972,
+  peak: 39.03175564267272,
+  rescues: 0,
+  cuts: Set(3) { 2, 0, 1 },
+  main: Set(3) { 0, 1, 2 },
+  pads: Set(3) { 1, 2, 0 },
+  times: [ 78.70960462812425, 86.58615203096444, 90.81826278780669 ]
+}
+✔ 峡谷两条线路与儿童三圈 (8238.527771ms)
+✔ All five rates, mixed, human-only, team victory and non-finishes (1.332551ms)
+✔ Persistent receipt across reload, concurrent tabs, no free coins on rematch (7.058225ms)
+✔ Migration, ownership, prices, equipment, all cosmetics, double buy and insufficient funds (50.74446ms)
+✔ Write error or unreadable wallet does not commit a debit or replace the save (0.653391ms)
+rocket seconds, impact/end/after m/s, peak offset m [ 1.35, 5.886, 3.39, 11.037, 0 ]
+water seconds, impact/end/after m/s, peak offset m [ 1.517, 7.033, 0.021, 7.826, 0 ]
+banana seconds, impact/end/after m/s, peak offset m [ 1.15, 13.154, 10.344, 17.676, 2.72 ]
+tornado seconds, impact/end/after m/s, peak offset m [ 1.817, 7.28, 3.823, 11.449, 0.033 ]
+cloud seconds, impact/end/after m/s, peak offset m [ 2.817, 11.997, 17.026, 24.298, 0.425 ]
+ice seconds, impact/end/after m/s, peak offset m [ 1.567, 3.435, 0.021, 7.826, 0 ]
+✔ rocket | actual impact and recovery match for pilot and human seats (462.736164ms)
+✔ water | actual impact and recovery match for pilot and human seats (232.43858ms)
+✔ banana | actual impact and recovery match for pilot and human seats (310.195571ms)
+✔ tornado | actual impact and recovery match for pilot and human seats (249.669244ms)
+✔ cloud | actual impact and recovery match for pilot and human seats (441.040184ms)
+✔ ice | actual impact and recovery match for pilot and human seats (405.262572ms)
+660 looks, peak triangles for body + trim + character 20248
+✔ 660 base looks carry from menu to moving kart without moving the physics body (446.769111ms)
+✔ six exclusive suits, six shared wraps, six free paints and no geometry mutation (57.93641ms)
+✔ new drivers have distinct poses and switching back to a classic clears motion (0.72843ms)
+body 0–10 km/h [2 s, 7 s] [[70.97,114.67],[70.97,114.67],[70.97,114.67],[78.77,119.94],[79.48,122.94],[84.45,125.94],[85.16,128.94],[88.71,132.94],[92.26,137.94],[82.32,123.94],[86.58,130.94]]
+body 0/6/7/8 [grip, steer rad, charge, nitro, jet delta m/s] [[6.2,0.0519,0.5152,0.3148,4.6687],[7.006,0.0571,0.6258,0.3824,5.9665],[7.192,0.0582,0.6417,0.3921,6.6917],[7.44,0.0597,0.6682,0.4083,7.2089]]
+✔ 车型 | 原地同发，11 种车身两秒加速及普通极速 (1330.491064ms)
+✔ 车型 | 房间按车身计算，外观与客户端自报数值均不改变动力 (395.911249ms)
+✔ 车型 | 同一手动指令实测抓地、转向、漂移、氮气蓄能和松键小喷 (358.662534ms)
+PASS eight seats, shared server race and moderation
+✔ standalone accepts only exact web origin, six digits, host moderation and eight seats (545.75785ms)
+PASS configuration, countdown, deduplicated swap, role transfer, all-background pause/resume
+Local control echo including frame wait, samples 41 P50 ms 43 P95 ms 57
+PASS token rotation, rejoin, host exit without false win, rematch with AI
+✔ server authority, hidden/return, disconnect recovery, retirement and rematch (5116.887483ms)
+✔ harbor: three human WS seats earn distinct boxes, consume actions once, and see the same two hits (9158.209406ms)
+nitro uses 3 short boost steps 169 charge during nitro 205 peak km/h 149.0078732079505
+8 seats, 20 recent cues, sample bytes 5284
+matched launch after 1s m/s normal vs nitro 9.416513584880162 20.8964468269164
+nitro powered frames at 60 Hz 207
+✔ pure racing banks drift independently of short boosts and allows consecutive releases (571.392226ms)
+✔ replicas retain official standings, exact clocks and independent slots on all four tracks (3136.160898ms)
+✔ eight human grid on the bay fits a family frame, including recent effects (1127.477395ms)
+✔ nitro lasts 3.45 s and outpaces ordinary full throttle with the same kart (96.869336ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 33853.533999
+node --test devices.test.mjs motors.test.mjs menu-preview.test.mjs net/profile.test.mjs sound.test.mjs chase.test.mjs
+844 390 synthetic path {
+  minHeight: 2.734865367051177,
+  ndcExtent: 0.4412094180004429,
+  maxTurnDeg: 0.7815246529127368
+}
+390 844 synthetic path {
+  minHeight: 3.0269257880027887,
+  ndcExtent: 0.5095622051053673,
+  maxTurnDeg: 0.7813374694700437
+}
+768 1024 synthetic path {
+  minHeight: 3.0269257880027887,
+  ndcExtent: 0.3720446411604996,
+  maxTurnDeg: 0.7813374694700437
+}
+1366 768 synthetic path {
+  minHeight: 2.734865367051177,
+  ndcExtent: 0.4412094180004429,
+  maxTurnDeg: 0.7815246529127368
+}
+FOV degrees rest, fast, stopped 56 63.33209441024791 56.02048825757347
+airborne steps 42 recovered s(m) 390 stopped camera y(m) 2.9828365384615383
+off-road sight lines cleared 14 near planes [
+  3.3360188861075897,
+  3.6241880437352507,
+  3.5919170501939464,
+  3.418371766510497
+]
+7 visible rivals in 4 draw batches, triangles 36540
+✔ 031–034 | projection through bends, elevation and loop seam on synthetic centreline (302.089995ms)
+✔ 033 | FOV responds gradually to speed and returns after braking (398.813955ms)
+✔ 034–035 | real rigid-body jump and recovery after a fall, repeated aspect swaps (461.948498ms)
+✔ 034 | backing against the rail keeps the driver visible through roadside flags (803.957789ms)
+✔ race view uses rival world poses, clears the camera lane and isolates stress cars (692.464138ms)
+pad vs control, m/s and activations [ 28.576843564579157, 1 ] [ 25.109354399343598, 0 ]
+rock 20 m/s -> 4.998834320358024
+crate 20 m/s -> 13.408306100877018
+crate 20 m/s -> 13.333893895737535
+gate 20 m/s -> 4.972820541848515
+rock 20 m/s -> 4.999374770998596
+✔ automatic boost outpaces the same straight and cannot stack (736.404746ms)
+✔ obstacles, respawn and authority replication (407.370855ms)
+✔ menu kart and wheels clear the road: 欢乐草原 portrait (286.505274ms)
+✔ menu kart and wheels clear the road: 欢乐草原 landscape (9.75179ms)
+✔ menu kart and wheels clear the road: 风车牧场 portrait (13.695031ms)
+✔ menu kart and wheels clear the road: 风车牧场 landscape (16.103877ms)
+✔ menu kart and wheels clear the road: 彩虹海湾 portrait (11.665987ms)
+✔ menu kart and wheels clear the road: 彩虹海湾 landscape (48.946663ms)
+✔ menu kart and wheels clear the road: 海港码头 portrait (11.999631ms)
+✔ menu kart and wheels clear the road: 海港码头 landscape (23.64205ms)
+✔ menu kart and wheels clear the road: 落日峡谷 portrait (11.479549ms)
+✔ menu kart and wheels clear the road: 落日峡谷 landscape (9.663294ms)
+body 0–10 km/h [2 s, 7 s] [[70.97,114.67],[70.97,114.67],[70.97,114.67],[78.77,119.94],[79.48,122.94],[84.45,125.94],[85.16,128.94],[88.71,132.94],[92.26,137.94],[82.32,123.94],[86.58,130.94]]
+body 0/9/6/10/7/8 [grip, steer rad, charge, nitro, jet delta m/s] [[6.2,0.0519,0.5152,0.3148,4.6687],[6.944,0.0545,0.5621,0.3435,5.6002],[7.006,0.0571,0.6258,0.3824,5.9665],[7.13,0.0576,0.6364,0.3889,6.298],[7.192,0.0582,0.6417,0.3921,6.6917],[7.44,0.0597,0.6682,0.4083,7.2089]]
+dirt 3s km/h [ 116.83, 113.88 ]
+sand 3s km/h [ 115.47, 89.16 ]
+✔ 车型 | 原地同发，11 种车身两秒加速及普通极速 (2496.031094ms)
+✔ 车型 | 房间按车身计算，外观与客户端自报数值均不改变动力 (218.297731ms)
+✔ 车型 | 同一手动指令实测抓地、转向、漂移、氮气蓄能和松键小喷 (535.081297ms)
+✔ 越野与沙暴在相同起点的路面响应 (409.846352ms)
+✔ room aliases preserve text, punctuation and emoji, fallback instead of blocking a seat (14.078877ms)
+✔ room appearance handles legacy saves, cross-body wraps, bound outfits and no tuning input (1.997539ms)
+✔ sound waits for unlock, reuses the graph and respects mute, pause and volume (65.917832ms)
+✔ engine revs with speed, tire noise requires ground, impact and landing differ (7.237162ms)
+✔ closed or unavailable audio can retry without leaking a partially built context (8.091285ms)
+✔ drift scrub follows charge and grounded state, boost decays and mutes (10.321755ms)
+✔ item sweeps reuse the unlocked graph, stop on pause and respect mute (13.821865ms)
+✔ attacker, victim, skid, defense and warning each produce distinct cues (9.32539ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10135.526408
+Additional coverage, including updated five-course and recovery assertions
+node --test --test-name-pattern='replicas|obstacles|shield|protection|friendly fire|grids|absorbs|water landing|two slots' sync.test.mjs devices.test.mjs items.test.mjs
+rock 20 m/s -> 4.998834320358024
+crate 20 m/s -> 13.408306100877018
+crate 20 m/s -> 13.333893895737535
+gate 20 m/s -> 4.972820541848515
+rock 20 m/s -> 4.999374770998596
+✔ obstacles, respawn and authority replication (917.25982ms)
+impact duration enemy, ally 1.5 0.75
+accelerator km/h after .75s 139.2796224545638
+✔ item pools interpolate by rank and exclude team shields outside teams (108.968623ms)
+✔ equal grids 1v1 through 4v4, isolated pure mode, no pre-start items (1222.545809ms)
+✔ two slots, independent consumption and refresh, full slots spare boxes for rivals (579.524243ms)
+✔ tracking follows an enemy across the seam, skips allies, shield absorbs exactly one hit (338.82755ms)
+✔ water is an area hit with partial friendly fire. Banana hits an ally and induces a skid (206.820976ms)
+✔ team protection includes allies only, personal protection expires, booster changes speed temporarily (360.666642ms)
+✔ the six offensive items respect warning, shield and team rules (1207.480502ms)
+✔ tornado splash spins neighbours at half strength for allies; team shield breaks once (122.421719ms)
+✔ stationary water landing can be escaped, absent and retired cars neither collect nor attract attacks (211.758399ms)
+✔ replicas retain official standings, exact clocks and independent slots on all five tracks (6192.134712ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12654.546357
+node --test --test-name-pattern="two human seats" devices.test.mjs
+✔ two human seats, defensive shield and reciprocal hits on canyon (638.963741ms)
+✔ sound.test.mjs (70.820046ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 850.104094
+python qa/desert.py — Chromium, reduced resolution SwiftShader, local simulated wallet
+844 390 []
+1024 768 []
+390 844 []
+{'character': 1, 'body': 3, 'color': 2, 'skin': 0, 'outfit': 0}
+{'coins': 7500, 'owned': ['body:3', 'body:9'], 'paid': ['old'], 'look': {'character': 1, 'body': 9, 'color': 2, 'skin': 0, 'outfit': 0}}
+393 852 []
+852 393 []
+768 1024 []
+1180 820 []
+PASS ['canyon', 7.366666666666666]

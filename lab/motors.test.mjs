@@ -13,8 +13,8 @@ const gas={drive:true}
 const hz=Math.round(1/tuning.dt)
 const round=n=>Number(n.toFixed(2))
 
-test('车型 | 原地同发，9 种车身两秒加速及普通极速',()=>{
-  const targets=[117,117,117,120,123,126,129,133,138]
+test('车型 | 原地同发，11 种车身两秒加速及普通极速',()=>{
+  const targets=[117,117,117,120,123,126,129,133,138,124,131]
   assert.deepEqual(motors.map(m=>m.speed),targets)
   const runs=[]
   for(const body of motors.keys()) {
@@ -33,10 +33,10 @@ test('车型 | 原地同发，9 种车身两秒加速及普通极速',()=>{
     assert.ok(Math.abs(top-targets[body])<(body<3 ? 3 : .5))
     const result=[round(launch),round(top)]
     if(body===1 || body===2) assert.deepEqual(result,runs[0])
-    if(body>=3) assert.ok(result.every((speed,j)=>speed>runs[body-1][j]))
+    if(body>=3 && body!==9) assert.ok(result.every((speed,j)=>speed>runs[body-1][j]))
     runs.push(result)
   }
-  console.log('body 0–8 km/h [2 s, 7 s]',JSON.stringify(runs))
+  console.log('body 0–10 km/h [2 s, 7 s]',JSON.stringify(runs))
 })
 
 test('车型 | 房间按车身计算，外观与客户端自报数值均不改变动力',()=>{
@@ -73,8 +73,22 @@ test('车型 | 同一手动指令实测抓地、转向、漂移、氮气蓄能�
     assert.equal(d.state.thrust,1)
     return [frictionSlip,steering,charge,race.me.nitro,d.state.speed-speed]
   }
-  const results=[0,6,7,8].map(drive)
+  const results=[0,9,6,10,7,8].map(drive)
   for(let i=1;i<results.length;i++) assert.ok(results[i].every((v,j)=>v>results[i-1][j]))
-  console.log('body 0/6/7/8 [grip, steer rad, charge, nitro, jet delta m/s]',
+  console.log('body 0/9/6/10/7/8 [grip, steer rad, charge, nitro, jet delta m/s]',
     JSON.stringify(results.map(row=>row.map(n=>Number(n.toFixed(4))))))
+})
+
+test('越野与沙暴在相同起点的路面响应',()=>{
+  for(const surface of ['dirt','sand']){
+    const course=buildTrack({...strip,legs:[[295],[35,180],[295],[35,180]],strips:[{start:0,end:295,lo:-10,hi:10,surface}]})
+    const speeds=[9,10].map(id=>{
+      const d=createDriver(course)
+      d.setBody(id)
+      for(let i=0;i<hz*3;i++)d.step(gas)
+      return round(d.state.speed*3.6)
+    })
+    console.log(surface,'3s km/h',speeds)
+    assert.ok(speeds[0]>speeds[1])
+  }
 })

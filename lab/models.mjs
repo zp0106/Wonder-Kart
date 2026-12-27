@@ -11,9 +11,9 @@ import { skins, projectWrap, livery } from './wraps.mjs'
 import { sanitizeLook, outfitFor } from './net/profile.mjs'
 export { skins }
 
-export const characters=['桃桃兔','橘子虎','豆苗龙','团子熊','泡泡海豹','闪电犬','航海企鹅','赤焰狐']
-export const outfits=['原装','桃桃兔·星星睡衣','橘子虎·冠军赛车服','团子熊·海盗船长','豆苗龙·星空骑士']
-export const bodies=['闪电','泡泡','飞翼','小旋风','海湾巡航','烈风','极光飞翼','疾影','星辰王座']
+export const characters=['桃桃兔','橘子虎','豆苗龙','团子熊','泡泡海豹','闪电犬','航海企鹅','赤焰狐','沙丘狐','小骆驼']
+export const outfits=['原装','桃桃兔·星星睡衣','橘子虎·冠军赛车服','团子熊·海盗船长','豆苗龙·星空骑士','沙丘狐·沙漠探险家','小骆驼·西部小牛仔']
+export const bodies=['闪电','泡泡','飞翼','小旋风','海湾巡航','烈风','极光飞翼','疾影','星辰王座','沙丘越野','赤焰沙暴']
 export const colors=['#ff381b','#ffab05','#11bf76','#00a3f3','#8c44eb','#ff4199']
 
 // Keep the dimensions and silhouette, reducing subdivisions for the field.
@@ -74,7 +74,7 @@ function tools(group) {
 
 const pink=0xff93b6, coral=0xfb3968, orange=0xff8c11, mint=0x26d49d
 const sky=0x50c9ff, chestnut=0xe45327, navy=0x18285d, biscuit=0xe69c53
-const fur=[pink,orange,mint,cream,sky,biscuit,ink,chestnut]
+const fur=[pink,orange,mint,cream,sky,biscuit,ink,chestnut,0xffcd72,0xd79050]
 function star(group,x,y,z,r,c=lemon) {
   const {put,orb}=tools(group)
   for(let i=0;i<5;i++) {
@@ -85,7 +85,7 @@ function star(group,x,y,z,r,c=lemon) {
 }
 function costume(group,id) {
   const {put,orb,box}=tools(group)
-  const [coat,trim]=[[0x8656ec,0xffed93],[0xe52633,cream],[0x502782,lemon],[navy,0x67eafe]][id-1]
+  const [coat,trim]=[[0x8656ec,0xffed93],[0xe52633,cream],[0x502782,lemon],[navy,0x67eafe],[0x207c66,0xffda84],[0x873718,0xff4023]][id-1]
   // A visible collar, sleeves and cap give a consistent look from both ends.
   orb(coat,0,.691,0,.481,.176,.415)
   orb(coat,0,.493,-.236,.406,.237,.226)
@@ -93,7 +93,13 @@ function costume(group,id) {
     orb(coat,s*.36,.41,-.401,.164,.157,.318).rotation.x=.22
     orb(trim,s*.331,.458,-.555,.157,.144,.083).rotation.x=.22
   }
-  if(id===1) {
+  if(id>=5){
+    orb(coat,0,1.62,0,.48,.28,.46)
+    orb(coat,0,1.53,0,id===6?.79:.64,.07,.64)
+    orb(trim,0,1.61,0,.49,.075,.47)
+    for(const side of [-1,1]) star(group,0,1.65,side*.48,.125)
+    orb(trim,0,.65,.43,.32,.16,.13)
+  } else if(id===1) {
     orb(coat,0,1.153,.125,.609,.533,.487)
     put(cone,coat,0,1.611,.122,.373,.571,.335).rotation.z=.754
     orb(cream,-.241,1.81,.128,.087)
@@ -260,6 +266,23 @@ function makeHead(id,outfit=0) {
     orb(mint,0,1.568,.01,.051,.128,.05)
     for(const s of [-1,1]) orb(s>0?0x87db29:0x1db06d,s*.116,1.701,.021,.169,.072,.11).rotation.z=s*.49
   }
+  if(id===8){
+    for(const s of [-1,1]){
+      put(cone,fur[id],s*.47,1.59,0,.33,.91,.227).rotation.z=-s*.49
+      put(cone,0xff9172,s*.48,1.6,-.1,.21,.65,.156).rotation.z=-s*.49
+      orb(cream,s*.34,.95,-.32,.235,.153,.15)
+    }
+    orb(cream,.42,.82,.56,.19,.42,.18).rotation.z=-.72
+  }
+  if(id===9){
+    orb(0xffdbac,0,.956,-.507,.365,.186,.206)
+    orb(fur[id],0,.73,.545,.337,.418,.276)
+    for(const s of [-1,1]){
+      orb(fur[id],s*.49,1.423,0,.12,.197,.118).rotation.z=-s*.68
+      orb(ink,s*.115,1,-.7,.044,.03,.021)
+      orb(0x8a452a,s*.079,1.562,0,.115,.145,.17)
+    }
+  }
   if(outfit) costume(group,outfit)
   return batch(group)
 }
@@ -284,7 +307,27 @@ function decorate(shell,id) {
     box(0xff3720,s*.531,-.03,1.492,.37,.091,.023)
     put(tube,lemon,s*.851,-.206,.47,.105,.17,.105)
   }
-  if(id===0) {
+  if(id===9){
+    box(paint,0,.14,-1.12,1.57,.48,.89,.14)
+    box(ink,0,-.06,-1.57,1.86,.2,.16)
+    for(const s of [-1,1]){
+      orb(cream,s*.52,.23,-1.55,.17,.16,.08)
+      box(ink,s*.67,.44,.85,.09,.86,.09)
+      for(const z of [-.86,.86]){
+        box(paint,s*.92,.22,z,.56,.135,.95)
+        for(let j=0;j<4;j++) put(tube,lemon,s*.69,.02+j*.057,z,.102,.035,.102)
+      }
+    }
+    box(paint,0,.85,.85,1.49,.13,.23)
+  } else if(id===10){
+    orb(paint,0,.08,-1.12,.77,.267,.636)
+    for(const s of [-1,1]){
+      orb(lemon,s*.54,.185,-1.39,.081,.081,.33).rotation.y=-s*.44
+      orb(paint,s*.76,.389,1.21,.14,.17,.801).rotation.x=-.48
+      box(ink,s*.53,.28,1.12,.085,.53,.135)
+    }
+    box(paint,0,.6,1.33,2.21,.127,.44)
+  } else if(id===0) {
     box(ink,0,-.137,-1.385,1.91,.24,.31,.105)
     box(paint,0,-.014,-1.4,1.83,.17,.27,.075)
     box(cream,0,.344,-.91,.29,.021,.74,.01)
@@ -501,6 +544,7 @@ export function customKart() {
   }
   chassis.customize=look=>{
     const {character,body,color,skin,outfit}=sanitizeLook(look)
+    chassis.userData.wide=body===9
     if(pilot!==character) {
       pilot=character
       driver.rotation.set(0,0,0)
@@ -556,10 +600,11 @@ export function previews(renderer) {
     const car=shape(i).clone()
     const enamel=car.children[0]
     enamel.material=enamel.material.clone()
-    enamel.material.color.set(colors[[0,3,4,3,5,2,1,0,4][i]])
+    enamel.material.color.set(colors[[0,3,4,3,5,2,1,0,4,1,0][i]])
     for(let j=0;j<4;j++) {
       const wheel=tire.clone()
       wheel.position.set(j%2?.87:-.87,-.209,j<2?-.86:.86)
+      if(i===9) wheel.scale.x=1.37
       car.add(wheel)
     }
     car.rotation.set(.48,2.29,0)

@@ -7,10 +7,10 @@ const packed=v=>typeof v==='number'?q(v):v
 const xyz=p=>[q(p.x),q(p.y),q(p.z)]
 export function snapshot(race) {
   const {elapsed,countdown,phase,items,order,winner}=race
-  return {elapsed:q(elapsed),countdown:q(countdown),phase,order:order.map(r=>r.id),winner:winner?.id??null,
+  return {broken:race.field?.broken.slice(),elapsed:q(elapsed),countdown:q(countdown),phase,order:order.map(r=>r.id),winner:winner?.id??null,
     cars:race.rows.map(({driver,score,slots,selected,shield,teamShield,boost,hit,hitType,hitDuration,superBoost,nitro,retired,absent})=>{
       const {body,state}=driver
-      return {p:xyz(body.position),v:xyz(body.velocity),r:[...xyz(body.quaternion),q(body.quaternion.w)],
+      return {cue:state.cue,serial:state.serial,p:xyz(body.position),v:xyz(body.velocity),r:[...xyz(body.quaternion),q(body.quaternion.w)],
         wheels:driver.car.wheelInfos.map(w=>[q(w.rotation),q(w.steering),q(w.suspensionLength)]),
         state:fields.map(k=>packed(state[k])),score:[q(score.distance),score.completed,score.time],
         slots:slots?.slice(),selected,shield:packed(shield),teamShield,boost:packed(boost),hit:packed(hit),hitType,hitDuration:packed(hitDuration),superBoost:packed(superBoost),
@@ -29,6 +29,11 @@ function validFrame(race,f) {
 }
 export function receiveFrame(race,f,now) {
   if(!validFrame(race,f) || f.elapsed<race.elapsed) return false
+  if(race.field){
+    if(!Array.isArray(f.broken)||f.broken.length!==race.field.broken.length||!f.broken.every(Number.isFinite)) return false
+    race.field.broken.splice(0,f.broken.length,...f.broken)
+    for(const d of race.drivers) d.field.time=f.elapsed
+  }
   race.elapsed=f.elapsed
   race.phase=f.phase
   race.countdown=f.countdown
@@ -39,6 +44,7 @@ export function receiveFrame(race,f,now) {
     const c=f.cars[i], row=race.rows[i], {driver,score}=row
     const {body,state,car}=driver
     const jumped=!row.sample || body.position.distanceTo({x:c.p[0],y:c.p[1],z:c.p[2]})>9
+    Object.assign(state,{cue:c.cue,serial:c.serial})
     row.sample={...c,now}
     body.velocity.set(...c.v)
     body.quaternion.set(...c.r)
