@@ -18,6 +18,11 @@ export function createGarage(view) {
     for(const [key,id] of Object.entries(gallery)) {
       const row=el(id)
       row.replaceChildren()
+      if(key==='plate'){
+        let zoom=el('plateZoom')
+        if(!zoom){zoom=new Image();zoom.id='plateZoom';row.before(zoom)}
+        zoom.src=images.plates[look.plate??0];zoom.alt=catalog.plate[look.plate??0]
+      }
       catalog[key].forEach((label,i)=>{
         if(!owns(wallet.state,key,i)) return
         const b=document.createElement('button')

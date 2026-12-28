@@ -1,0 +1,52 @@
+Initial suite
+✖ reject damaged, unknown, stale and partial quota writes (2.012109ms)
+✖ 峡谷两条线路与儿童三圈 (22227.694045ms)
+✖ race view uses rival world poses, clears the camera lane and isolates stress cars (775.101542ms)
+✖ Migration, ownership, prices, equipment, all cosmetics, double buy and insufficient funds (401.00193ms)
+✖ 1260 base looks carry from menu to moving kart without moving the physics body (2573.502809ms)
+✖ ten exclusive suits, ten shared wraps, six free paints and no geometry mutation (350.269885ms)
+✖ new drivers have distinct poses and switching back to a classic clears motion (4.255839ms)
+✖ room appearance handles legacy saves, cross-body wraps, bound outfits and no tuning input (6.809685ms)
+ℹ tests 149
+ℹ pass 141
+ℹ fail 8
+body 0–16 km/h [2 s, 7 s] [[70.97,114.67],[72.39,116.94],[70.97,116.94],[78.77,119.94],[79.48,122.94],[84.45,125.94],[85.16,128.94],[88.71,132.94],[92.26,137.94],[82.32,123.94],[86.58,130.94],[83.74,125.94],[90.13,134.94],[86.58,127.94],[91.55,136.94],[88.71,128.95],[90.84,137.94]]
+Focused reruns after corrections
+✔ V0.9 raw and V1.0 export restore with confirmation, rollback and receipt union (63.507913ms)
+✔ reject damaged, unknown, stale and partial quota writes (1.569286ms)
+✔ 峡谷两条线路与儿童三圈 (17346.286387ms)
+✔ All five rates, mixed, human-only, team victory and non-finishes (2.194844ms)
+✔ Persistent receipt across reload, concurrent tabs, no free coins on rematch (2.243835ms)
+✔ Write error or unreadable wallet does not commit a debit or replace the save (0.67901ms)
+✔ 心愿独立于旧档，结算进度不扣款、不换装 (0.924604ms)
+✔ 1632 base looks carry from menu to moving kart without moving the physics body (1802.751263ms)
+✔ new drivers have distinct poses and switching back to a classic clears motion (5.121453ms)
+✔ room aliases preserve text, punctuation and emoji, fallback instead of blocking a seat (12.556532ms)
+✔ room appearance handles legacy saves, cross-body wraps, bound outfits and no tuning input (2.100956ms)
+✔ actual boxes use pickup order for human and AI, independent of teams and later overtakes (2186.119608ms)
+✔ plate ownership, clear, backup and independent AI performance (2871.378516ms)
+✔ icefall official green timing and wake timer travel to replica (483.76753ms)
+✔ pure racing banks drift independently of short boosts and allows consecutive releases (1247.168246ms)
+✔ replicas retain official standings, exact clocks and independent slots on all nine tracks (11913.83173ms)
+✔ eight human grid on the bay fits a family frame, including recent effects (1543.59147ms)
+✔ nitro lasts 4 s and outpaces ordinary full throttle with the same kart (159.878152ms)
+✔ All five rates, mixed, human-only, team victory and non-finishes (1.631447ms)
+✔ Persistent receipt across reload, concurrent tabs, no free coins on rematch (4.389765ms)
+✔ Migration, ownership, prices, equipment, all cosmetics, double buy and insufficient funds (402.738239ms)
+✔ Write error or unreadable wallet does not commit a debit or replace the save (0.646841ms)
+✔ 心愿独立于旧档，结算进度不扣款、不换装 (1.873154ms)
+✔ 1632 base looks carry from menu to moving kart without moving the physics body (1738.62669ms)
+✔ twelve exclusive suits, twelve shared wraps, six free paints and no geometry mutation (462.509775ms)
+✔ new drivers have distinct poses and switching back to a classic clears motion (5.597571ms)
+✔ race view uses rival world poses, clears the camera lane and isolates stress cars (1768.207775ms)
+✔ 断口低速坠落回到左侧，弹射未达速度从桥下继续 (735.675675ms)
+✔ 弹射从真实速度起跳，跨层香蕉皮隔离，远端同步，复位返回安全线 (523.991778ms)
+✔ V1.1 四款旧车牌逐一保留，新车牌只扣一次，备份往返 (6.853071ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1542.363203

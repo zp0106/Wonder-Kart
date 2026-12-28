@@ -1,3 +1,4 @@
+import forest from './music/forest.mp3'
 import polar from './music/polar.mp3'
 import { itemIcon } from './item-ui.mjs'
 // Series instrumentals. The files include 120 ms of cyclic audio on each
@@ -7,7 +8,7 @@ import race from './music/race.mp3'
 import coast from './music/coast.mp3'
 import desert from './music/desert.mp3'
 import { itemRules } from './items.mjs'
-const tracks={polar:[polar,128],menu:[menu,16],race:[race,21],coast:[coast,25.6],desert:[desert,64]}
+const tracks={forest:[forest,8.428844],polar:[polar,128],menu:[menu,16],race:[race,21],coast:[coast,25.6],desert:[desert,64]}
 
 function soundtrack(sound) {
   let context, mode='menu', level=.3, active
@@ -52,7 +53,7 @@ function soundtrack(sound) {
     const volume=ctx.createGain(), source=ctx.createBufferSource()
     source.buffer=buffer
     source.loop=true
-    source.loopStart=name==="polar"?0:.12
+    source.loopStart=name==="polar"||name==="forest"?0:.12
     source.loopEnd=source.loopStart+seconds
     volume.gain.value=0
     volume.gain.setTargetAtTime(level,now,.04)

@@ -21,7 +21,7 @@ const compiled=await build({
   legalComments:'inline', banner:{js:'/*! See NOTICES.txt for third-party terms. */'}
 })
 const files=new Map(compiled.outputFiles.map(f=>[basename(f.path),f.contents]))
-const notices=[]
+const notices=['Ukulele Forest (forest_loop.ogg) — StarNinjas, CC0 1.0 https://opengameart.org/content/ukulele-forest-beginning-loop-and-end (MP3 conversion)']
 for(const id of ['three','cannon-es','ws','esbuild']){
   const base='node_modules/'+id+'/'
   const {version}=JSON.parse(await readFile(base+'package.json'))

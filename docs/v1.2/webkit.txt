@@ -1,0 +1,3 @@
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+retry [True, 'created', True]
+expert capture denied, acceleration, rotation, reset, resume, menu True

@@ -3,7 +3,7 @@
 import {DataTexture, Float32BufferAttribute, LinearFilter, LinearMipmapLinearFilter,
   RepeatWrapping, SRGBColorSpace} from 'three'
 
-export const skins=['原色','彩虹糖涂装','海浪涂装','烈焰雷霆涂装','梦幻星河涂装','流金沙纹','落日烈焰','冰晶棱镜','北极光带','雪崩棋格','彗星冰焰']
+export const skins=['原色','彩虹糖涂装','海浪涂装','烈焰雷霆涂装','梦幻星河涂装','流金沙纹','落日烈焰','冰晶棱镜','北极光带','雪崩棋格','彗星冰焰','蕨叶织锦','萤火星溪']
 
 // The merged shell has no UVs. Project each triangle along its dominant normal
 // in kart space so the same motif covers the deck, sides and rear spoilers.
@@ -49,7 +49,9 @@ const masks=[
   (u,v)=>Math.abs(u-v)<.07||Math.abs(1-u-v)<.07?0xffffff:v<u?0x3693dd:null,
   (u,v)=>[0x162361,0x744ad8,0x43ffba,null][Math.floor((v+.2*Math.sin(tau*u)+1)*4)%4],
   (u,v)=>v<.17?0xffbb14:(Math.floor(u*6)+Math.floor(v*6))%2?0xecffff:null,
-  (u,v)=>[0x1c1044,0xff377c,0x79faff,null,null][Math.floor(5*((v+Math.abs(u-.5)*1.5)%1))]
+  (u,v)=>[0x1c1044,0xff377c,0x79faff,null,null][Math.floor(5*((v+Math.abs(u-.5)*1.5)%1))],
+  (u,v)=>Math.abs(u-.5)<.046?0xfbe47c:((v-Math.abs(u-.5)+1)*5)%1<.48?0x158f59:null,
+  (u,v)=>Math.abs(v-.5-.21*Math.sin(u*6.28))<.09?0x47fbe9:Math.hypot((u*5)%1-.5,(v*4)%1-.5)<.18?0xffeb55:v<.14?null:0x27245c
 ]
 
 // 64² pixels per selected combination. No assets to fetch and no per-frame work.

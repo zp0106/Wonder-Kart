@@ -17,6 +17,7 @@ function comparison(key,i,current) {
     panel.append(label,document.createElement('br'),'只改变外观')
     return
   }
+  if(i===15)panel.append("树根林道 · 动力保留94%")
   if(i===13||i===14)panel.append(i===13?'雪橇防滑 · 冰上转向98%':'高速连漂 · 冰上转向85%')
   if(i===11) panel.append("冰面防滑 · 冰上转向保留93%")
   if(i===9) panel.append('沙地与土路强化')

@@ -1,0 +1,12 @@
+off 4410 2 376.1 -8.3 24.1 -1.0 0.0 true false
+off 4440 2 386.0 -11.2 13.3 -0.8 0.1 true false
+off 4470 2 391.9 -9.8 5.6 -0.2 0.2 false false
+off 6990 2 1649.1 4.2 3.9 1.0 0.8 false false
+off 7020 2 1647.7 7.2 8.8 1.0 1.3 false false
+off 7050 2 1648.3 12.1 10.4 1.0 1.8 false false
+off 7080 2 1648.9 12.4 0.0 1.0 2.3 false false
+off 7110 2 1648.9 12.4 0.0 1.0 2.8 false false
+off 7140 2 1648.9 12.3 -0.4 -1.0 3.3 undefined false
+off 7170 2 1649.0 11.9 -1.3 -1.0 3.8 undefined false
+off 7200 2 1648.9 11.0 -2.1 -1.0 4.3 undefined false
+forest 187 15 [{"id":0,"body":0,"skill":3,"reset":0,"drift":3089,"nitro":0,"tow":580,"bridge":0,"cliff":0,"inside":0,"pad":225,"off":0,"hit":34,"laps":3,"time":179.0669239487612},{"id":1,"body":3,"skill":3,"reset":0,"drift":3432,"nitro":1928,"tow":0,"bridge":277,"cliff":195,"inside":0,"pad":1006,"off":0,"hit":0,"laps":3,"time":172.4392033186039},{"id":2,"body":0,"skill":3,"reset":1,"drift":3176,"nitro":1928,"tow":445,"bridge":0,"cliff":0,"inside":0,"pad":225,"off":269,"hit":28,"laps":3,"time":182.202829476444},{"id":3,"body":4,"skill":3,"reset":0,"drift":3452,"nitro":1928,"tow":0,"bridge":261,"cliff":198,"inside":0,"pad":777,"off":0,"hit":31,"laps":3,"time":174.0603329772537}]

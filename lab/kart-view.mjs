@@ -75,6 +75,7 @@ function createField(scene,shell,wheel,shade) {
         part.position.applyQuaternion(part.quaternion)
         if (part.position.z>2.7 && Math.abs(part.position.x)<1.9) continue
         p=track.at(rival.state.s)
+        if(rival.state.upper)p.y+=4.8
       } else {
         // Synthetic load only in the free-drive performance panel.
         const row=Math.floor(i/3)
@@ -160,6 +161,7 @@ export function createKarts(scene) {
     when=t
     for(const dx of [-.87,.87]){
       const p=track.at(k.s-.86,k.offset+dx)
+      if(k.upper)p.y+=4.8
       stamp.position.set(p.x,p.y+.052,p.z)
       stamp.rotation.set(Math.atan(p.slope)-Math.PI/2,p.yaw,0,'YXZ')
       stamp.updateMatrix()
@@ -204,6 +206,7 @@ export function createKarts(scene) {
         animateImpact(hit,mesh,driver)
       })
       const p=track.at(state.s)
+      if(state.upper)p.y+=4.8
       shade.position.set(body.position.x,p.y+.022,body.position.z)
       shade.rotation.set(Math.atan(p.slope),p.yaw,0,'YXZ')
       shade.material.opacity=Math.max(.08,.43-(chassis.position.y-p.y-.56)*.28)

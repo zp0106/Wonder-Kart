@@ -13,8 +13,8 @@ const gas={drive:true}
 const hz=Math.round(1/tuning.dt)
 const round=n=>Number(n.toFixed(2))
 
-test('车型 | 原地同发，15 种车身两秒加速及普通极速',()=>{
-  const targets=[117,117,117,120,123,126,129,133,138,124,131,126,135,128,137]
+test('车型 | 原地同发，17 种车身两秒加速及普通极速',()=>{
+  const targets=[117,117,117,120,123,126,129,133,138,124,131,126,135,128,137,129,138]
   assert.deepEqual(motors.map(m=>m.speed),targets)
   const runs=[]
   for(const body of motors.keys()) {
@@ -33,10 +33,10 @@ test('车型 | 原地同发，15 种车身两秒加速及普通极速',()=>{
     assert.ok(Math.abs(top-targets[body])<(body<3 ? 3 : .5))
     const result=[round(launch),round(top)]
     if(body===1 || body===2) assert.ok(result[0]>=runs[0][0])
-    if(body>=3) {const prior=({9:4,11:4,13:11})[body]??body-1;assert.ok(result.every((speed,j)=>speed>runs[prior][j]))}
+    if(body>=3) {const prior=({9:4,11:4,13:11,15:13})[body]??body-1;assert.ok(result.every((speed,j)=>speed>runs[prior][j]))}
     runs.push(result)
   }
-  console.log('body 0–14 km/h [2 s, 7 s]',JSON.stringify(runs))
+  console.log('body 0–16 km/h [2 s, 7 s]',JSON.stringify(runs))
 })
 
 test('车型 | 房间按车身计算，外观与客户端自报数值均不改变动力',()=>{

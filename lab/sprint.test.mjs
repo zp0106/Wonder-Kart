@@ -39,14 +39,14 @@ test('plate ownership, clear, backup and independent AI performance',async()=>{
  await w.select('plate',0)
  assert.equal(collection(store).state.look.plate,0)
  const seen=new Set()
- for(let aiSeed=1;aiSeed<100&&seen.size<15;aiSeed+=7){
+ for(let aiSeed=1;aiSeed<100&&seen.size<17;aiSeed+=7){
   const race=createRace(track,createDriver(track),{aiSeed})
   for(const d of race.opponents){
    seen.add(d.look.body)
    assert.equal(d.limit,motors[d.look.body].speed/3.6)
   }
  }
- assert.equal(seen.size,15)
+ assert.equal(seen.size,17)
  assert.deepEqual(collection(store).state.owned,['plate:3'])
 })
 test('icefall official green timing and wake timer travel to replica',()=>{
