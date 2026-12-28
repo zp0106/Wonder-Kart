@@ -118,8 +118,9 @@ export function createRace(track,player,options={}) {
         const d=(row.lastS-s+track.length)%track.length
         if(d<behind) {behind=d;point=s}
       }
-      const reason=driver.state.rescue
+      const reason=driver.state.rescue,spent=driver.state.spent
       driver.reset(point)
+      driver.state.spent=spent
       driver.state.rescue=reason
     }
     row.lastS=driver.state.s

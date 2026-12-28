@@ -1,4 +1,5 @@
 // Cache the route drawing. Only car markers change at race time.
+import {lapGuide} from './lap-guide.mjs'
 import {colors} from './models.mjs'
 const el=id=>document.getElementById(id)
 
@@ -34,6 +35,39 @@ function routeImage(track) {
   for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++){
     g.fillStyle=(i+j)%2?'white':'#112442'
     g.fillRect(x+i*8,y+j*8,8,8)
+  }
+  // Put the direction arrow just ahead of the stripe. Reserve separation
+  // for the next hazard, prioritising the jump over its approach pad.
+  const used=[[x,y]]
+  function marker(s,text,fill){
+    const [a,b]=xy(track.at(s))
+    if(used.some(([u,v])=>Math.hypot(a-u,b-v)<31))return
+    used.push([a,b])
+    g.beginPath()
+    g.arc(a,b,15,0,2*Math.PI)
+    g.fillStyle=fill
+    g.fill()
+    g.lineWidth=3
+    g.strokeStyle='#fff'
+    g.stroke()
+    g.font='bold 24px sans-serif'
+    g.fillStyle='white'
+    g.textAlign='center'
+    g.textBaseline='middle'
+    g.fillText(text,a,b+1)
+  }
+  g.fillStyle='#ffcf22'
+  g.strokeStyle='#15203d'
+  g.lineWidth=3
+  g.beginPath()
+  g.moveTo(x-12,y-13);g.lineTo(x,y-28);g.lineTo(x+12,y-13)
+  g.closePath();g.fill();g.stroke()
+  if(track.jump)marker(track.jump.lip,'↗','#a336bb')
+  if(track.shortcut)marker(track.shortcut.start+20,track.shortcut.offset<0?'↰':'↱','#147c55')
+  for(const d of track.devices||[])if(d.kind==='pad')marker(d.s,'»','#007797')
+  for(const z of track.strips||[]){
+    const sand=['sand','quicksand'].includes(z.surface)
+    marker((z.start+z.end)/2,z.surface==='launch'?'»':'≈',sand?'#b55b0d':'#087bba')
   }
   return {base,xy}
 }
@@ -107,7 +141,11 @@ export function raceDisplay(sound) {
   const lights=el('countdown'),lines=el('speedLines'),podium=el('podium')
   let lastMap=0,light='',skip=false,previous=''
   lights.onclick=()=>{skip=true;lights.hidden=true}
+  let guide=lapGuide(),surface=''
   function reset() {
+    guide=lapGuide()
+    surface=''
+    el('lapBox').classList.remove('final')
     light=previous=''
     lastMap=0
     skip=false
@@ -118,6 +156,17 @@ export function raceDisplay(sound) {
   function update(track,driver,race) {
     const now=performance.now()
     if(!lastMap || now-lastMap>=50) {map(track,driver,race);lastMap=now}
+    const terrain=driver.state.grounded && driver.state.speed>4 ? driver.state.surface : ''
+    if(terrain!==surface && ['puddle','quicksand'].includes(terrain))
+      sound.item(terrain,Number(el('deviceVolume').value)/100)
+    surface=terrain
+    const lap=guide(race)
+    if(lap && el('lap').textContent!==lap.text){
+      el('lap').textContent=lap.text
+      el('flags').textContent=lap.left===1?'🏁 最后一圈':'🏁'.repeat(lap.left)
+    }
+    if(lap?.alert) sound.item('finalLap')
+    el('lapBox').classList.toggle('final',lap?.left===1)
     const power=driver.state.thrust
     lines.hidden=!power || driver.state.speed<9
     if(!lines.hidden) lines.dataset.power=power

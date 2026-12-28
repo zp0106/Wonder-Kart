@@ -8,7 +8,7 @@ export function createGarage(view) {
   const wallet=collection(storage,locks)
   const dialog=el('workshop'),setup=el('setup')
   let returnToSetup=false
-  const store=createStore(wallet,view.previews,refresh)
+  const store=createStore(wallet,view.previews,refresh,storage)
   function refresh() {
     const {look,coins}=wallet.state
     for(const balance of document.querySelectorAll('[data-coins]')) balance.textContent=coins.toLocaleString('en-US')
@@ -80,7 +80,7 @@ export function createGarage(view) {
     else el('garage').focus({preventScroll:true})
   }
   configureModes()
-  return {get choice(){return {...wallet.state.look}},closeStore:store.close,
+  return {get choice(){return {...wallet.state.look}},closeStore:store.close,progress:store.progress,
     async settle(round,race,options) {
       const result=await wallet.settle(round,race,options)
       refresh()

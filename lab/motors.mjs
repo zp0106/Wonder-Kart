@@ -16,6 +16,7 @@ export function tune(base,id) {
   if(!Number.isInteger(id) || id<3 || !motors[id]) return base
   const m=motors[id]
   const terrain=id===9?{
+    quicksand:{grip:5,highSpeedGrip:4.4,power:.82,resistance:.13},
     sand:{grip:5.6,highSpeedGrip:4.9,power:1,resistance:.03},
     dirt:{grip:5.7,highSpeedGrip:5,power:1,resistance:.02}
   }:{}

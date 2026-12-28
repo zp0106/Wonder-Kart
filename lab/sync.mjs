@@ -10,7 +10,7 @@ export function snapshot(race) {
   return {broken:race.field?.broken.slice(),elapsed:q(elapsed),countdown:q(countdown),phase,order:order.map(r=>r.id),winner:winner?.id??null,
     cars:race.rows.map(({driver,score,slots,selected,shield,teamShield,boost,hit,hitType,hitDuration,superBoost,nitro,retired,absent})=>{
       const {body,state}=driver
-      return {cue:state.cue,serial:state.serial,p:xyz(body.position),v:xyz(body.velocity),r:[...xyz(body.quaternion),q(body.quaternion.w)],
+      return {flight:state.flight||undefined,pad:state.pad||undefined,cue:state.cue,serial:state.serial,p:xyz(body.position),v:xyz(body.velocity),r:[...xyz(body.quaternion),q(body.quaternion.w)],
         wheels:driver.car.wheelInfos.map(w=>[q(w.rotation),q(w.steering),q(w.suspensionLength)]),
         state:fields.map(k=>packed(state[k])),score:[q(score.distance),score.completed,score.time],
         slots:slots?.slice(),selected,shield:packed(shield),teamShield,boost:packed(boost),hit:packed(hit),hitType,hitDuration:packed(hitDuration),superBoost:packed(superBoost),
@@ -44,7 +44,7 @@ export function receiveFrame(race,f,now) {
     const c=f.cars[i], row=race.rows[i], {driver,score}=row
     const {body,state,car}=driver
     const jumped=!row.sample || body.position.distanceTo({x:c.p[0],y:c.p[1],z:c.p[2]})>9
-    Object.assign(state,{cue:c.cue,serial:c.serial})
+    Object.assign(state,{flight:c.flight||0,pad:c.pad||0,cue:c.cue,serial:c.serial})
     row.sample={...c,now}
     body.velocity.set(...c.v)
     body.quaternion.set(...c.r)

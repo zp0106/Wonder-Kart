@@ -52,7 +52,7 @@ const metrics = createMetrics(canvas, n=>{
   cars=n
   el('mode').textContent=n>1?' · '+n+' 车':' · 单车'
   suspend()
-},'V0.0.8.1')
+},'V0.9')
 
 function message(text,duration=1800) {
   el('notice').textContent=text
@@ -117,6 +117,7 @@ function start(options) {
   // Local restarts are new contests. Network reconnects reuse the authority's round.
   receipt=options && (options.humans ? options.round :
     (globalThis.crypto?.randomUUID?.() || Date.now()+'-'+Math.random()))
+  el('goalProgress').hidden=true
   el('reward').textContent=''
   command={}
   driver.finished=false
@@ -173,7 +174,6 @@ function updateHud() {
   el('reset').disabled=race?.phase==='countdown'
   if(!race) return
   el('rank').textContent=race.rank+'/'+race.rows.length
-  el('lap').textContent=Math.min(laps,race.me.score.completed+1)+'/'+laps
   el('clock').textContent=clock(race.me.score.time??race.elapsed)
 }
 
@@ -187,7 +187,12 @@ function results() {
   display.finish(race)
   const ticket=receipt
   garage.settle(ticket,race,config).then(text=>{
-    if(ticket===receipt) el('reward').textContent=text
+    if(ticket===receipt){
+      el('reward').textContent=text
+      const goal=garage.progress()
+      el('goalProgress').hidden=!goal
+      el('goalProgress').textContent=goal
+    }
   })
   suspend()
   el('resultTime').textContent=clock(race.me.score.time)
@@ -353,7 +358,7 @@ function frame(now) {
         if(state.serial!==lastCue){
           lastCue=state.serial
           sound.item(state.cue,Number(el('deviceVolume').value)/100)
-          message(({pad:'⚡ 加速！',crate:'木箱破碎',gate:'小心移动路障',rock:'避开石墩'})[state.cue],650)
+          message(({trick:'⭐ 飞跃成功！加速',pad:'⚡ 加速！',crate:'木箱破碎',gate:'小心移动路障',rock:'避开石墩'})[state.cue],650)
         }
         render(dt)
         el('speed').textContent=Math.round(Math.abs(state.speed)*3.6)
@@ -361,7 +366,7 @@ function frame(now) {
         document.querySelector('.game .bar i').style.width=Math.min(100,Math.abs(state.speed)*100/driver.limit)+'%'
         if(family.guest && family.delay!==null) el('mode').textContent=' · '+family.delay+'ms'
         updateHud()
-        if(now>noticeUntil) el('notice').textContent=state.grass?(track.series==='desert'?'沙丘减速':'草地减速'):state.surface==='sand'?'浮沙减速':''
+        if(now>noticeUntil) el('notice').textContent=state.grass?(track.series==='desert'?'沙丘减速':'草地减速'):state.surface==='quicksand'?'⌛ 流沙减速':state.surface==='sand'?'浮沙减速':''
       }
       if(driver.finished && !el('results').open) {
         for(const id of ['paused','preferences','performance']) if(el(id).open) el(id).close()
