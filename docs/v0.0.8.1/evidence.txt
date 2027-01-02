@@ -1,0 +1,77 @@
+2026-12-27T08:34:56.024392+00:00 Chromium 131.0.6778.0 cloud Web Audio fixture
+PASS decoded MP3 with nonzero waveform, loop length 16 buffer seconds 16.239977324263037
+PASS decoded MP3 with nonzero waveform, loop length 21 buffer seconds 21.239977324263037
+PASS six distinct hit labels, attack and deflection with literal nickname
+PASS coast loop 25.6s and same theme does not restart
+PASS distinct desert loop 64s and same theme does not restart
+PASS gesture, menu/race switch, independent sliders and mute gain, five feedback states, pause, return to menu
+
+{
+  meters: 835.3713326487972,
+  peak: 39.03175564267272,
+  rescues: 0,
+  cuts: Set(3) { 2, 0, 1 },
+  main: Set(3) { 0, 1, 2 },
+  pads: Set(3) { 1, 2, 0 },
+  times: [ 78.70960462812425, 86.58615203096444, 90.81826278780669 ]
+}
+✔ 峡谷两条线路与儿童三圈 (22451.491558ms)
+✔ desert series independently selects Desert Loop; legacy series unchanged (1.850792ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23058.954736
+
+127.0.0.1 - - [27/Dec/2026 03:35:28] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [27/Dec/2026 03:35:29] "GET /style.css?v=96ec38c9f678 HTTP/1.1" 200 -
+127.0.0.1 - - [27/Dec/2026 03:35:29] "GET /app.js?v=d068bed8bac5 HTTP/1.1" 200 -
+127.0.0.1 - - [27/Dec/2026 03:35:29] "GET /wk-ZRQL3H4M.js HTTP/1.1" 200 -
+127.0.0.1 - - [27/Dec/2026 03:35:29] "GET /wk-W2XZNVQV.js HTTP/1.1" 200 -
+127.0.0.1 - - [27/Dec/2026 03:35:32] "GET /wk-XKZBB24M.mp3 HTTP/1.1" 200 -
+127.0.0.1 - - [27/Dec/2026 03:35:39] "GET /wk-OWZXNGBF.mp3 HTTP/1.1" 200 -
+PASS actual game entry -> select canyon -> start -> requests desert MP3 ['http://127.0.0.1:35335/wk-XKZBB24M.mp3', 'http://127.0.0.1:35335/wk-OWZXNGBF.mp3']
+
+2026-12-27T08:34:45.327975+00:00 loopback HTTPS with temporary test CA
+200 /Wonder-Kart/ 13007 B 96ea31ff3d27ebd8c6adc8413a41241e3ca99a4b50c301bf214b119b150bcd7e
+200 /Wonder-Kart/NOTICES.txt 5988 B 91ac223c5a14fec415c57a4b9cecab085d73dde5f3c1463e0ca5dc75f7cd3d74
+200 /Wonder-Kart/app.js?v=d068bed8bac5 2491 B d068bed8bac5e7fbc9645bfefd923843a209a8190b1acac55a9520b16755420b
+200 /Wonder-Kart/style.css?v=96ec38c9f678 48651 B 96ec38c9f6784bfde5a3acf58c0ac390b074695429c83e48b3ec7e0ac92bc92d
+200 /Wonder-Kart/?lab=1 13007 B 96ea31ff3d27ebd8c6adc8413a41241e3ca99a4b50c301bf214b119b150bcd7e
+200 /Wonder-Kart/family-connect.html 2318 B 6ba0dee5c9dbb08d468dbc40a48bfba3957fec97db615773771d74ba160a4214
+200 /Wonder-Kart/family-gate.js 6729 B 4cbeba67ce32ec397a7ec7f5696a72ae2cbaa89ac0757e84d73faefd7b3281d0
+200 /Wonder-Kart/family-peer.js 86909 B 95f57b9e94e1b96c829145b3f3ef0d04b332c9bda0567e144bed70d13712e3d0
+200 /Wonder-Kart/verified-link.js 1523 B eae3e349d7e774c0dfd4abd58bcd091bf2f40992dc868e2adde6c254c4f7feee
+200 /Wonder-Kart/wk-H4NK32VE.js 14425 B 1d9970c02121d9186300e15f9fe71d4f3da6d9aba51818b0874f9ea63031312c
+200 /Wonder-Kart/wk-OWZXNGBF.mp3 771805 B 897f7cb73b7e2b9a92738b801dbf4a2247feee04e5fda466ba1e7068dbc828cb
+200 /Wonder-Kart/wk-SO3HLKUZ.mp3 207350 B 2e478a88563da75eab92c87c9d034c5355910a0cc496081929e12f4d354925db
+200 /Wonder-Kart/wk-TIIAKX2D.mp3 149252 B 93e9e956114f984fd0881d76097bacff9e675f7289ee0e5e39fff07a656d5341
+200 /Wonder-Kart/wk-W2XZNVQV.js 637748 B a6d8833b3446d3857a82fefc9a201585f8e48eb5d39ba22ab85a803190b64e5f
+200 /Wonder-Kart/wk-XKZBB24M.mp3 114308 B a0413cc90aa8dfd4887823fbddeda7aa4fee945d3209d2020763ed511805eefd
+200 /Wonder-Kart/wk-ZRQL3H4M.js 171355 B a282e722245872afaa0eefecc85cff95c29df006d1cc63de0bc63cf0b6e91941
+Verified packaged files 15
+PASS project subpath, snapshot 532cefc2dea0cc9b97a416246ca19d0f2b5c22e161dc7d0295d8f5f268dbe79a
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> wonder-kart-lab@0.0.8-1 build
+> node build.mjs
+
+app.js 2491 bytes, gzip 1206 sha256 d068bed8bac5e7fbc9645bfefd923843a209a8190b1acac55a9520b16755420b
+wk-H4NK32VE.js 14425 bytes, gzip 6114 sha256 1d9970c02121d9186300e15f9fe71d4f3da6d9aba51818b0874f9ea63031312c
+wk-XKZBB24M.mp3 114308 bytes, gzip 113246 sha256 a0413cc90aa8dfd4887823fbddeda7aa4fee945d3209d2020763ed511805eefd
+wk-TIIAKX2D.mp3 149252 bytes, gzip 147679 sha256 93e9e956114f984fd0881d76097bacff9e675f7289ee0e5e39fff07a656d5341
+wk-SO3HLKUZ.mp3 207350 bytes, gzip 204786 sha256 2e478a88563da75eab92c87c9d034c5355910a0cc496081929e12f4d354925db
+wk-OWZXNGBF.mp3 771805 bytes, gzip 763683 sha256 897f7cb73b7e2b9a92738b801dbf4a2247feee04e5fda466ba1e7068dbc828cb
+wk-ZRQL3H4M.js 171355 bytes, gzip 72742 sha256 a282e722245872afaa0eefecc85cff95c29df006d1cc63de0bc63cf0b6e91941
+wk-W2XZNVQV.js 637748 bytes, gzip 169583 sha256 a6d8833b3446d3857a82fefc9a201585f8e48eb5d39ba22ab85a803190b64e5f
+style.css 48651 bytes, gzip 13198 sha256 96ec38c9f6784bfde5a3acf58c0ac390b074695429c83e48b3ec7e0ac92bc92d
+family-peer.js 86909 bytes, gzip 22776 sha256 95f57b9e94e1b96c829145b3f3ef0d04b332c9bda0567e144bed70d13712e3d0
+verified-link.js 1523 bytes, gzip 745 sha256 eae3e349d7e774c0dfd4abd58bcd091bf2f40992dc868e2adde6c254c4f7feee
+family-gate.js 6729 bytes, gzip 3079 sha256 4cbeba67ce32ec397a7ec7f5696a72ae2cbaa89ac0757e84d73faefd7b3281d0
+family-connect.html 2318 bytes, gzip 1359 sha256 6ba0dee5c9dbb08d468dbc40a48bfba3957fec97db615773771d74ba160a4214
+NOTICES.txt 5988 bytes, gzip 1398 sha256 91ac223c5a14fec415c57a4b9cecab085d73dde5f3c1463e0ca5dc75f7cd3d74
+index.html 13007 bytes, gzip 4750 sha256 96ea31ff3d27ebd8c6adc8413a41241e3ca99a4b50c301bf214b119b150bcd7e
