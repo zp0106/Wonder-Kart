@@ -33,10 +33,13 @@ def sha(data):
 
 
 def manifest(directory):
-    if directory.is_symlink() or {p.name for p in directory.iterdir()} != set(FILES):
-        raise ValueError("Expected only the four lab artifacts")
+    names={p.name for p in directory.iterdir()}
+    if directory.is_symlink() or not set(FILES)<=names or any(
+        not re.fullmatch(r"wk-[A-Z0-9]{8}\.(mp3|js)", n) for n in names-set(FILES)
+    ):
+        raise ValueError("Expected only static game assets")
     result = {}
-    for name in FILES:
+    for name in sorted(names):
         path = directory / name
         if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= LIMIT:
             raise ValueError(f"Invalid file or size: {name}")
@@ -46,6 +49,20 @@ def manifest(directory):
         if name == "index.html" and not all(asset.encode() in data for asset in FILES[1:]):
             raise ValueError("Missing script, style or license reference")
         result[name] = sha(data)
+    # Only permit chunks actually reachable from the entry point.
+    found=set(FILES)
+    pending=["app.js"]
+    while pending:
+        js=(directory/pending.pop()).read_bytes()
+        for asset in re.findall(rb'["\']\./(wk-[A-Z0-9]{8}\.(?:mp3|js))["\']',js):
+            key=asset.decode()
+            if key not in names:
+                raise ValueError("Missing chunk")
+            if key not in found and key.endswith(".js"):
+                pending.append(key)
+            found.add(key)
+    if found!=names:
+        raise ValueError("Unreferenced file in snapshot")
     return result
 
 
@@ -125,7 +142,10 @@ def deploy(root, action, source=None, hashes=None):
         else:
             raise ValueError("Only local test deployments are supported")
 
-        expected = manifest(site / new)
+        try:
+            expected = manifest(site / new)
+        except (OSError, ValueError) as exc:
+            raise ValueError("Damaged snapshot") from exc
         if revision(expected) != new:
             raise ValueError("Damaged snapshot")
         if new != old:

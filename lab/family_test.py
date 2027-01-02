@@ -1,7 +1,10 @@
 """Two independent Chromium storage contexts, real room server, no simulation writes.
 Run after building and starting the Node server without WK_PASS on loopback:
   python3 -Bu family_test.py http://127.0.0.1:3000 --track bay --kind team --full --reconnect
-Use --hosted instead of the loopback URL only for the existing family test site.
+For a separate server, build with WK_FAMILY_URL=ws://127.0.0.1:5193/family,
+start net/server.mjs with PORT=5193 WK_ORIGIN=http://127.0.0.1:5192 and
+serve dist on 5192. Append --independent --handover to the full local run.
+Use --hosted only for the original V0.0.5 backup site.
 The gate credential is read from stdin, never from argv or an environment variable.
 """
 import argparse
@@ -17,20 +20,16 @@ from drive_test import PROBE
 FAMILY='https://wonder-kart-family-r1.stripedoasis.chatgpt.site'
 # Retain only a reference to the browser socket. No tokens or frames are recorded.
 SOCKET="""
-let newest, sockets=0, brakeReceived=false
+let newest, sockets=0
 window.WebSocket=class extends WebSocket {
   constructor(...args) {
     super(...args)
     if(new URL(this.url).pathname==='/family') {
       newest=this;sockets++
-      this.addEventListener('message',e=>{
-        const m=JSON.parse(e.data)
-        if(m.type==='data' && m.id===1 && m.data.input) brakeReceived=m.data.input.brake
-      })
     }
   }
 }
-window.receivedBrake=()=>brakeReceived
+window.socketOrigin=()=>new URL(newest.url).origin
 window.familyConnections=()=>sockets
 window.dropConnection=()=>newest.close(4001)
 """
@@ -149,16 +148,21 @@ def exercise(host,guest,args):
         if args.kind=='team':
             teams=[s['team'] for s in r['inventory']]
             assert teams.count('red')==teams.count('blue')==1+args.ai//2
-    print('PASS',args.track,args.kind,2+args.ai,'cars, host and guest, independently authenticated contexts')
+    if args.independent:
+        ws_origins=[p.evaluate('socketOrigin()') for p in [host,guest]]
+        assert ws_origins[0]==ws_origins[1]
+        assert ws_origins[0].replace('ws:','http:')!=host.evaluate('location.origin')
+        print('PASS game served separately from WebSocket room service',ws_origins[0])
+    print('PASS',args.track,args.kind,2+args.ai,'cars, manager and guest in independent browser contexts')
     stage('guest brake travels to host, release and both cars advance')
     # A touch held through acceleration keeps only the guest stationary.
-    wait(guest,"r.phase==='racing'")
+    wait(guest,"r && (r.phase==='countdown' || r.phase==='racing')")
     b=guest.locator('[data-act=brake]').bounding_box()
     cdp=guest.context.new_cdp_session(guest)
     points=[{'x':b['x']+b['width']/2,'y':b['y']+b['height']/2,'id':1}]
     cdp.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=points))
     wait(guest,'snapshot().brake')
-    wait(host,'receivedBrake()')
+    wait(host,"r.phase==='racing'")
     # With three cars the host starts directly BEHIND the braking guest.
     # Do not require overtaking a stationary kart in the same lane.
     if not args.ai:
@@ -167,10 +171,9 @@ def exercise(host,guest,args):
         start=race(host)
         wait(host,f"r.elapsed>{start['elapsed']+.45}")
         assert race(host)['rows'][1][0]-start['rows'][1][0]<3
-        print('PASS brake received by host, guest held near grid')
+        print('PASS guest brake held, controlled position verified on other screen')
     cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
     wait(guest,'!snapshot().brake')
-    wait(host,'!receivedBrake()')
     for page in [host,guest]:
         wait(page,'r.rows[0][0]>15 && r.rows[1][0]>10',60000)
     compare(host,guest,'both moving')
@@ -208,7 +211,7 @@ def exercise(host,guest,args):
     for lap in range(1,4):
         for page in [host,guest]:
             wait(page,f'r.rows[0][1]>={lap} && r.rows[1][1]>={lap}',180000)
-        print('both humans completed lap',lap)
+        print('both player seats completed lap',lap)
     for page in [host,guest]:
         page.locator('#results').wait_for(state='visible',timeout=150000)
         assert page.locator('#standings li').count()==2+args.ai
@@ -229,18 +232,43 @@ def exercise(host,guest,args):
         r=race(page)
         assert r['winner'] is None and r['rows'][0][1]==r['rows'][1][1]==0
     print('PASS rematch, cleared winner and lap count')
+    if args.handover:
+        stage('manager leaves during race; remaining browser inherits room controls')
+        wait(guest,"r.phase==='racing' && r.elapsed>.3")
+        assert guest.locator('#restart').get_attribute('hidden') is not None
+        host.locator('#pause').click()
+        host.locator('#home').click()
+        host.locator('#family').wait_for(state='visible')
+        until(guest,"!document.querySelector('#restart').hidden")
+        before=race(guest)
+        wait(guest,f"r && r.self===1 && r.elapsed>{before['elapsed']+.5}")
+        assert race(guest)['rows'][0][2] is None
+        guest.locator('#pause').tap()
+        guest.locator('#restart').tap()
+        guest.locator('#familyStart').wait_for(state='visible')
+        until(guest,"document.querySelectorAll('#familyPanel .roster li').length===1")
+        assert guest.locator('#familyCode').inner_text().strip()==code
+        assert guest.locator('#familyTrack').is_enabled()
+        guest.locator('#familyLeave').tap()
+        print('PASS manager left without stopping race, former guest advanced then returned to same room as manager')
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('base',nargs='?')
     parser.add_argument('--hosted',action='store_true')
-    parser.add_argument('--track',choices=['grass','bay'],default='bay')
+    parser.add_argument('--independent',action='store_true')
+    parser.add_argument('--handover',action='store_true')
+    parser.add_argument('--track',choices=['grass','bay','ranch'],default='bay')
     parser.add_argument('--kind',choices=['pure','solo','team'],default='team')
     parser.add_argument('--ai',type=int,choices=range(7),default=0)
     parser.add_argument('--full',action='store_true')
     parser.add_argument('--reconnect',action='store_true')
     args=parser.parse_args()
+    if args.handover and not args.full:
+        parser.error('Manager transfer is checked in the rematch after --full')
+    if args.hosted and (args.independent or args.handover or args.track=='ranch'):
+        parser.error('The V0.0.5 backup does not support these checks')
     if args.kind=='team' and args.ai%2:
         parser.error('Team mode requires even AI count with two humans')
     if args.hosted:

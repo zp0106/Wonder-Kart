@@ -1,0 +1,16 @@
+nitro uses 3 short boost steps 169 charge during nitro 205 peak km/h 149.0078732079505
+8 seats, 20 recent cues, sample bytes 4642
+matched launch after 1s m/s normal vs nitro 9.416513584880162 20.8964468269164
+nitro powered frames at 60 Hz 207
+✔ pure racing banks drift independently of short boosts and allows consecutive releases (505.560022ms)
+✔ replicas retain official standings, exact clocks and independent slots on all three tracks (2252.366503ms)
+✔ eight human grid on the bay fits a family frame, including recent effects (978.153053ms)
+✔ nitro lasts 3.45 s and outpaces ordinary full throttle with the same kart (68.502887ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3959.471761

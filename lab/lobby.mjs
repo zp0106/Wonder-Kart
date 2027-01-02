@@ -1,3 +1,4 @@
+import { populate,chooseCourse } from './course-ui.mjs'
 import { colors } from './models.mjs'
 
 // The lobby only projects session state. No credentials or room data are persisted here.
@@ -85,7 +86,7 @@ const html=`
     </form>
   </div>
   <div class="config" hidden>
-    <label>赛道<select id="familyTrack"><option value="bay">彩虹海湾</option><option value="grass">欢乐草原</option></select></label>
+    <label>赛道<select id="familyTrack"></select></label>
     <label>比赛类型<select id="familyKind"><option value="team">团队道具</option><option value="solo">个人道具</option><option value="pure">纯竞速</option></select></label>
     <label>AI 车手<select id="familyAI"><option value="0">0 · 不添加</option>${[1,2,3,4,5,6,7].map(n=>'<option>'+n+'</option>').join('')}</select></label>
     <label>AI 难度<select id="familyDifficulty"><option value="mixed">混合</option><option value="0">入门</option><option value="1">简单</option><option value="2">标准</option><option value="3">困难</option><option value="4">大师</option></select></label>
@@ -100,7 +101,7 @@ const html=`
 </div>`
 
 const tip='请用昵称，只把房间号告诉家人'
-export function createLobby({create,join,leave,profile,settings,ready,start,garage}) {
+export function createLobby({create,join,leave,profile,settings,ready,start,garage,remove}) {
   const panel=document.createElement('dialog')
   panel.id='familyPanel'
   panel.setAttribute('aria-labelledby','familyTitle')
@@ -114,6 +115,15 @@ export function createLobby({create,join,leave,profile,settings,ready,start,gara
   const name=get('familyName'), mode=get('familyMode'), code=get('roomCode')
   const config={track:get('familyTrack'),kind:get('familyKind'),ai:get('familyAI'),difficulty:get('familyDifficulty')}
   const readyBtn=get('familyReady'), startBtn=get('familyStart')
+  populate(config.track)
+  const picture=document.createElement('button')
+  picture.className='familyMap'
+  picture.textContent='看图选赛道'
+  picture.onclick=()=>chooseCourse(config.track.value,t=>{
+    config.track.value=t.id
+    config.track.onchange()
+  })
+  panel.querySelector('.config').after(picture)
   const status=text=>{get('familyStatus').textContent=text || lastHint || tip}
   const valid=()=>/^[\p{Script=Han}a-zA-Z0-9]{1,10}$/u.test(name.value)
   let sent='车手/child',lastRoster='',lastId=null,lastHint=''
@@ -146,8 +156,9 @@ export function createLobby({create,join,leave,profile,settings,ready,start,gara
   for(const control of Object.values(config)) control.onchange=()=>{
     settings({track:config.track.value,kind:config.kind.value,ai:Number(config.ai.value),difficulty:config.difficulty.value})
   }
-  function update({id=null,code:room='',members=[],settings:options,canStart=false,reason=''}={}) {
-    const joined=id!==null, host=id===0
+  function update({id=null,host=false,code:room='',members=[],settings:options,canStart=false,reason=''}={}) {
+    const joined=id!==null
+    picture.hidden=!joined || !host
     const mine=members.find(m=>m.id===id)
     const locked=!!mine?.ready
     panel.classList.toggle('joined',joined)
@@ -167,7 +178,7 @@ export function createLobby({create,join,leave,profile,settings,ready,start,gara
       if(options && select.value!==String(options[key])) select.value=String(options[key])
     }
     for(const item of config.ai.options) item.disabled=Number(item.value)+members.length>8
-    const stamp=JSON.stringify([id,members])
+    const stamp=JSON.stringify([id,host,members])
     if(stamp!==lastRoster){
       lastRoster=stamp
       roster.replaceChildren(...members.map(m=>{
@@ -180,8 +191,16 @@ export function createLobby({create,join,leave,profile,settings,ready,start,gara
         dot.style.background=colors[m.look?.color]||'#a7bbdb'
         title.textContent=(m.name||'车手')+(m.id===id?' · 我':'')
         who.append(dot,title)
-        detail.textContent=(m.id===0?'房主 · ':'')+(!m.online?'重连中':m.ready?'✓ 已准备':'未准备')
+        detail.textContent=(m.host?'房主 · ':'')+(!m.online?'重连中':m.ready?'✓ 已准备':'未准备')
         row.append(who,detail)
+        if(host && m.id!==id){
+          const eject=document.createElement('button')
+          eject.className='removeSeat'
+          eject.setAttribute('aria-label','移除 '+m.name)
+          eject.textContent='×'
+          eject.onclick=()=>{if(confirm('移除车手 '+m.name+'？')) remove(m.id)}
+          row.append(eject)
+        }
         return row
       }))
     }

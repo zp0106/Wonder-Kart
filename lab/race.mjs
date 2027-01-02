@@ -5,7 +5,7 @@ import { createPilot, assisted } from './pilot.mjs'
 export const laps=3
 const names=['你','蓝鲸','紫电','青竹','柠檬','桃子','星河','薄荷']
 const dt=tuning.dt
-export const nitroSpec={chargeSeconds:1.8,duration:1.55}
+export const nitroSpec={chargeSeconds:1.8,duration:3.45}
 const wrap=(n,len)=>n-len*Math.round(n/len)
 
 // Measure signed progress from the painted stripe, independently of the geometry seam.
@@ -92,6 +92,7 @@ export function createRace(track,player,options={}) {
   function compare(a,b){
     const aa=a.score,bb=b.score
     if(aa.time!==null || bb.time!==null) return (aa.time??Infinity)-(bb.time??Infinity) || a.id-b.id
+    if(!!a.retired!==!!b.retired) return a.retired?1:-1
     return bb.distance-aa.distance || a.id-b.id
   }
   order.sort(compare)
@@ -117,7 +118,7 @@ export function createRace(track,player,options={}) {
     row.lastS=driver.state.s
     row.best=-Infinity
     row.stalled=0
-    if(race.items) row.hit=row.boost=row.slip=0
+    if(race.items) row.hit=row.boost=row.slip=row.superBoost=0
     driver.state.burn=0
     row.ghost=1
     score.update(row.lastS,race.elapsed,true)
@@ -177,13 +178,13 @@ export function createRace(track,player,options={}) {
       driver.finished=score.time!==null
     }
     for(let i=0;i<rows.length;i++) {
-      if(rows[i].driver.finished || rows[i].ghost) continue
-      for(let j=0;j<i;j++) if(!drivers[j].finished && !rows[j].ghost) bump(drivers[i],drivers[j])
+      if(rows[i].driver.finished || rows[i].ghost || rows[i].absent) continue
+      for(let j=0;j<i;j++) if(!drivers[j].finished && !rows[j].ghost && !rows[j].absent) bump(drivers[i],drivers[j])
     }
     order.sort(compare)
     race.rank=order.indexOf(me)+1
     // Finish times are interpolated before choosing the first car, including ties in a tick.
-    if(!race.winner && order[0].driver.finished) race.winner=order[0]
+    if(!race.winner && order[0].score.time!==null) race.winner=order[0]
     if(humans.length) {
       // The host keeps simulating for the other drivers after crossing the line.
       if(rows.every(r=>r.driver.finished || r.retired)) race.phase='done'

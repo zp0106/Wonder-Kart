@@ -1,4 +1,5 @@
 import { coast, lighthouse } from './coast.mjs'
+import { ranchFields, barn } from './ranch.mjs'
 import {
   BoxGeometry, BufferGeometry, CanvasTexture, Color, CylinderGeometry,
   DodecahedronGeometry, IcosahedronGeometry, Float32BufferAttribute, InstancedMesh,
@@ -51,6 +52,7 @@ function pavement(scene, track) {
     for (let j = 0; j < divisions; j++) slices.push(track.at(s + step*j/divisions))
   }
   const bay=track.id==='bay'
+  const ranch=track.id==='ranch'
   const grass = [0xa9dd45, 0xa1d642, 0x90cf3a, 0x8dcc37]
   for (let i = 0; i < slices.length; i++) {
     const a = slices[i], b = slices[(i+1) % slices.length]
@@ -59,19 +61,48 @@ function pavement(scene, track) {
     // Subtle colour falloff towards the tarmac edges.
     const band = (l,r,u,t,color) => floor.quad(color,point(a,l),point(a,r),point(b,t),point(b,u))
     const bridge=bay && a.s>22 && a.s<104
-    band(-w+.72,w-.72,-v+.72,v-.72,bay ? bridge ? 0x465776 : 0x516b82 : 0x61697b)
-    if (bay && a.pier!==null && b.pier!==null) {
-      // Wooden pier joins the right verge. Feather the ends where the two
-      // ribbons meet so the primary lane and its markings remain legible.
+    band(-w+.72,w-.72,-v+.72,v-.72,bay ? bridge ? 0x465776 : 0x516b82 : ranch ? 0x756976 : 0x61697b)
+    if (a.pier!==null && b.pier!==null) {
+      // The same branch sampler draws either side, tapering into the road.
+      const side=Math.sign(track.shortcut.offset)
       const d=track.shortcut.halfWidth
-      const lo=Math.max(w-.3,a.pier-d), hi=Math.max(lo,a.pier+d)
-      const endLo=Math.max(v-.3,b.pier-d),endHi=Math.max(endLo,b.pier+d)
+      const lo=Math.max(w-.3,side*a.pier-d), hi=Math.max(lo,side*a.pier+d)
+      const endLo=Math.max(v-.3,side*b.pier-d),endHi=Math.max(endLo,side*b.pier+d)
       if(hi>lo || endHi>endLo) {
-        const plank=(left,right,nextLeft,nextRight,paint,y)=>marks.quad(paint,
-          point(a,left,y),point(a,right,y),point(b,nextRight,y),point(b,nextLeft,y))
-        plank(lo,hi,endLo,endHi,tile%2 ? 0xdb8a44 : 0xe49c56,.018)
-        plank(Math.max(lo,hi-.22),hi,Math.max(endLo,endHi-.22),endHi,0xfff5cc,.027)
-        if(a.pier>d+w) plank(lo,lo+.2,endLo,endLo+.2,0xfff5cc,.027)
+        const plank=(left,right,nextLeft,nextRight,paint,y)=>{
+          const strip=[point(a,left*side,y),point(a,right*side,y),
+            point(b,nextRight*side,y),point(b,nextLeft*side,y)]
+          marks.quad(paint,...(side>0?strip:strip.reverse()))
+        }
+        plank(lo,hi,endLo,endHi,bay ? tile%2 ? 0xdb8a44 : 0xe49c56 : 0xc2854d,.018)
+        if(ranch) for(const lane of [-1.1,1.1]) {
+          const x=Math.max(lo,Math.abs(a.pier)+lane), z=Math.max(endLo,Math.abs(b.pier)+lane)
+          if(x>lo && z>endLo) plank(x,x+.5,z,z+.5,0xeab672,.028)
+        }
+        plank(Math.max(lo,hi-.22),hi,Math.max(endLo,endHi-.22),endHi,0xfff5cc,.032)
+        if(side*a.pier>d+w) plank(lo,lo+.2,endLo,endLo+.2,0xfff5cc,.032)
+      }
+    }
+    for(const zone of track.strips||[]) {
+      if(a.s<zone.start || a.s>=zone.end) continue
+      const {lo,hi,surface}=zone
+      const patch=(l,r,color,y)=>marks.quad(color,
+        point(a,l,y),point(a,r,y),point(b,r,y),point(b,l,y))
+      if(surface==='wet'){
+        patch(lo,hi,tile%3 ? 0x479dc1 : 0x4595c1,.019)
+        const x=lo+.63*(tile%4)
+        patch(x,x+1.29,0x91e3ef,.031)
+      } else if(surface==='launch') {
+        patch(lo,hi,0xe36222,.02)
+        patch(lo,lo+.17,cream,.028)
+        patch(hi-.17,hi,cream,.028)
+        const mid=(lo+hi)/2
+        for(const dir of [-1,1]) {
+          const gap=(b.s-a.s)*.48
+          const arm=[roadAt(a.s,mid+1.57*dir,.033),roadAt(a.s+gap,mid,.033),
+            roadAt(b.s,mid,.033),roadAt(a.s+gap,mid+1.57*dir,.033)]
+          marks.quad(yellow,...(dir>0?arm.reverse():arm))
+        }
       }
     }
     for (const side of [-1,1]) {
@@ -79,7 +110,7 @@ function pavement(scene, track) {
       span(w-.72,w-.5,v-.72,v-.5,0x5c6376)
       span(w-.5,w-.32,v-.5,v-.32,snow)
       span(w-.32,w,v-.32,v,0x474e61)
-      span(w,w+.64,v,v+.64,tile % 2 ? bay ? 0x0dbfc9 : red : cream)
+      span(w,w+.64,v,v+.64,tile % 2 ? bay ? 0x0dbfc9 : ranch ? 0xff9439 : red : cream)
       span(w+.64,w+.79,v+.64,v+.79,0x688c46)
       const stripe = Math.floor(tile / 2) % 2
       if (bay) {
@@ -136,11 +167,13 @@ function pavement(scene, track) {
       }
     }
   }
-  if (bay) {
-    for(const s of [85,93,101,125,146,168,182,188]){
+  if (track.shortcut) {
+    const cut=track.shortcut
+    const sign=Math.sign(cut.offset)
+    for(const s of [cut.start+15,cut.start+23,cut.start+31,cut.split+5,(cut.split+cut.merge)/2,cut.merge-4,cut.merge+10,cut.merge+16]){
       const center=track.at(s).pier
       for (const side of [-1,1]) {
-        const skew=s<103?.82:s>180?-.78:0
+        const skew=sign*(s<cut.split?.72:s>cut.merge?-.72:0)
         const half=[roadAt(s-.88,center+side*1.1-skew*.88,.045),
           roadAt(s,center,.045),roadAt(s+.78,center+skew*.78,.045),
           roadAt(s-.1,center+side*1.1-skew*.1,.045)]
@@ -296,10 +329,13 @@ export function meadow(scene, track) {
   }
 
   const kit={box,tube,cone,ball,shrub,dome,add,local,rand}
+  const ranch=track.id==='ranch'
   if(bay) coast(kit,track)
   else {
     // The same harbour beacon is visible across the divide on both circuits.
-    lighthouse(kit,track.at(608,-47))
+    lighthouse(kit,track.at(ranch?806:608,-47))
+    if(ranch) ranchFields(kit,track)
+    else barn(kit,track.at(62,-26))
   }
   // Two rings of hills. Radius is constrained by the nearest section, not
   // just the section used to place a hill, so the S-bend remains clear.
@@ -317,8 +353,9 @@ export function meadow(scene, track) {
         add(dome,s%24 ? 0x358faa : 0x2a969b,q.x,-6,q.z,34,24+rand()*20,33)
       }
     }
-    for (let s = 0; s < track.length; s += 5+rand()*4) {
-      const p = track.at(s,side*(14+rand()*2.6))
+    for (let s = 0; s < track.length; s += ranch ? 13+rand()*8 : 5+rand()*4) {
+      const p = track.at(s,side*((ranch ? 26 : 14)+rand()*2.6))
+      if(ranch) p.y*=Math.max(0,(31-Math.abs(p.offset))/14)
       const w = 1.5+rand()*1.3
       const h = w*(1.1+.45*rand())
       const plant = local(p)
@@ -343,6 +380,7 @@ export function meadow(scene, track) {
       const petals = [snow,0xffce1d,0xff7b5b,snow][i%4]
       for (let j=0;j<4;j++) {
         const p = track.at(s+rand()*1.7,side*offset+rand()*.84-.42)
+        if(p.onShortcut) continue
         const h = .12+rand()*.2
         add(cone,0x47a833,p.x,p.y+h*.5,p.z,.095,h,.095)
         add(shrub,petals,p.x,p.y+h,p.z,.115,.074,.115)

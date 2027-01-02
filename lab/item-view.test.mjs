@@ -3,6 +3,16 @@ import test from 'node:test'
 import { PerspectiveCamera, Quaternion, Scene, Vector3 } from 'three'
 import { createItemView } from './item-view.mjs'
 import { track } from './track.mjs'
+import { itemIcon } from './item-ui.mjs'
+import { itemRules } from './items.mjs'
+
+test('all ten usable items have distinct pictograms shared by slots and warnings',()=>{
+  const art=Object.keys(itemRules).filter(k=>itemRules[k].weights).map(itemIcon)
+  assert.equal(art.length,10)
+  assert.equal(new Set(art).size,10)
+  assert.ok(art.every(icon=>icon.startsWith('<svg') && icon.endsWith('</svg>')))
+  assert.equal(itemIcon('unknown'),'')
+})
 
 function fixture() {
   const scene=new Scene()
@@ -74,4 +84,26 @@ test('item animations pause with race time and clear when the effect expires',()
   render(5)
   for(const name of ['rocket','water','banana','splash','particle','bubble','ring'])
     assert.equal(batch(name).visible,false,name)
+})
+
+test('ice, storm, tornado, shield shards, landing telegraph and super effects use finite instances',()=>{
+  const {scene,race,render,batch}=fixture()
+  race.items.objects=['ice','cloud','tornado','landing','frost','gust','teamBreak','shieldBreak'].map((type,i)=>({
+    type,life:.4,duration:1,s:12+i*2,offset:2
+  }))
+  Object.assign(race.rows[0],{hit:.4,hitType:'ice'})
+  Object.assign(race.rows[1],{hit:.7,hitType:'cloud',boost:1,superBoost:.9})
+  render(.3)
+  for(const name of ['ice','cloud','tornado','ring','particle','bubble']) assert.ok(batch(name).visible,name)
+  assert.equal(batch('ice').count,8)
+  assert.equal(batch('cloud').count,2)
+  for(const mesh of scene.children) {
+    assert.ok(mesh.instanceMatrix.array.every(Number.isFinite))
+    assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite))
+  }
+  race.items.objects=[]
+  Object.assign(race.rows[0],{hit:0})
+  Object.assign(race.rows[1],{hit:0,boost:0,superBoost:0})
+  render(2)
+  for(const name of ['ice','cloud','tornado','ring','particle','bubble']) assert.equal(batch(name).visible,false)
 })

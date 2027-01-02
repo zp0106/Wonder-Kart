@@ -15,7 +15,7 @@ export function createEffects(scene) {
 
   function emit(hull,state,t) {
     const sliding=state.drifting && state.grounded && Math.abs(state.slip)>driftSpec.minimumSlip
-    const boost=Math.max(state.boost,state.burn||0)
+    const boost=Math.max(state.boost,state.thrust>1?.25:0)
     if(!sliding && !boost) return
     hull.updateMatrix()
     function shard(x,y,z,r,length,pitch,yaw,color) {
@@ -40,9 +40,9 @@ export function createEffects(scene) {
       }
       if(boost>0) {
         const x=side*.41
-        const size=Math.min(1,boost*5)*(.94+.06*Math.sin(45*t+side))
-        shard(x,-.305,1.67+.54*size,.175*size,.92*size,0,0,blue)
-        shard(x,-.265,1.67+.33*size,.16*size,.61*size,0,0,ice)
+        const size=Math.min(1,boost*5)*(.94+.06*Math.sin(45*t+side))*(1+(state.thrust||0)*.16)
+        shard(x,-.305,1.67+.54*size,.175*size,.92*size,0,0,state.thrust===4?hot:blue)
+        shard(x,-.265,1.67+.33*size,.16*size,.61*size,0,0,state.thrust===4?gold:ice)
         shard(x,-.235,1.68+.21*size,.13*size,.39*size,0,0,white)
       }
     }

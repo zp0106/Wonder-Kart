@@ -5,6 +5,13 @@ import { driftSpec, driftControl, measureSlip } from './drift.mjs'
 import { spec } from './physics.mjs'
 import { createRescue } from './rescue.mjs'
 
+// Engine multipliers and extra m/s for item, nitro and super. Mini-boost uses driftSpec.
+export const thrustSpec={
+  2:{power:1.95, extraSpeed:7},
+  3:{power:2.22, extraSpeed:9},
+  4:{power:2.55, extraSpeed:11}
+}
+
 export const tuning = Object.freeze({
   dt: spec.dt, mass: spec.mass, radius: spec.radius, halfAxle: .87, halfBase: .86,
   drift: driftSpec, gravity: 9.81, limit: 32.5, reverseLimit: 6, engine: 1000, reverseEngine: 400,
@@ -13,6 +20,8 @@ export const tuning = Object.freeze({
   downforce: .0075, linearDamping: .055, angularDamping: .68,
   spring: 52, rest: .26, travel: .18, rebound: 4.2, compression: 5.1, roll: .08,
   road: { grip: 6.2, highSpeedGrip: 5.1, power: 1, resistance: 0 },
+  dirt: { grip: 4.9, highSpeedGrip: 4.1, power: .94, resistance: .035 },
+  wet: { grip: 3.2, highSpeedGrip: 2.35, power: .87, resistance: .09 },
   grass: { grip: 2.5, highSpeedGrip: 1.8, power: .60, resistance: .34 },
   wallFriction: .04, restitution: .12, floorSpan: .75, barrierSpan: 3,
   impactThreshold: 1.2, landingThreshold: 1.1
@@ -129,8 +138,8 @@ export function createDriver(track, t = tuning) {
       w.raycastResult.reset()
     }
     Object.assign(state,{
-      s:p.s, offset, grass:!p.onShortcut && Math.abs(offset)>p.halfWidth, speed:0, grounded:true,
-      bias:0, drifting:false, slip:0, charge:0, boost:0, impact:0, landing:0, rescue:''
+      s:p.s, offset, surface:p.surface, grass:!p.onShortcut && Math.abs(offset)>p.halfWidth, speed:0, grounded:true,
+      bias:0, drifting:false, slip:0, charge:0, boost:0, thrust:0, burn:0, impact:0, landing:0, rescue:''
     })
     rescue.clear(p.s)
     state.safeS = rescue.safeS
@@ -141,20 +150,25 @@ export function createDriver(track, t = tuning) {
     state.rescue = reason
   }
 
-  function step({drive=false,brake=false,reverse=false,steer=0,drift=false,turbo=false,slide=false} = {}) {
+  function step({drive=false,brake=false,reverse=false,steer=0,drift=false,turbo=false,superTurbo=false,slide=false} = {}) {
     state.rescue = ''
     const speed = Math.abs(state.speed)
-    const surface = state.grass ? t.grass : t.road
+    const surface = state.grass ? t.grass : (t[state.surface] || t.road)
     const direction = Number(drive) - Number(reverse)
     const braking = brake || (drive && reverse) || state.speed * direction < -t.stop
+    if (state.surface==='launch' && drive && !braking && !reverse) turbo=true
     const yawAdjust = driftControl(state,steer,drift,braking,t)
     state.impact = state.landing = 0
-    const boosting = state.boost > 0 || (turbo && !braking && !reverse && !state.grass)
+    const thrust = braking || reverse || state.grass ? 0 :
+      turbo ? (superTurbo ? 4 : state.burn>0 ? 3 : 2) : state.boost>0 ? 1 : 0
+    state.thrust=thrust
+    const boosting=thrust>0
+    const boost=thrust>1?thrustSpec[thrust]:t.drift
     const target = braking ? 0 : boosting ? 1 : direction
     if (target * throttle <= 0) throttle = 0
     throttle += (target-throttle) * (1 - Math.exp(-t.throttleRate*t.dt))
-    const limit = reverse ? t.reverseLimit : t.limit + (boosting ? t.drift.extraSpeed : 0)
-    const output = throttle * (reverse ? t.reverseEngine : t.engine) * surface.power * (boosting ? t.drift.power : 1)
+    const limit = reverse ? t.reverseLimit : t.limit + (boosting ? boost.extraSpeed : 0)
+    const output = throttle * (reverse ? t.reverseEngine : t.engine) * surface.power
       * Math.min(1, Math.max(0,(limit-speed)/t.throttleTaper))
     const maxAngle = t.steering / (1 + t.steeringSpeedScale * Math.min(t.limit,speed)**2)
     steering += (maxAngle * Math.max(-1, Math.min(1, steer)) - steering) * (1 - Math.exp(-t.steeringResponse*t.dt))
@@ -168,6 +182,13 @@ export function createDriver(track, t = tuning) {
       car.setSteeringValue((i<2 ? turn+yawAdjust : 0) - state.bias,i)
       if (i>=2) car.applyEngineForce(output,i)
       car.setBrake(Math.min(drag,speed * t.mass / 8),i)
+    }
+    // Rear tyres supply the normal engine torque. Put the additional jet
+    // thrust through the centre of mass so it cannot pitch the kart onto its
+    // rear axle and disable steering exactly as it crests a hill.
+    if(boosting && state.grounded) {
+      body.vectorToWorldFrame(localForward,forward)
+      body.force.addScaledVector(2*output*(boost.power-1),forward,body.force)
     }
     const vertical = body.velocity.y
     // Speed-dependent downforce keeps the tires loaded on hill crests and
@@ -202,6 +223,7 @@ export function createDriver(track, t = tuning) {
     state.s = road.s
     state.offset = road.offset
     state.grounded = grounded
+    state.surface = road.surface
     state.grass = !road.onShortcut && Math.abs(road.offset)>road.halfWidth
     body.vectorToWorldFrame(localRight,right)
     measureSlip(state,body.velocity.dot(right),body.angularVelocity.y,t)

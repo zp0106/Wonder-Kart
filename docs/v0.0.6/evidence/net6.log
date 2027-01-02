@@ -1,0 +1,14 @@
+PASS eight seats, shared server race and moderation
+✔ standalone accepts only exact web origin, six digits, host moderation and eight seats (313.092167ms)
+PASS configuration, countdown, deduplicated swap, role transfer, all-background pause/resume
+Local control echo including frame wait, samples 41 P50 ms 27 P95 ms 44
+PASS token rotation, rejoin, host exit without false win, rematch with AI
+✔ server authority, hidden/return, disconnect recovery, retirement and rematch (5024.295021ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5500.821003

@@ -32,7 +32,7 @@ async function fixture(t,edge,pass) {
     delete process.env.WK_ORIGIN
     if(pass) process.env.WK_PASS=pass
     else delete process.env.WK_PASS
-    attachRooms(server)
+    attachRooms(server,{legacy:true})
   }
   server.listen(0,'127.0.0.1')
   await once(server,'listening')

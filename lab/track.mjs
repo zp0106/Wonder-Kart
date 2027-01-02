@@ -1,7 +1,9 @@
 // Track coordinates use horizontal arc length s in metres. A positive offset is
 // to the driver's right. Positive turn angles in the layout turn right.
 export const grassland = {
-  id: 'grass', name: '欢乐草原',
+  id: 'grass', name: '欢乐草原', series:'meadow',
+  // The right lane trades a longer launch for less steering time on landing.
+  strips:[{start:304,end:325,lo:1.5,hi:5.4,surface:'launch'}],
   // [straight length] or [radius, turn degrees]. The closing two straights
   // are calculated from the tangent positions, without a gap at the seam.
   legs: [[66], [44, 90], [14], [40, 53], [40, -53], [11], [41, 90],
@@ -25,17 +27,40 @@ export const grassland = {
 // The inner pier is a second road within the same cross-sections. Its tighter
 // radius is shorter in world space but it passes all the normal timing gates.
 export const rainbowBay = {
-  id:'bay', name:'彩虹海湾',
+  id:'bay', name:'彩虹海湾', series:'coast',
+  // Sea spray coats the two inside lines of the downhill chicane.
+  strips:[{start:391,end:416,lo:1.4,hi:5.4,surface:'wet'},
+    {start:435,end:459,lo:-5.4,hi:-1.4,surface:'wet'}],
   legs:[[105],[51,110],[38,-65],[37,45],[25],[41,90],[26],
     [39,56],[37,-56],[65],[41,90],['toX',40],[40,90],['toZ',0]],
   halfWidth:5.9, rail:15,
   widen:[[223,384,.75],[392,490,.68],[580,660,.48]],
-  hills:[[34,104,3.55],[231,363,3.7],[458,585,5.1]],
+  bridge:{start:17,end:104,height:3.4,foot:11},
+  hills:[[231,363,3.7],[458,585,5.1]],
   shortcut:{start:70,split:120,merge:172,end:221,offset:11.1,halfWidth:3.4},
   obstacles:[123,137,151,165].map(s=>({s,offset:6.84,radius:.41})),
   resetSpacing:15, arch:17, boxRows:[40,151,270,390,506,633],
   checkpoints:[.185,.5,.75],
   mills:[[615,-39],[649,-42],[681,-46]]
+}
+
+// Turn past the meadow mills, climb around a hay field, descend the ridge and
+// crest the washboard before the home straight. The left cut reaches the same
+// timing gates over narrower packed earth and skips the main road's item row.
+export const windmillRanch = {
+  id:'ranch', name:'风车牧场', series:'meadow',
+  legs:[[54],[42,102],[31],[49,-106],[27],[39,94],[37,90],[72],
+    [37,55],[37,-55],[66],[39,90],['toX',41],[41,90],['toZ',0]],
+  halfWidth:5.65, rail:15,
+  widen:[[49,143,1.55],[278,415,1.05],[464,559,-.68],[600,806,1.4]],
+  hills:[[27,153,4.8],[150,290,6.9],[270,444,8.5],
+    [450,540,2.4],[540,632,2.8],[661,813,6.8]],
+  shortcut:{start:125,split:173,merge:224,end:281,offset:-10.7,halfWidth:3.5,surface:'dirt'},
+  obstacles:[179,193,207].map(s=>({s,offset:-6.45,radius:.4})),
+  resetSpacing:15, arch:17, boxRows:[46,196,315,449,581,691,788],
+  checkpoints:[.22,.5,.75],
+  mills:[[52,21],[96,-22],[175,-21],[205,-24],[243,-22],[315,21],
+    [401,-19],[484,21],[531,-20],[595,-27],[680,-19],[733,21],[828,21]]
 }
 
 function branch(s, def) {
@@ -56,6 +81,15 @@ function project(leg, d) {
 
 function bump(s, [start, end, height]) {
   return s > start && s < end ? height * Math.sin(Math.PI * (s - start) / (end - start)) ** 2 : 0
+}
+
+// A broad circular-approximation crown keeps the steering wheels loaded even
+// when nitro fires over the bridge. Quadratic abutments meet the deck tangentially.
+function bridge(s,{start,end,height,foot}) {
+  const x=Math.min(s-start,end-s)
+  if(x<=0) return 0
+  const half=(end-start)*.5
+  return x<foot ? height*x*x/(foot*half) : height*(1-(half-x)**2/(half*(half-foot)))
 }
 
 // Two parabolic ramps with a short rounded lip. The exit is level again.
@@ -91,6 +125,7 @@ export function buildTrack(config) {
 
   const elevation = s => {
     let y = config.jump ? ramp(s, config.jump) : 0
+    if(config.bridge) y+=bridge(s,config.bridge)
     for (const hill of config.hills) y += bump(s, hill)
     return y
   }
@@ -101,8 +136,12 @@ export function buildTrack(config) {
     let halfWidth = config.halfWidth
     for (const extra of config.widen) halfWidth += bump(s, extra)
     const pier=branch(s,config.shortcut)
+    const onShortcut=pier!==null && Math.abs(offset-pier)<=config.shortcut.halfWidth
+    let surface=onShortcut && Math.abs(offset)>halfWidth ? config.shortcut.surface : undefined
+    if(config.strips) for(const band of config.strips)
+      if(s>=band.start && s<band.end && offset>=band.lo && offset<=band.hi) surface=band.surface
     return {
-      pier, onShortcut:pier!==null && Math.abs(offset-pier)<=config.shortcut.halfWidth,
+      pier, onShortcut, surface:surface || 'road',
       s, offset, x: x + offset * Math.cos(yaw), z: z - offset * Math.sin(yaw),
       y: elevation(s), yaw, slope: (elevation(s + 0.01) - elevation(s - 0.01)) / 0.02,
       halfWidth, rail: config.rail, curvature: leg.k
@@ -139,3 +178,4 @@ export function buildTrack(config) {
 
 export const track = buildTrack(grassland)
 export const bay = buildTrack(rainbowBay)
+export const ranch = buildTrack(windmillRanch)

@@ -1,0 +1,7 @@
+Chromium 156.0.8078.79 SwiftShader, cloud CPU, CSS viewport and touch emulation
+2026-12-27T02:09:48.110171+00:00 drift viewport 844 390 touch True
+PASS 3 simultaneous touch inputs and charge 0.36
+PASS burst on drift release, remaining seconds 0.32
+PASS canvas aspect and control hits 390 844 insets LTRB (0, 0, 0, 0)
+PASS recovery, rotation releases all, portrait 3 fingers and cancellation
+PASS /Wonder-Kart/ static, no errors, no sockets, no external resources

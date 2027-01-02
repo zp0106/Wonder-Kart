@@ -9,6 +9,12 @@ const cues = {
   banana:[445,260,.11,.14,.04], shield:[390,810,.28,.16,.12],
   team:[425,1160,.32,.15,.14], boost:[130,630,.32,.13,.43],
   hit:[245,55,.24,.21,.39], block:[1480,680,.18,.14,.18],
+  ice:[1950,475,.32,.14,.17], cloud:[260,68,.5,.13,.2],
+  tornado:[115,780,.48,.14,.45], super:[78,1100,.41,.14,.5],
+  freeze:[2160,153,.38,.17,.29], storm:[320,46,.5,.2,.4],
+  shatter:[2010,245,.25,.18,.41], splash:[895,110,.28,.16,.45],
+  count:[480,440,.13,.15,0], start:[910,1550,.33,.19,.07],
+  flag:[550,1600,.46,.17,.14],
   landed:[625,1870,.22,.2,.05], slip:[1250,145,.47,.14,.33]
 }
 
@@ -113,11 +119,12 @@ function buildGraph(ctx) {
     pulse(breath,air,t,length)
   }
 
-  function update({ speed = 0, drive, reverse, brake, grounded, impact = 0, landing = 0, drifting, charge = 0, boost = 0 }) {
+  function update({ speed = 0, drive, reverse, brake, grounded, impact = 0, landing = 0, drifting, charge = 0, boost = 0, thrust=0 }) {
     const t = ctx.currentTime
     const pace = clamp(Math.abs(speed) / 32)
     const power = (drive || reverse) && !brake
-    const rev = 43 + 108 * pace + (boost>0 ? 24 : 0) + (power ? (grounded ? 14 : 30) : 0)
+    boost=Math.max(boost,thrust>1?.12+.05*thrust:0)
+    const rev = 43 + 108 * pace + (boost>0 ? 24+thrust*7 : 0) + (power ? (grounded ? 14 : 30) : 0)
     motor.frequency.setTargetAtTime(rev, t, .085)
     engine.setTargetAtTime(.035 + .055 * pace + (power ? .075 : 0), t, .065)
     const slip = drifting && grounded

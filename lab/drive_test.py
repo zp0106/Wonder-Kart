@@ -590,6 +590,7 @@ def team_case(page):
 
 def nitro_case(page):
     page.locator('#route').tap()
+    page.locator('#atlas [data-course=bay]').tap()
     wait(page,"k.track==='bay'")
     page.locator('#start').tap()
     wait(page,"!k.race && !k.paused && k.track==='bay'")
@@ -613,7 +614,74 @@ def nitro_case(page):
     print('PASS second natural charge and touch nitro')
 
 
-CASES = dict(nitro=(LANDSCAPE,nitro_case), inventory=(LANDSCAPE,inventory_case), team=(LANDSCAPE,team_case), race=(LANDSCAPE,race_case), drift=(LANDSCAPE,drift_case), loop=(LANDSCAPE, loop_case), touch=(LANDSCAPE, touch_case), desktop=((1280,720), desktop_case),
+def festival_case(page):
+    page.locator('#family:enabled').wait_for()
+    assert page.locator('#raceRoutes [data-course]').count()==3
+    assert page.locator('#raceRoutes section').count()==2
+    page.locator('#race').tap()
+    page.locator('#raceRoutes [data-course=ranch]').tap()
+    page.locator('[data-kind=team]').tap()
+    page.locator('#assist').select_option('child')
+    page.locator('#teamSize').select_option('2')
+    assert page.locator('#track').input_value()=='ranch'
+    sizes=[(844,390),(568,320),(390,844),(768,1024),(1280,720)]
+    for w,h in sizes:
+        page.set_viewport_size(dict(width=w,height=h))
+        page.wait_for_timeout(110)
+        overflow=page.evaluate("()=>{const b=document.getElementById('setup');return [b.scrollWidth-b.clientWidth,b.scrollHeight-b.clientHeight]}")
+        print('setup overflow x,y',w,h,overflow)
+        assert not overflow[0]
+        if (w,h)==sizes[0]:capture(page,'selection')
+    page.set_viewport_size(dict(width=844,height=390))
+    page.locator('#go').tap()
+    wait(page,"k.race?.phase==='countdown'")
+    page.locator('#countdown').tap()
+    assert not page.locator('#countdown').is_visible()
+    assert state(page)['track']=='ranch'
+    print('PASS graphical selection, two series, skippable lights, 4 karts on ranch')
+    for w,h in sizes:
+        page.set_viewport_size(dict(width=w,height=h))
+        page.wait_for_timeout(150)
+        result=page.evaluate("""()=>{
+          const ids=['#map','#meter','#reset','#pause','#raceHud','#useItem','#swapItem',...[...document.querySelectorAll('[data-act]')].map(e=>'[data-act='+e.dataset.act+']')]
+          const boxes=ids.map(key=>document.querySelector(key).getBoundingClientRect())
+          const problems=[]
+          for(let i=0;i<ids.length;i++) {
+            const a=boxes[i]
+            if(a.left<0||a.top<0||a.right>innerWidth+1||a.bottom>innerHeight+1) problems.push('edge '+ids[i])
+            if(i>0 && i!==4 && !document.querySelector(ids[i]).contains(document.elementFromPoint(a.x+a.width/2,a.y+a.height/2))) problems.push('blocked '+ids[i])
+            for(let j=0;j<i;j++){
+              const b=boxes[j]
+              if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1 && Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1) problems.push([ids[i],ids[j]])
+            }
+          }
+          return problems
+        }""")
+        print('HUD collisions',w,h,result)
+        assert not result
+        dots=page.evaluate("""()=>{const data=document.getElementById('map').getContext('2d').getImageData(0,0,320,238).data
+          let arrow=0, ally=0, other=0
+          for(let i=0;i<data.length;i+=4) {
+            if(data[i]===255&&data[i+1]===223&&data[i+2]===0)arrow++
+            if(data[i]===82&&data[i+1]===249)ally++
+            if(data[i]===255&&data[i+1]===81)other++
+          }
+          return [arrow,ally,other]
+        }""")
+        assert min(dots)>5, dots
+    wait(page,"k.race.phase==='racing' && k.race.elapsed>1")
+    assert state(page)['registrations']==1
+    print('PASS map rendered, no blocked controls, orientations and assistance')
+    page.locator('#pause').tap()
+    page.locator('#home').tap()
+    page.locator('#route').tap()
+    page.locator('#atlas [data-course=bay]').tap()
+    page.locator('#start').tap()
+    wait(page,"k.track==='bay' && !k.paused && !k.race")
+    print('PASS alternate course to free driving')
+
+
+CASES = dict(festival=(LANDSCAPE,festival_case),nitro=(LANDSCAPE,nitro_case), inventory=(LANDSCAPE,inventory_case), team=(LANDSCAPE,team_case), race=(LANDSCAPE,race_case), drift=(LANDSCAPE,drift_case), loop=(LANDSCAPE, loop_case), touch=(LANDSCAPE, touch_case), desktop=((1280,720), desktop_case),
              tablet=((768,1024), tablet_case), stress=(LANDSCAPE, stress_case))
 
 
@@ -641,7 +709,7 @@ def run(browser, origin, case):
     check(page)
     assert not sockets and not errors and not blocked, (sockets, errors, blocked)
     assert all(url.startswith(origin) and status == 200 for url, status in responses), responses
-    assert {origin,origin+'style.css',origin+'app.js'} <= {url for url,_ in responses}
+    assert {origin,origin+'style.css',origin+'app.js'} <= {url.split('?')[0] for url,_ in responses}
     print('PASS /Wonder-Kart/ static, no errors, no sockets, no external resources')
     page.context.close()
 
@@ -653,7 +721,7 @@ if __name__ == '__main__':
     with TemporaryDirectory() as root, sync_playwright() as pw:
         app = Path(root) / 'Wonder-Kart'
         app.mkdir()
-        for name in ('index.html','app.js','style.css','NOTICES.txt'):
+        for name in os.listdir(DIST):
             shutil.copyfile(DIST/name, app/name)
         with ThreadingHTTPServer(('127.0.0.1',0), partial(Quiet,directory=root)) as http:
             Thread(target=http.serve_forever,daemon=True).start()

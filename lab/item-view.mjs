@@ -104,10 +104,36 @@ function props(scene) {
     add(new CylinderGeometry(.14,.035,.24,8),aqua,0,.523,0)
     add(ball,yellow,0,.445,0,.124,.08,.124)
   }),16,lit)
+  // Bake each silhouette into a single instanced draw. A storm reuses the
+  // same geometry in flight and above the affected kart.
+  const ice=batch('ice',model(add=>{
+    add(new OctahedronGeometry(.65),aqua,0,0,0)
+    for(let i=0;i<6;i++){
+      add(new ConeGeometry(.15,.62,5),i%2?cream:0x77adff,0,.5,0).rotateZ(i*pi/3)
+    }
+    add(new OctahedronGeometry(.32),cream,0,0,.45)
+  }),16)
+  const cloud=batch('cloud',model(add=>{
+    add(ball,0x505898,0,0,0,1,.54,.56)
+    add(ball,0x9296cd,-.12,.27,0,.57,.58,.48)
+    for(const i of [-1,1]) {
+      add(ball,0x777db7,.73*i,.05,0,.46,.43,.39)
+      add(ball,ink,.33*i,0,.513,.056,.124,.052)
+    }
+    add(new ConeGeometry(.14,.41,4),yellow,0,-.61,.25).rotateZ(.23)
+  }),24)
+  const tornado=batch('tornado',model(add=>{
+    for(let i=0;i<5;i++) {
+      const radius=.2+i*.19
+      const swirl=new TorusGeometry(radius,.105+i*.017,4,16,pi*1.84)
+      swirl.rotateX(-pi/2)
+      add(swirl,i%2?0xb573ff:0xe8d3ff,0,.44*i,0).rotateZ(.11).rotateY(i*.9)
+    }
+  }),16)
   const shadow=batch('shadow',new CircleGeometry(1,12).rotateX(-pi/2),96,
     new MeshBasicMaterial({color:ink,transparent:true,opacity:.31,depthWrite:false}))
   const particle=batch('particle',new OctahedronGeometry(1),320,glow)
-  const ring=batch('ring',new TorusGeometry(1,.019,4,32).rotateX(-pi/2),16,glow)
+  const ring=batch('ring',new TorusGeometry(1,.026,4,32).rotateX(-pi/2),80,glow)
   const wave=batch('splash',new RingGeometry(.903,1,32).rotateX(-pi/2),16,
     new MeshBasicMaterial({color:0x3bdffd,transparent:true,opacity:.59,depthWrite:false}))
   const bubble=batch('bubble',new SphereGeometry(1,16,9),8,
@@ -159,39 +185,72 @@ function props(scene) {
       part.rotation.set(Math.atan(p.slope),p.yaw,0,'YXZ')
       stamp(shadow,p.x,p.y+.039,p.z,.72,1,.62,part.quaternion)
     }
+    function rain(x,y,z,w) {
+      stamp(cloud,x,y,z,w,w,w,camera.quaternion)
+      for(let i=0;i<10;i++) {
+        const u=(4*t+i*.27)%1
+        stamp(particle,x+w*Math.sin(i*4.5),y-w*(.27+1.4*u),z+w*.34*Math.cos(i),.034,.17,.034,null,aqua)
+      }
+    }
     for(const o of race.items.objects) {
       const p=track.at(o.s,o.offset)
       const {x,y,z}=p
       const u=1-o.life/o.duration
-      const splash=o.type==='splash'
-      if(!visible(p,68,splash?itemRules.water.radius+1:4) || (!splash && behind(p))) continue
+      const splash=o.type==='splash', gust=o.type==='gust', landing=o.type==='landing'
+      const broken=o.type==='shieldBreak'||o.type==='teamBreak'
+      if(!visible(p,68,splash||landing?itemRules.water.radius+1:5) || (!(splash||broken||gust) && behind(p))) continue
       part.rotation.set(Math.atan(p.slope),p.yaw,0,'YXZ')
       if(o.type==='banana') {
-        stamp(banana,x,y+.04,z,1,1,1,part.quaternion)
+        const ready=o.duration-o.life>=itemRules.banana.arm
+        const w=ready ? 1.15 : .85
+        stamp(banana,x,y+(ready?.04:.34),z,w,w,w,part.quaternion)
         stamp(shadow,x,y+.036,z,.48,1,.48,part.quaternion)
-      } else if(o.type==='rocket') {
+        stamp(ring,x,y+.055,z,1.05,1.05,1.05,part.quaternion,ready?orange:cream)
+      } else if(o.type==='rocket' || o.type==='ice') {
+        const frozen=o.type==='ice'
         if(o.target) {
           const to=o.target.driver.state, delta=to.s-o.s
           const gap=delta-track.length*Math.round(delta/track.length)
           part.rotation.y-=Math.atan2(to.offset-o.offset,gap)
         }
-        stamp(rocket,x,y+1.1+.11*Math.sin(t*14),z,1,1,1,part.quaternion)
+        const h=y+1.1+.23*Math.sin(t*11)
+        if(frozen) stamp(ice,x,h,z,1,1,1,camera.quaternion)
+        else stamp(rocket,x,h,z,1,1,1,part.quaternion)
+        for(let i=1;i<=6;i++) {
+          const w=.21-i*.026, tail=1.1+i*.38
+          stamp(particle,x+tail*Math.sin(p.yaw),h+.19*Math.sin(i+t*16),z+tail*Math.cos(p.yaw),
+            w,w,w*2,null,i%2?cream:frozen?aqua:orange)
+        }
+      } else if(o.type==='cloud') {
+        rain(x,y+2.8+.11*Math.sin(t*7),z,1.26)
+      } else if(o.type==='tornado') {
+        part.rotation.set(0,t*9,0)
+        stamp(tornado,x,y+.23,z,1.25,1.25,1.25,part.quaternion)
+        for(let i=0;i<8;i++) {
+          const a=t*8+i, r=.52+i*.14
+          stamp(particle,x+r*Math.cos(a),y+.37+i*.27,z+r*Math.sin(a),.12,.08,.25,null,i%2?cream:0xa77aff)
+        }
       } else if(o.type==='water') {
         stamp(water,x,y+.7+14*u*(1-u),z,1,1,1,camera.quaternion)
         stamp(shadow,x,y+.05,z,.4,1,.4,part.quaternion)
-      } else if(splash || o.type==='spark') {
-        const radius=(splash?itemRules.water.radius:1.8)*Math.sqrt(u)
+      } else if(landing) {
+        const r=itemRules.water.radius
+        stamp(ring,x,y+.16,z,r,r,r,part.quaternion,blue)
+        stamp(ring,x,y+.17,z,r*(1-u),r*(1-u),r*(1-u),part.quaternion,aqua)
+      } else if(splash || gust || broken || o.type==='frost' || o.type==='spark') {
+        const radius=(splash?itemRules.water.radius:gust?itemRules.tornado.radius:broken?2.65:1.8)*Math.sqrt(u)
         if(splash) stamp(wave,x,y+.12,z,radius,1,radius,part.quaternion)
-        const n=splash?24:10
+        const n=splash||gust?24:broken?16:10
+        const hue=gust?0xbd81ff:o.type==='teamBreak'?0x55ff9c:o.type==='spark'?yellow:aqua
         for(let i=0;i<n;i++) {
-          const a=i*2*pi/n, h=(splash?3:1.55)+Math.sin(i*23)*.82
-          const w=(splash?.31:.19)*(1-u*.86)
-          const tint=i%3===0?cream:splash?aqua:yellow
-          stamp(particle,x+Math.cos(a)*radius,y+.61+4*h*u*(1-u),z+Math.sin(a)*radius,w,w*2.3,w,null,tint)
+          const a=i*2*pi/n+(gust?u*4:0), h=(splash?3:1.55)+Math.sin(i*23)*.82
+          const w=(splash?.31:broken?.32:.19)*(1-u*.86)
+          stamp(particle,x+Math.cos(a)*radius,y+.61+4*h*u*(1-u),z+Math.sin(a)*radius,
+            w,w*2.3,w,broken?camera.quaternion:null,i%3===0?cream:hue)
         }
       }
     }
-    for(const {driver,id,team,shield,teamShield,hit,boost} of race.rows) {
+    for(const {driver,team,shield,teamShield,hit,hitType,boost,superBoost} of race.rows) {
       const body=driver.body, p=body.position
       const rival=body!==player
       if(driver.finished || !visible(p,80,3) || rival && behind(p)) continue
@@ -209,16 +268,23 @@ function props(scene) {
         part.rotation.set(.085*Math.sin(t*4),0,.13*Math.cos(t*4))
         stamp(ring,p.x,p.y+.93,p.z,1.94,1.94,1.94,part.quaternion,tint)
       }
-      if(hit>0) for(let i=0;i<6;i++) {
+      if(hit>0 && hitType==='cloud') rain(p.x,p.y+2.55,p.z,1)
+      else if(hit>0 && hitType==='ice') {
+        stamp(bubble,p.x,p.y+.41,p.z,1.5,1.48,1.88,body.quaternion,0x7dd3ff)
+        for(let i=0;i<7;i++) {
+          const a=i*pi*2/7
+          stamp(ice,p.x+Math.cos(a)*1.17,p.y+.44,p.z+Math.sin(a)*1.31,.48,.84,.48,camera.quaternion)
+        }
+      } else if(hit>0) for(let i=0;i<6;i++) {
         const a=i*pi/3+8*t
         stamp(particle,p.x+1.12*Math.cos(a),p.y+1.55+.22*Math.cos(3*a),p.z+1.12*Math.sin(a),
-          .147,.278,.147,camera.quaternion,i%2?yellow:orange)
+          .147,.278,.147,camera.quaternion,i%2?cream:hitType==='tornado'?0xa77aff:hitType==='water'?aqua:orange)
       }
-      if(boost>0) for(let i=0;i<10;i++) {
+      if(boost>0) for(let i=0;i<(superBoost>0?16:10);i++) {
         const u=(4*t+.31*i)%1
         center.set((i%2?1:-1)*(1.065+.32*u),.135*(i%5)-.3,.87+2.64*u)
         center.applyQuaternion(body.quaternion).add(p)
-        stamp(particle,center.x,center.y,center.z,.045,.078,.79*(1-u),body.quaternion,i%3?yellow:cream)
+        stamp(particle,center.x,center.y,center.z,.045,.078,.79*(1-u),body.quaternion,i%3?(superBoost>0?0xff368f:yellow):cream)
       }
     }
     for(const mesh of batches) {

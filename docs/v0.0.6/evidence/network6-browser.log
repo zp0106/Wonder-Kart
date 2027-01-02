@@ -1,0 +1,32 @@
+2026-12-27T01:08:15.704694+00:00 Chromium 156.0.8078.79 SwiftShader http://127.0.0.1:5192
+Same cloud host, two browser contexts, desktop 720x396 and simulated touch 680x336
+CHECK open host
+CHECK open guest
+CHECK independent guest customization
+CHECK create and join with distinct seats
+PASS two distinct profiles and paints reached both lobbies
+CHECK configure and ready both players
+PASS game served separately from WebSocket room service ws://127.0.0.1:5193
+PASS ranch team 4 cars, manager and guest in independent browser contexts
+CHECK guest brake travels to host, release and both cars advance
+PASS guest brake held, controlled position verified on other screen
+state both moving game clock skew (s) 0.0 max distance skew (m) 0.0
+guest control echo age (ms, includes sampling and rendering) 84
+CHECK guest naturally picks up an item and uses it via touch
+received banana
+PASS guest slot changes confirmed on both screens
+PASS authoritative guest inventory consumption
+CHECK guest transport interruption and same-seat rejoin
+state after guest rejoin game clock skew (s) 0.0 max distance skew (m) 0.0
+guest control echo age (ms, includes sampling and rendering) 80
+PASS seat recovered in 0.41 s after deliberate socket close
+CHECK three laps, shared standings and finish times
+both player seats completed lap 1
+both player seats completed lap 2
+both player seats completed lap 3
+PASS identical standings and clocks, winner seat 1 times (s) [87.829, 83.504, 107.947, 119.785]
+CHECK host requests another round, guest follows
+PASS rematch, cleared winner and lap count
+CHECK manager leaves during race; remaining browser inherits room controls
+PASS manager left without stopping race, former guest advanced then returned to same room as manager
+PASS no browser exceptions; not a physical-device or geographic test

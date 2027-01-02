@@ -1,8 +1,8 @@
-# 奇趣飞车 V0.0.5 · 家庭联机与彩虹海湾
+# 奇趣飞车 V0.0.6 · 赛道扩展与竞速体验强化版
 
-菜单右下角切换自由驾驶赛道，比赛在赛前选择。到彩虹拱桥后靠右可以走栈道。纯竞速漂移蓄氮，点闪电或按 N 消耗一份。自动小喷照常触发。遇到红色追踪弹提示时可用护盾。首次点按后播放音乐。
+草原系列包括欢乐草原与风车牧场，海滨系列包括彩虹海湾。菜单右下角看图切换自由驾驶赛道，比赛在赛前选择。到彩虹拱桥后靠右可以走栈道。纯竞速漂移蓄氮，点闪电或按 N 消耗一份。自动小喷照常触发。遇到红色追踪弹提示时可用护盾。首次点按后播放音乐。
 
-「家庭联机」中各自用临时昵称选择装扮和驾驶模式，一人创建，其余人输入六位房间号加入。房主选赛道、比赛类型和 AI 数量，真人与 AI 共 2–8 辆，团队赛要偶数。所有人点准备后，房主点开始比赛。房主改配置后重新准备。结束后房主点返回房间再赛。房主保持页面在前台，联机时打开暂停菜单不会暂停其他人。
+「家庭联机」中各自用临时昵称选择装扮和驾驶模式，一人创建，其余人输入六位房间号加入。房主选赛道、比赛类型和 AI 数量，真人与 AI 共 2–8 辆，团队赛要偶数。所有人点准备后，房主点开始比赛。房主改配置后重新准备。结束后房主点返回房间再赛。房主切后台或离开时，在线玩家接任。联机时打开暂停菜单不会暂停其他人。
 
 主页或赛前点「装扮」，按头像、车形和色块选择，再点黄色对勾。外观在本浏览器本地保存，不绑定账号。选「开始竞速」，纯竞速允许 0–7 辆 AI，个人道具赛允许 1–7 辆 AI，团队道具赛选择 1V1 至 4V4。设好驾驶模式和难度，点「发车」跑三圈。
 
@@ -12,11 +12,11 @@
 
 - [装扮界面](garage.mjs)复用[三维模型](models.mjs)预览。道具的[参数、拾取和 AI 决策](items.mjs)、[按键](item-ui.mjs)与[场景](item-view.mjs)分离。
 - [竞速](race.mjs)负责分排发车、进度、车间接触和结算。[驾驶策略](pilot.mjs)只产生控制输入。[漂移](drift.mjs)处理侧滑与蓄能，[特效](kart-effects.mjs)处理视觉反馈。
-- 推荐手机横屏双手操作，左侧转向，右侧油门、刹车及独立倒车。电脑方向键或 WASD 驾驶，空格也可刹车，停稳后 X 倒车，R 安全复位，Esc 或 P 暂停。点速度表可导出性能报告，只有自由驾驶可改 1/4/8 辆压力测试车。切换轮次、重新开始前先保存读数。设置可分开调节音乐、音效及统一静音。没有平台账号要求，家庭站需独立口令，静态本机测试无需口令。
+- 推荐手机横屏双手操作，左侧转向，右侧油门、刹车及独立倒车。电脑方向键或 WASD 驾驶，空格也可刹车，停稳后 X 倒车，R 安全复位，Esc 或 P 暂停。点速度表可导出性能报告，只有自由驾驶可改 1/4/8 辆压力测试车。切换轮次、重新开始前先保存读数。设置可分开调节音乐、音效及统一静音。新游戏页免账号、免口令，V0.0.5 备用站仍保留原门禁。
 
 - [赛道](track.mjs)定义路宽、直道、弯道、起伏、跳台、护栏与障碍物。重建俯视图可执行 `node ../docs/v0.0.2/layout.mjs`。
 - [驾驶](driving.mjs)复用 R1 四轮 RaycastVehicle 与 1/60 s 步进。[救援](rescue.mjs)按有向里程选择上一个合法锚点。参数分别集中在 tuning 和 rescueLimits。
-- [输入](input.mjs)、[相机](chase.mjs)、[渲染](view.mjs)、[车辆](kart-view.mjs)、[场景](meadow.mjs)、[程序音效](sound.mjs)由 [game](game.mjs) 协调，单机不打开网络房间。使用原版车壳和轮组，Three.js 同版本 MIT 的 BufferGeometryUtils 合并网格。装饰、车身细节、菜单和音效为本项目程序生成。另有两段[原创音乐](../docs/v0.0.5/README.md)，无新增第三方依赖。
+- [输入](input.mjs)、[相机](chase.mjs)、[渲染](view.mjs)、[车辆](kart-view.mjs)、[场景](meadow.mjs)、[程序音效](sound.mjs)由 [game](game.mjs) 协调，单机不打开网络房间。使用原版车壳和轮组，Three.js 同版本 MIT 的 BufferGeometryUtils 合并网格。装饰、车身细节、菜单和音效为本项目程序生成。另有三段[原创音乐](../docs/v0.0.6/README.md)，无新增第三方依赖。
 - [入口](entry.mjs)按页面选择独立逻辑。进入「技术测试」或访问 `?lab=1` 才是下述 R1 试验。点试验页面左上角标志回菜单。覆盖旧版的终止规则只在直线试车场适用。
 
 ## 保留的 V0.0.1-R1 直线与通信实验
@@ -43,15 +43,27 @@ npm start
 ( read -rs -p '本机测试口令 ' WK_PASS && export WK_PASS && PORT=3109 npm start )
 ```
 
-- 纯静态发布只需 dist/ 中四个文件，须包含许可。实际家庭站走同源 /family 与旧 /room。请使用有门禁的边缘适配器。配置 WK_PASS 的 Node 需客户端在握手中提供口令，当前家庭界面使用站点登录态，不直接支持该 Node 配置。Node 重启会清空内存房间。[公网实验](edge/README.md)另外提供站点访问控制和共享席位。两种后端使用相同协议，房间互不相通。
+## V0.0.6 前后端分开运行
+
+在 lab 目录运行以下命令，每个服务用一个终端。WK_ORIGIN 填完整网页源，不含路径。WK_FAMILY_URL 是公开端点，不允许口令、查询参数或 URL 片段。只允许回环开发使用明文 ws。没有配置时，本机页面默认同源，公网静态页面提示联机未启用，单机始终独立。
+
+```sh
+WK_ORIGIN=http://127.0.0.1:5192 PORT=5193 npm run rooms
+WK_FAMILY_URL=ws://127.0.0.1:5193/family npm run build && python3 -m http.server 5192 --bind 127.0.0.1 --directory dist
+python3 -Bu family_test.py http://127.0.0.1:5192 --independent --track ranch --kind team --ai 2 --full --reconnect --handover
+```
+
+部署时使用单个常驻 Node 进程，默认绑定 127.0.0.1。反向代理终结 TLS，透传 /family 的 Upgrade 与 Origin，/health 供存活检查。环境变量 WK_ORIGIN 指定获准的 HTTPS 网页源。独立服务不托管静态文件或旧 /room。服务端只在内存中保存房间、临时昵称、短期令牌、装扮及比赛状态，不要记录消息正文。服务重启会结束在场比赛。避免多进程或休眠实例拆散同一房间。连接与消息设有限额，房主可在准备区移除陌生席位。六位码只给受邀者。公开源并非身份认证，同源控制不能防止所有滥用。
+
+发布前取消上面的开发端点。以获准的 WSS 地址重新构建，未配置公网房间时直接运行 `npm run build`。从仓库根目录执行 `python3 -B automation/pages.py --output /工作区外的新目录`，复核 HTTPS 子路径、资源清单和哈希。只部署导出目录。也可以在 lab 用 `node build.mjs --standalone /新路径/游戏.html` 导出单文件，再用 `python3 -Bu standalone_test.py /新路径/游戏.html` 断网载入内容。原 [Sites 适配器](edge/README.md)仅供旧版回退，勿用来发布 V0.0.6。
 
 ## 竞速与闭环驾驶复测
 
 构建后在 lab 执行。使用下述既有 Python Playwright 与 Chromium 环境，自建临时 /Wonder-Kart/ 纯静态服务。可选 CAPTURE 目录存截图。控制夹具只存在于测试脚本，不随客户端分发。
 
 ```sh
-node --test net/family.test.mjs sync.test.mjs bay.test.mjs
-python3 -Bu drive_test.py nitro
+node --test net/grand-prix.test.mjs sync.test.mjs bay.test.mjs ranch.test.mjs
+python3 -Bu drive_test.py festival nitro
 python3 -Bu music_test.py
 python3 -Bu drive_test.py inventory team
 python3 -Bu drive_test.py race drift desktop
@@ -60,7 +72,7 @@ python3 -Bu drive_test.py stress
 WK_SOAK=1 python3 -Bu drive_test.py loop
 ```
 
-最后一条为可选的十分钟前台连续驾驶。测试按键控制方向与油门，通过只读状态快照观察里程，不能替代真机性能及舒适度评估。详见[本版验证及回退](../docs/v0.0.5/README.md)和[原部署说明](../docs/v0.0.2/DEPLOYMENT.md)。
+最后一条为可选的十分钟前台连续驾驶。测试按键控制方向与油门，通过只读状态快照观察里程，不能替代真机性能及舒适度评估。详见[本版验证及回退](../docs/v0.0.6/README.md)和[原部署说明](../docs/v0.0.2/DEPLOYMENT.md)。
 
 ## 直线与房间回归
 

@@ -4,7 +4,7 @@ export const driftSpec = Object.freeze({
   enter: 11, sustain: 8, steering: .16, angle: .18, response: 6,
   turnFactor: 1.1, rearGrip: .68, minimumSlip: .06, minimumYawRate: .2,
   chargeTime: 1.1, cancelImpact: 4, speedDecay: 7,
-  ready: .36, boostMin: .34, boostExtra: .62, extraSpeed: 4.6, power: 1.55
+  ready: .36, boostMin: .24, boostExtra: .32, extraSpeed: 5.6, power: 2.15
 })
 
 export function driftControl(state, steer, drift, braking, t) {

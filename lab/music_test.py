@@ -85,8 +85,14 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.evaluate("audit.ui.scene('paused')")
     page.wait_for_function("audit.heard[1].ended")
     assert page.locator('#wkFeedback').is_hidden()
-    page.evaluate("audit.ui.scene('menu')")
+    page.evaluate("audit.ui.scene('coast')")
     page.wait_for_function("audit.heard.length===3 && audit.heard[2].peak()>.01")
+    assert abs(page.evaluate("audit.heard[2].loop")-25.6)<.0001
+    page.evaluate("audit.ui.scene('coast')")
+    assert page.evaluate("audit.heard.length") == 3
+    print("PASS coast loop 25.6s and same theme does not restart")
+    page.evaluate("audit.ui.scene('menu')")
+    page.wait_for_function("audit.heard.length===4 && audit.heard[3].peak()>.01")
     assert not errors,errors
     print('PASS gesture, menu/race switch, independent sliders and mute gain, five feedback states, pause, return to menu')
     browser.close()

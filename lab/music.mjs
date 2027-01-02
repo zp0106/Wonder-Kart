@@ -1,8 +1,11 @@
+import { itemIcon } from './item-ui.mjs'
 // Two original instrumentals. The files include 120 ms of cyclic audio on each
 // side for decoder padding. Web Audio loops the middle at exact bar boundaries.
 import menu from './music/menu.mp3'
 import race from './music/race.mp3'
-const tracks={menu:[menu,16],race:[race,21]}
+import coast from './music/coast.mp3'
+import { itemRules } from './items.mjs'
+const tracks={menu:[menu,16],race:[race,21],coast:[coast,25.6]}
 
 function soundtrack(sound) {
   let context, mode='menu', level=.3, active
@@ -31,8 +34,11 @@ function soundtrack(sound) {
     const [data,seconds]=tracks[name]
     if(!decoded.has(name)) {
       decoded.set(name,null)
-      const bytes=Uint8Array.from(atob(data.split(',')[1]),c=>c.charCodeAt(0))
-      ctx.decodeAudioData(bytes.buffer).then(buffer=>{
+      // Fetch on first use only. The single-file export uses embedded data URLs.
+      fetch(data).then(response=>{
+        if(!response.ok) throw Error('music unavailable')
+        return response.arrayBuffer()
+      }).then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>{
         if(ctx!==context) return
         decoded.set(name,buffer)
         sync()
@@ -114,17 +120,22 @@ export function createAudioUI(sound) {
   get('notice').before(overlay)
   let timeout
   function clear(){clearTimeout(timeout);overlay.hidden=true}
-  function event(type){
+  function event(type,item){
     if(!alerts[type]) return
-    sound.item(type)
+    const effect={ice:'freeze',water:'splash',cloud:'storm',tornado:'tornado'}
+    sound.item(type==='block'?'shatter':type==='hit' && effect[item]?effect[item]:type)
     if(type==='landed' && !overlay.hidden && overlay.dataset.type==='warning') return
     clear()
     const [label,color]=alerts[type]
-    text.textContent=label
+    const name=itemRules[item]?.name
+    text.textContent=type==='warning' && name ? '⚠ '+name+'来袭' :
+      type==='hit' && name ? '✹ '+name+'命中' : type==='block' ? '✦ 护盾破裂 · 已挡住' : label
+    if(item) text.insertAdjacentHTML('afterbegin',itemIcon(item))
     overlay.style.setProperty('--accent',color)
     overlay.dataset.type=type
     overlay.hidden=false
-    timeout=setTimeout(clear,type==='warning'?1750:720)
+    const windowMs=itemRules[item]?.flight*1000 || (item==='banana'?850:1750)
+    timeout=setTimeout(clear,type==='warning'?windowMs:720)
   }
-  return {scene(name){if(name!=='race') clear();music.scene(name)},event}
+  return {scene(name){if(!tracks[name] || name==='menu') clear();music.scene(name)},event}
 }

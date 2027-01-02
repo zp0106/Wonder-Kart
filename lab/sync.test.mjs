@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {track,bay} from './track.mjs'
+import {track,bay,ranch} from './track.mjs'
 import {createDriver} from './driving.mjs'
 import {createRace,nitroSpec} from './race.mjs'
 import {snapshot,receiveFrame,smooth} from './sync.mjs'
@@ -30,9 +30,9 @@ test('pure racing banks drift independently of short boosts and allows consecuti
   assert.ok(spent>=2 && short && chargeDuringBurn && peak>118)
 })
 
-test('replicas retain official standings, exact clocks and independent slots on both tracks',()=>{
+test('replicas retain official standings, exact clocks and independent slots on all three tracks',()=>{
   const humans=[{name:'A',mode:'expert'},{name:'B',mode:'child'}]
-  for(const route of [track,bay]) for(const kind of ['pure','solo','team']){
+  for(const route of [track,bay,ranch]) for(const kind of ['pure','solo','team']){
     const options={humans,opponents:1,kind}
     const host=createRace(route,createDriver(route),options)
     const guest=createRace(route,createDriver(route),{...options,self:1})
@@ -79,4 +79,29 @@ test('eight human grid on the bay fits a family frame, including recent effects'
   assert.equal(guest.me.driver.look.character,3)
   assert.deepEqual(guest.order.map(r=>r.id),host.order.map(r=>r.id))
   assert.deepEqual(guest.rows.map(r=>r.slots),host.rows.map(r=>r.slots))
+})
+
+test('nitro lasts 3.45 s and outpaces ordinary full throttle with the same kart',()=>{
+  const opts={kind:'pure',mode:'child',opponents:0}
+  const r=createRace(track,createDriver(track),opts)
+  assert.equal(nitroSpec.duration,3.45)
+  while(r.phase==='countdown') r.tick()
+  const d=r.me.driver
+  r.me.nitro=1
+  assert.ok(r.nitro())
+  const normal=createDriver(track)
+  normal.reset(track.arch-5)
+  const samples=[]
+  for(let i=0;i<209;i++) {
+    r.tick()
+    if(i<60) normal.step({drive:true})
+    if(i===59){
+      console.log('matched launch after 1s m/s normal vs nitro',normal.state.speed,d.state.speed)
+      assert.ok(d.state.speed>normal.state.speed+1)
+    }
+    if(d.state.thrust===3) samples.push(i)
+  }
+  console.log('nitro powered frames at 60 Hz',samples.length)
+  assert.ok(Math.abs(samples.length-207)<=1)
+  assert.equal(d.state.burn,0)
 })
