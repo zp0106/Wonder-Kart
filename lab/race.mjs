@@ -1,3 +1,4 @@
+import {devices} from './devices.mjs'
 import { createDriver, tuning } from './driving.mjs'
 import { createItems } from './items.mjs'
 import { createPilot, assisted } from './pilot.mjs'
@@ -101,6 +102,11 @@ export function createRace(track,player,options={}) {
   const race={kind,self,me,winner:null,drivers,opponents:drivers.filter(d=>d!==player),rows,order,rank:order.indexOf(me)+1,
     phase:'countdown', countdown:3, elapsed:0, tick, recover, nitro}
   if(kind!=='pure') race.items=createItems(track,race,options)
+  if(track.devices) {
+    race.field=player.field
+    Object.assign(race.field,devices(track))
+    for(const d of drivers) d.field.broken=race.field.broken
+  }
   let remaining=Math.round(3/dt), steps=0
   function recordRescue(row) {
     const {driver,score}=row
@@ -147,6 +153,7 @@ export function createRace(track,player,options={}) {
       return
     }
     race.elapsed=++steps*dt
+    if(race.field) for(const d of drivers) d.field.time=race.elapsed
     race.items?.step(dt)
     for(const row of rows) {
       const {driver,pilot}=row

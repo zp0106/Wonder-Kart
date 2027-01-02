@@ -2,10 +2,10 @@ import {sanitizeLook, outfitFor} from './net/profile.mjs'
 
 // Prices indexed by the existing, stable garage indices. Index 0 clears a skin.
 export const prices={
-  body:[0,0,0,1000,1800,3500,6000,9000,15000],
-  character:[0,0,0,0,500,800,1200,1800],
-  outfit:[0,300,500,800,1200],
-  skin:[0,500,800,1500,2500],
+  body:[0,0,0,1000,1800,3500,6000,9000,15000,2500,6500],
+  character:[0,0,0,0,500,800,1200,1800,800,1200],
+  outfit:[0,300,500,800,1200,600,900],
+  skin:[0,500,800,1500,2500,900,1600],
   color:[0,0,0,0,0,0]
 }
 export const champions=[70,85,100,130,160]
@@ -81,6 +81,8 @@ export function collection(storage,locks) {
           s.coins-=price
           s.owned.push(code(key,i))
         }
+        if(buy) return {purchased:true}
+        if(key==='outfit' && i && !owns(s,'character',outfitFor[i-1])) return {error:'请先获得配套车手'}
         equip(s,key,i)
         return {equipped:true}
       })

@@ -1,3 +1,4 @@
+import {deviceView} from './device-view.mjs'
 import { Group, Scene, Fog, WebGLRenderer, PerspectiveCamera, HemisphereLight, DirectionalLight, CanvasTexture, SRGBColorSpace } from 'three'
 import { meadow } from './meadow.mjs'
 import { createKarts } from './kart-view.mjs'
@@ -30,11 +31,22 @@ export function createView(canvas,track,limit) {
   let animate,items,follow
   function select(route) {
     track=route
+    const sunset=track.series==='desert'
+    if(sunset){
+      const dusk=ctx.createLinearGradient(0,0,0,150)
+      dusk.addColorStop(0,'#7044a5')
+      dusk.addColorStop(.55,'#ff8861')
+      dusk.addColorStop(1,'#ffe49a')
+      ctx.fillStyle=dusk
+    }else ctx.fillStyle=g
+    ctx.fillRect(0,0,2,256)
+    scene.background.needsUpdate=true
+    scene.fog.color.set(sunset?0xffc786:0xc4eff9)
     let world=worlds.get(track)
     if(!world) {
       const group=new Group()
       scene.add(group)
-      world={group,animate:meadow(group,track),items:createItemView(group,track)}
+      world={group,devices:deviceView(group,track),animate:meadow(group,track),items:createItemView(group,track)}
       worlds.set(track,world)
     }
     for(const w of worlds.values()) w.group.visible=w===world
@@ -66,6 +78,7 @@ export function createView(canvas,track,limit) {
     const cloudy=!menu && race?.me.hit>0 && race.me.hitType==='cloud'
     if(storm.hidden===cloudy) storm.hidden=!cloudy
     pose(driver,track,cars,seconds,menu,portrait,race?.opponents,camera,race?.rows)
+    worlds.get(track).devices?.(driver.field)
     items(race,seconds,camera)
     if(typeof animate==='function') animate(seconds)
     renderer.render(scene,camera)

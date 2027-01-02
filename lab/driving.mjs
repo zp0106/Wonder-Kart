@@ -1,3 +1,4 @@
+import {devices,contact} from './devices.mjs'
 // Every kart uses the same four-wheel cannon-es RaycastVehicle as the R1 strip.
 // Metres, radians, kilograms, seconds. +Y up, local -Z forward, +X right.
 import { Body, Box, Cylinder, RaycastVehicle, Sphere, Trimesh, Vec3, World, Quaternion } from 'cannon-es'
@@ -21,6 +22,7 @@ export const tuning = Object.freeze({
   downforce: .0075, linearDamping: .055, angularDamping: .68,
   spring: 52, rest: .26, travel: .18, rebound: 4.2, compression: 5.1, roll: .08,
   road: { grip: 6.2, highSpeedGrip: 5.1, power: 1, resistance: 0 },
+  sand:{grip:4.8,highSpeedGrip:4,power:.84,resistance:.11},
   dirt: { grip: 4.9, highSpeedGrip: 4.1, power: .94, resistance: .035 },
   wet: { grip: 3.2, highSpeedGrip: 2.35, power: .87, resistance: .09 },
   grass: { grip: 2.5, highSpeedGrip: 1.8, power: .60, resistance: .34 },
@@ -81,6 +83,7 @@ function scenery(world, track, t) {
 
 export function createDriver(track, t = tuning) {
   const base=t
+  const field=track.devices?devices(track):null
   function setBody(id) {
     t=tune(base,id)
   }
@@ -146,7 +149,7 @@ export function createDriver(track, t = tuning) {
       w.raycastResult.reset()
     }
     Object.assign(state,{
-      s:p.s, offset, surface:p.surface, grass:!p.onShortcut && Math.abs(offset)>p.halfWidth, speed:0, grounded:true,
+      pad:0,touch:-1,serial:state.serial??0,s:p.s, offset, surface:p.surface, grass:!p.onShortcut && Math.abs(offset)>p.halfWidth, speed:0, grounded:true,
       bias:0, drifting:false, slip:0, charge:0, boost:0, thrust:0, burn:0, impact:0, landing:0, rescue:''
     })
     rescue.clear(p.s)
@@ -160,6 +163,7 @@ export function createDriver(track, t = tuning) {
 
   function step({drive=false,brake=false,reverse=false,steer=0,drift=false,turbo=false,superTurbo=false,slide=false,impaired=false} = {}) {
     state.rescue = ''
+    if(field) {contact(track,field,state,body,t.dt);if(state.pad>0) turbo=true}
     const speed = Math.abs(state.speed)
     const surface = state.grass ? t.grass : (t[state.surface] || t.road)
     const direction = Number(drive) - Number(reverse)
@@ -243,5 +247,5 @@ export function createDriver(track, t = tuning) {
     if (reason) recover(reason)
   }
   reset()
-  return { body, car, state, step, reset, recover, setBody, steeringAt, get limit(){return t.limit}, get chargeRate(){return t.chargeRate??1} }
+  return { field,body, car, state, step, reset, recover, setBody, steeringAt, get limit(){return t.limit}, get chargeRate(){return t.chargeRate??1} }
 }

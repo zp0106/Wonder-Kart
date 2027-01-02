@@ -55,7 +55,7 @@ function pavement(scene, track) {
   const coastal=track.series==='coast'
   const docks=track.id==='harbor'
   const ranch=track.id==='ranch'
-  const grass = [0xa9dd45, 0xa1d642, 0x90cf3a, 0x8dcc37]
+  const grass = track.devices?[0xffcc71,0xf5bd5e,0xf2a448,0xf9b057]:[0xa9dd45, 0xa1d642, 0x90cf3a, 0x8dcc37]
   for (let i = 0; i < slices.length; i++) {
     const a = slices[i], b = slices[(i+1) % slices.length]
     const tile = Math.floor((a.s + .0001)/step)
@@ -63,7 +63,7 @@ function pavement(scene, track) {
     // Subtle colour falloff towards the tarmac edges.
     const band = (l,r,u,t,color) => floor.quad(color,point(a,l),point(a,r),point(b,t),point(b,u))
     const bridge=track.bridge && a.s>track.bridge.start && a.s<track.bridge.end
-    const tarmac=coastal ? bridge ? 0x465776 : 0x516b82 : ranch ? 0x756976 : 0x61697b
+    const tarmac=track.devices?0x966357:coastal ? bridge ? 0x465776 : 0x516b82 : ranch ? 0x756976 : 0x61697b
     const timber=docks && bridge
     band(-w+.72,w-.72,-v+.72,v-.72,timber ? tile%2 ? 0xbe7040 : 0xd48850 : tarmac)
     if (a.pier!==null && b.pier!==null) {
@@ -92,7 +92,8 @@ function pavement(scene, track) {
       const {lo,hi,surface}=zone
       const patch=(l,r,color,y)=>marks.quad(color,
         point(a,l,y),point(a,r,y),point(b,r,y),point(b,l,y))
-      if(surface==='wet'){
+      if(surface==='sand') patch(lo,hi,tile%2?0xe9ad57:0xffc777,.021)
+      else if(surface==='wet'){
         patch(lo,hi,tile%3 ? 0x479dc1 : 0x4595c1,.019)
         const x=lo+.63*(tile%4)
         patch(x,x+1.29,0x91e3ef,.031)
@@ -274,7 +275,7 @@ export function meadow(scene, track) {
   const {add,finish} = instances(scene)
   const coastal=track.series==='coast'
   const docks=track.id==='harbor'
-  if(!coastal) add(box,0x96d73f,0,-1,0,1100,1,1100)
+  if(!coastal) add(box,track.devices?0xeaa25a:0x96d73f,0,-1,0,1100,1,1100)
   const plinth = track.rail + .7
   const start = track.at(track.arch)
   banner(scene,start)
@@ -341,7 +342,23 @@ export function meadow(scene, track) {
 
   const kit={box,tube,cone,ball,shrub,dome,add,local,rand}
   const ranch=track.id==='ranch'
-  if(docks) harborDocks(kit,track)
+  if(track.id==='canyon'){
+    lighthouse(kit,track.at(42,-46))
+    for(let s=0;s<track.length;s+=13) for(const side of [-1,1]){
+      const p=track.at(s,side*(22+rand()*6))
+      if(Math.abs(track.nearest(p.x,p.z).offset)<20) continue
+      const make=local(p),h=6+rand()*19
+      if(s>84 && (side>0||s<600)){
+        for(let i=0;i<5;i++) make(tube,[0x98412f,0xbc5535,0xf19654,0xb34829,0xffbb64][i],0,(i+.5)*h/5-2,0,7.5-i*.8,h/5+.1,15-i*1.5)
+      }
+      if(s%3===0){
+        make(tube,0x168364,-side*4,1.75,0,.8,4,.8)
+        make(box,0x259757,-side*3.4,1.7,0,1.5,.5,.5)
+        make(tube,0x259757,-side*2.8,2.2,0,.5,1.5,.5)
+      }
+    }
+  }
+  else if(docks) harborDocks(kit,track)
   else if(coastal) coast(kit,track)
   else {
     // The same harbour beacon is visible across the divide on both circuits.
@@ -352,7 +369,7 @@ export function meadow(scene, track) {
   // Two rings of hills. Radius is constrained by the nearest section, not
   // just the section used to place a hill, so the S-bend remains clear.
   const hills = [0x31aa78,0x81c846,0x70bd44,0x38b260]
-  if(!coastal) for (const side of [-1,1]) {
+  if(!coastal && !track.devices) for (const side of [-1,1]) {
     for (let s = 0; s < track.length; s += side < 0 ? 12 : 32) {
       const p = track.at(s,side*(43+17*rand()))
       const space = track.nearest(p.x,p.z)

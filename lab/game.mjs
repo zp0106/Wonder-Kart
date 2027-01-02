@@ -1,3 +1,5 @@
+import {orientation} from './orientation.mjs'
+import {devices} from './devices.mjs'
 import { courses, series } from './courses.mjs'
 import { setupCourses } from './course-ui.mjs'
 import { raceDisplay } from './festival.mjs'
@@ -44,12 +46,13 @@ const itemUI=createItemUI(actions)
 el('nitro').onpointerdown=e=>{e.preventDefault();itemAction('nitro')}
 el('nitro').onclick=e=>{if(!e.detail) itemAction('nitro')}
 const { input, release } = controls({active,unlock:sound.unlock,reset:recover,toggle:pause,...actions})
+orientation(release)
 const family=createFamily({start,home,getRace:()=>race,input,garage,feedback:itemEvent,notify:message})
 const metrics = createMetrics(canvas, n=>{
   cars=n
   el('mode').textContent=n>1?' · '+n+' 车':' · 单车'
   suspend()
-},'V0.0.7')
+},'V0.0.8')
 
 function message(text,duration=1800) {
   el('notice').textContent=text
@@ -123,7 +126,7 @@ function start(options) {
     family.event(...args)
     itemEvent(...args)
   }})
-  else {race=null;driver.look=look;driver.setBody(look.body);driver.reset()}
+  else {race=null;driver.look=look;driver.setBody(look.body);driver.reset();if(driver.field) Object.assign(driver.field,devices(track))}
   const net=!!options?.humans
   el('restart').hidden=net && options.self!==0
   el('restart').textContent=net?'结束比赛并返回房间':'重新开始'
@@ -140,6 +143,7 @@ function start(options) {
   el('mode').textContent=net?' · 联机':race?' · 竞速':cars>1?' · '+cars+' 车':' · 单车'
   metrics.setField(race?.drivers.length || 0)
   metrics.reset()
+  lastCue=state.serial
   seconds=0
   snap=true
   message(race?'':innerHeight>innerWidth?'推荐横屏，双手更好控制':track.name+' · 自由驾驶',2500)
@@ -302,6 +306,7 @@ canvas.addEventListener('webglcontextrestored',()=>{
   message('已恢复')
 })
 
+let lastCue=0
 let lastMenuFrame=-Infinity
 function frame(now) {
   const dt=previous?Math.min(.15,Math.max(0,(now-previous)/1000)):0
@@ -323,6 +328,7 @@ function frame(now) {
             command=race.me.intent||{}
           } else {
             command=assisted(track,driver,input,el('freeAssist').value)
+            if(driver.field) driver.field.time=seconds
             driver.step(command)
           }
           accumulator-=tuning.dt
@@ -344,13 +350,18 @@ function frame(now) {
       if(playing) {
         if(!winner && race?.winner && (race.items || network)) message(winnerText(),2700)
         if(document.hasFocus()) sound.update({...command,...state,impact,landing})
+        if(state.serial!==lastCue){
+          lastCue=state.serial
+          sound.item(state.cue,Number(el('deviceVolume').value)/100)
+          message(({pad:'⚡ 加速！',crate:'木箱破碎',gate:'小心移动路障',rock:'避开石墩'})[state.cue],650)
+        }
         render(dt)
         el('speed').textContent=Math.round(Math.abs(state.speed)*3.6)
         el('gear').textContent=state.speed<-.2?'R':''
         document.querySelector('.game .bar i').style.width=Math.min(100,Math.abs(state.speed)*100/driver.limit)+'%'
         if(family.guest && family.delay!==null) el('mode').textContent=' · '+family.delay+'ms'
         updateHud()
-        if(now>noticeUntil) el('notice').textContent=state.grass?'草地减速':''
+        if(now>noticeUntil) el('notice').textContent=state.grass?(track.series==='desert'?'沙丘减速':'草地减速'):state.surface==='sand'?'浮沙减速':''
       }
       if(driver.finished && !el('results').open) {
         for(const id of ['paused','preferences','performance']) if(el(id).open) el(id).close()

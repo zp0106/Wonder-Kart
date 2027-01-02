@@ -4,6 +4,7 @@ const clamp = v => Math.max(0, Math.min(1, v))
 // One short pitch bend and a filtered burst per event, both under the master gain.
 // Start Hz, end Hz, seconds, tone level, noise level.
 const cues = {
+  pad:[175,950,.43,.15,.35],crate:[520,62,.19,.18,.58],rock:[155,42,.29,.2,.42],gate:[820,120,.24,.14,.38],
   pickup:[690,1520,.16,.16,.04], swap:[550,780,.075,.09,0],
   rocket:[340,1250,.3,.11,.38], water:[680,115,.25,.16,.16],
   banana:[445,260,.11,.14,.04], shield:[390,810,.28,.16,.12],
@@ -90,7 +91,7 @@ function buildGraph(ctx) {
   alarm.type = 'triangle'
   const alert = channel(alarm)
   alarm.start()
-  function item(type) {
+  function item(type,gain=1) {
     if (type==='warning') {
       const t=ctx.currentTime
       alarm.frequency.cancelScheduledValues(t)
@@ -121,8 +122,8 @@ function buildGraph(ctx) {
       }
       source.frequency.exponentialRampToValueAtTime(k*to,t+length)
     }
-    pulse(tone,level,t,length)
-    pulse(breath,air,t,length)
+    pulse(tone,level*gain,t,length)
+    pulse(breath,air*gain,t,length)
   }
 
   function update({ speed = 0, drive, reverse, brake, grounded, impact = 0, landing = 0, drifting, charge = 0, boost = 0, thrust=0 }) {
@@ -208,8 +209,8 @@ export function createSound() {
     if (active) graph.fade(0)
     active = false
   }
-  function item(type) {
-    if (active && volume>0 && ctx.state==='running') graph.item(type)
+  function item(type,gain=1) {
+    if (gain>0 && active && volume>0 && ctx.state==='running') graph.item(type,gain)
   }
   return { unlock, setVolume, update, pause, item, context:()=>ctx }
 }

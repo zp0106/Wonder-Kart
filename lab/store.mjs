@@ -12,10 +12,11 @@ function comparison(key,i,current) {
   panel.replaceChildren()
   if(key!=='body') {
     const label=document.createElement('b')
-    label.textContent=key==='skin'?'全车型通用':key==='outfit'?'配套车手自动换装':'专属造型与动作'
+    label.textContent=key==='skin'?'全车型通用':key==='outfit'?'需拥有对应车手':'专属造型与动作'
     panel.append(label,document.createElement('br'),'只改变外观')
     return
   }
+  if(i===9) panel.append('沙地与土路强化')
   const now=motors[current],next=motors[i]
   for(const [id,title] of Object.entries(attributes)) {
     const line=document.createElement('div')
@@ -45,8 +46,8 @@ export function createStore(wallet,previews,refresh) {
     el('shopStatus').textContent=message || wallet.warning || (owned?
       (cost?'已拥有':'免费'):(short>0?'还差 '+short+' 金币，参加比赛赢金币':'用比赛金币购买'))
     const buy=el('purchase')
-    buy.disabled=using || (!owned && short>0)
-    buy.textContent=using?'✓ 已装备':owned?'装备':cost+' 金币购买'
+    buy.disabled=owned || (!owned && short>0)
+    buy.textContent=using?'✓ 已装备':owned?'✓ 已拥有':cost+' 金币购买'
   }
   function tab(key,select,message) {
     department=key
@@ -74,15 +75,15 @@ export function createStore(wallet,previews,refresh) {
     el('products').replaceChildren(...buttons.map(p=>p.btn))
     show(buttons.find(b=>select?.key===b.key && b.i===select.i)??buttons.find(b=>!owns(wallet.state,b.key,b.i))??buttons[0],message)
   }
-  async function take(buy) {
+  async function purchase() {
     const picked=current
-    const result=await wallet.select(picked.key,picked.i,buy)
+    const result=await wallet.select(picked.key,picked.i,true)
     refresh()
-    if(picked===current) tab(department,picked,result.error || (buy?'购买成功，已装备':'已换装'))
+    if(picked===current) tab(department,picked,result.error || '购买成功，请到车库换装')
   }
   el('purchase').onclick=()=>{
     const {key,i,image}=current
-    if(owns(wallet.state,key,i)) return take(false)
+    if(owns(wallet.state,key,i)) return
     const price=prices[key][i]
     if(price>wallet.state.coins) return
     el('orderName').textContent=catalog[key][i]
@@ -94,14 +95,14 @@ export function createStore(wallet,previews,refresh) {
   el('pay').onclick=async()=>{
     if(!confirm.open || el('pay').disabled) return
     el('pay').disabled=true
-    await take(true)
+    await purchase()
     el('pay').disabled=false
     confirm.close()
   }
   el('cancelOrder').onclick=()=>confirm.close()
   el('closeStore').onclick=()=>store.close()
   for(const b of el('departments').children) b.onclick=()=>tab(b.dataset.tab)
-  el('shop').onclick=el('garageShop').onclick=()=>{
+  el('shop').onclick=()=>{
     wallet.refresh()
     refresh()
     tab('body')

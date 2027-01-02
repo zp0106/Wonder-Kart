@@ -102,6 +102,7 @@ function createField(scene,shell,wheel,shade) {
         if (rival) {
           rival.car.updateWheelTransform(j)
           const w=rival.car.getWheelTransformWorld(j)
+          part.scale.x=rival.look?.body===9?1.37:1
           part.position.copy(w.position)
           part.quaternion.copy(w.quaternion)
           animateImpact(hit,part)
@@ -139,6 +140,7 @@ export function createKarts(scene) {
   let field
   function pose(driver,track,cars,seconds,menu,portrait,rivals=null,camera=null,rows=null) {
     const {body,car,state}=driver
+    for(const w of localWheels) w.scale.x=chassis.userData.wide?1.37:1
     chassis.act(seconds,state)
     if (menu) {
       // Keep the preview above the selected course, including bridge and hill grades.

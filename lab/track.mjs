@@ -190,7 +190,7 @@ export function buildTrack(config) {
   }
   const safePoints = []
   for (let s = 0; s < length; s += config.resetSpacing) {
-    if (!config.jump || s < config.jump.start - 5 || s > config.jump.end + 10) safePoints.push(s)
+    if (!config.jump || s < config.jump.start - 5 || s > config.jump.end + 10) { if(!config.devices?.some(d=>Math.abs(s-d.s)<6)) safePoints.push(s) }
   }
   return { ...config, legs, length, at, nearest, safePoints }
 }
@@ -199,3 +199,22 @@ export const track = buildTrack(grassland)
 export const bay = buildTrack(rainbowBay)
 export const ranch = buildTrack(windmillRanch)
 export const harbor = buildTrack(harborDocks)
+
+export const canyon=buildTrack({
+  id:'canyon',name:'落日峡谷',series:'desert',
+  legs:[[140],[54,180],[65],[62,-48],[62,48],[78],[56,90],["toX",56],[56,90],['toZ',0]],
+  halfWidth:6.5,rail:15,widen:[[12,114,1.6],[358,462,-1],[480,630,2]],
+  hills:[[54,180,3],[305,450,4.6],[467,605,3.8]],
+  shortcut:{start:105,split:166,merge:276,end:340,offset:11,halfWidth:3},
+  obstacles:[178,205,232,259].map(s=>({s,offset:7.25,radius:.45})),
+  strips:[{start:375,end:431,lo:-5,hi:1.8,surface:'sand'},
+    {start:523,end:563,lo:-1,hi:6,surface:'sand'}],
+  devices:[
+    {kind:'pad',s:67,x:0,w:9},{kind:'rock',s:137,x:-3,w:2.4},
+    {kind:'crate',s:210,x:12.6,w:1.5},{kind:'crate',s:350,x:3.5,w:2},
+    {kind:'gate',s:507,x:0,w:3,period:6,travel:3.5},
+    {kind:'rock',s:606,x:4.7,w:2.6},{kind:'pad',s:674,x:-1,w:8}
+  ],
+  resetSpacing:14,arch:17,boxRows:[44,120,233,322,411,510,605,715],
+  checkpoints:[.24,.51,.76],mills:[]
+})

@@ -22,6 +22,6 @@ test('room appearance handles legacy saves, cross-body wraps, bound outfits and 
     assert.deepEqual(sanitizeLook({...selected,speed:999,grip:999}),selected)
     assert.equal(sanitizeLook({...selected,character:7}).outfit,0)
   }
-  assert.deepEqual(sanitizeLook({character:8,body:9,color:6,skin:5,outfit:-1}),
+  assert.deepEqual(sanitizeLook({character:10,body:11,color:6,skin:7,outfit:-1}),
     {character:0,body:0,color:0,skin:0,outfit:0})
 })

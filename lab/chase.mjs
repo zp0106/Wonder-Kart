@@ -20,8 +20,8 @@ export function chase(camera,track,limit) {
     velocity+=(Math.min(1,Math.abs(state.speed)/limit)-velocity)*weight(3.2)
     const impulse=state.thrust?(.26+.52*state.thrust):state.boost>0?.78:0
     surge+=(impulse-surge)*weight(impulse?12:4)
-    const portrait=camera.aspect<.93
-    const fov=(portrait?62:51)+velocity*9+surge*3.6
+    const portrait=camera.aspect<=1
+    const fov=(portrait?62:56)+velocity*9+surge*3.6
     const dx=Math.sin(yaw),dz=Math.cos(yaw)
     const road=track.nearest(x,z)
     const preview=5+velocity*3
